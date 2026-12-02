@@ -1065,3 +1065,10 @@ Zahlen, was auf Freigabe wartet.
   Code `loeschwunsch_betreiber` in `04-exclusions.csv` (action `drop`), auf `kontakt-sperrliste.csv` gesetzt.
   `listings.csv` um die Zeile gekürzt (Garantie-Bestand 18 unverändert), neu gebaut, deployt, `check_live.py`
   grün: Eintragsseite 404, Stadtseite Marktoberdorf führt ihn nicht mehr, Sitemap 2821 (Eintrag war noindex).
+- **2026-12-02 — enriched-Schema bereinigt.** `03-listings-enriched.csv` (gitignoriert): Spalte
+  `garantie_nacht` entfernt (in allen Zeilen leer, stillgelegt). `garantie_zuschlag_abend/nacht` und
+  `garantie_siegel_url` standen nicht in enriched (operative Spalten gehören nur in `listings.csv`).
+  Probe `apply_exclusions.py` auf Kopien gegen die Live-`listings.csv`: 3796=3796 Zeilen, Slug-Mengen
+  identisch, Garantie-Bestand 18=18, kein `garantie_nacht`, Spalten-Set identisch, **0 Zell-Unterschiede**;
+  nur die Spaltenreihenfolge weicht ab (datenneutral, `load.mjs` liest nach Namen). `listings.csv`
+  unverändert, kein Deploy. Bericht: `berichte/2026-12-02-enriched-schema-bereinigt.md`.
