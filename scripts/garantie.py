@@ -21,6 +21,9 @@ teilt.
 
     python3 scripts/garantie.py --liste
 
+    # Siegel: den fertigen Garantie-Nachweis (HTML-Schnipsel, Link auf die Eintragsseite) ausgeben
+    python3 scripts/garantie.py --slug <slug> --siegel
+
 Es schreibt NUR die Garantie-Spalten (geprueft, geprueft_jahr, garantie_*); featured/premium/
 best_of_rank/link_follow rührt es nie an. Vor dem Schreiben läuft die Sperre aus
 scripts/_listings_guard.py.
@@ -45,6 +48,7 @@ Kette (bauen, ausliefern, prüfen) mit derselben lauten Schlussmeldung wie verka
 import argparse
 import csv
 import os
+import subprocess
 import sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -321,6 +325,65 @@ def cmd_entziehen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, p
     neu_bauen_ausliefern(a, verzeichnis, domain, projekt)
 
 
+def _eintrag_via_node(verzeichnis, slug):
+    """Die echte Eintrags-URL aus der Build-Datenschicht (load.mjs) — inkl. Faltung kleiner Orte.
+
+    Gibt (url, name) oder (None, None), wenn der Slug im Build nicht vorkommt.
+    """
+    site_dir = os.path.join(verzeichnis, "site")
+    js = ("import {loadDirectory} from './src/lib/load.mjs';"
+          "const d=loadDirectory();"
+          "const l=d.cities.flatMap(c=>c.listings).find(x=>x.slug===process.argv[1]);"
+          "if(!l){process.exit(3);}"
+          "process.stdout.write(JSON.stringify({url:'https://'+(d.site.domain||'')+l.path,name:l.name}));")
+    try:
+        p = subprocess.run(["node", "--input-type=module", "-e", js, slug],
+                           cwd=site_dir, capture_output=True, text=True,
+                           env={**os.environ, "NODE_ENV": "test"}, timeout=180)
+    except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+        fehler(f"Konnte den Eintrags-Link nicht über node ermitteln: {e}")
+    if p.returncode == 3:
+        return None, None
+    if p.returncode != 0:
+        fehler("node/load.mjs ist fehlgeschlagen:\n" + (p.stderr or "")[:800])
+    data = json.loads(p.stdout)
+    return data["url"], data["name"]
+
+
+def cmd_siegel(a, rows, verzeichnis, domain, brand):
+    """Gibt den fertigen Garantie-Nachweis als HTML-Schnipsel aus (kein Bild, nur HTML)."""
+    ziel, teil = finde_zeile(rows, a.slug)
+    if ziel is None:
+        _zeige_treffer(a.slug, teil)
+    if not truthy(ziel.get(G_FLAG)):
+        fehler(f"{ziel['name']} hat keine Festpreis-Garantie. Der Siegel-Schnipsel entsteht erst "
+               f"nach dem Erteilen (er nennt Jahr und Grundpreis).")
+    preis = (ziel.get("garantie_tag") or "").strip()
+    jahr = (ziel.get(G_JAHR) or "").strip()
+    if not preis:
+        fehler("Kein garantie_tag (Grundpreis) gesetzt — ohne ihn kein Schnipsel.")
+    url, _name = _eintrag_via_node(verzeichnis, ziel["slug"])
+    if url is None:
+        fehler(f"Kein Eintrag im Build für Slug '{ziel['slug']}' gefunden "
+               f"(gefaltet oder ausgeschlossen?). Erst neu bauen.")
+
+    snippet = (
+        f'<a href="{url}" rel="noopener"\n'
+        f'   style="display:inline-block;max-width:280px;padding:12px 16px;border:2px solid #1f7a44;'
+        f'border-radius:12px;background:#f3faf5;color:#14532d;text-decoration:none;'
+        f"font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.4\">\n"
+        f'  <span style="display:block;font-size:11px;font-weight:700;letter-spacing:.08em;'
+        f'text-transform:uppercase;color:#1f7a44">Festpreis-Garantie {jahr}</span>\n'
+        f'  <span style="display:block;font-size:16px;font-weight:700">Türöffnung ab {preis} €</span>\n'
+        f'  <span style="display:block;font-size:11px;color:#3f6b50">geprüft von {brand}</span>\n'
+        f'</a>'
+    )
+    print(f"Garantie-Nachweis für {ziel['name']} ({ziel['slug']}), Jahr {jahr}, Türöffnung ab {preis} €.")
+    print(f"Verlinkt auf die Eintragsseite: {url}")
+    print("Zum Einbinden auf der eigenen Website (kein Bild, reines HTML):\n")
+    print(snippet)
+
+
 def _hb_zeile(aktion, r, jahr, notiz):
     return {"datum": heute(), "aktion": aktion, "eintrag_slug": r["slug"], "jahr": str(jahr or ""),
             "tag": r.get("garantie_tag") or "", "abend": r.get("garantie_zuschlag_abend") or "",
@@ -337,6 +400,8 @@ def main():
     ap.add_argument("--aendern", action="store_true", help="Preise einer bestehenden Garantie ändern")
     ap.add_argument("--entziehen", action="store_true", help="Garantie zurücknehmen (alle Garantie-Spalten leeren)")
     ap.add_argument("--liste", action="store_true", help="zeigt alle Betriebe mit Festpreis-Garantie und ihre Preise")
+    ap.add_argument("--siegel", action="store_true",
+                    help="gibt den fertigen Garantie-Nachweis als HTML-Schnipsel für --slug aus (nur Anzeige, kein Bild)")
     ap.add_argument("--tag", help="Grundpreis Türöffnung werktags (€, ganzzahlig)")
     ap.add_argument("--abend", help="Zuschlag abends/Wochenende/Feiertag (€)")
     ap.add_argument("--nacht", help="Zuschlag nachts 0–7 Uhr (€)")
@@ -357,9 +422,9 @@ def main():
     ap.add_argument("--kein-bauen", dest="kein_bauen", action="store_true", help="nur CSV/Hauptbuch, nicht bauen (Test)")
     a = ap.parse_args()
 
-    aktionen = [a.erteilen, a.aendern, a.entziehen, a.liste]
+    aktionen = [a.erteilen, a.aendern, a.entziehen, a.liste, a.siegel]
     if sum(bool(x) for x in aktionen) != 1:
-        ap.error("genau eine Aktion wählen: --erteilen, --aendern, --entziehen oder --liste")
+        ap.error("genau eine Aktion wählen: --erteilen, --aendern, --entziehen, --liste oder --siegel")
     if a.liste and a.slug:
         ap.error("--liste steht für sich allein")
 
@@ -370,6 +435,7 @@ def main():
         hb_pfad = os.path.join(WURZEL, hb_pfad)
     site_json = json.load(open(os.path.join(verzeichnis, "site", "src", "data", "site.json"), encoding="utf-8"))
     domain = site_json.get("domain", "")
+    brand = (site_json.get("brand") or site_json.get("name") or "").strip()
     projekt = a.projekt or os.path.basename(verzeichnis)
 
     felder, rows = lade_csv(csv_pfad)
@@ -385,7 +451,10 @@ def main():
         cmd_liste(rows, hb)
         return
     if not a.slug:
-        ap.error("--slug ist nötig für --erteilen, --aendern und --entziehen")
+        ap.error("--slug ist nötig für --erteilen, --aendern, --entziehen und --siegel")
+    if a.siegel:
+        cmd_siegel(a, rows, verzeichnis, domain, brand)
+        return
     if a.erteilen:
         cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, projekt)
     elif a.aendern:

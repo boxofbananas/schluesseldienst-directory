@@ -400,6 +400,7 @@ python3 scripts/garantie.py --slug <eintrag-slug> --erteilen \
 python3 scripts/garantie.py --slug <eintrag-slug> --aendern --tag 95 --nacht 45
 python3 scripts/garantie.py --slug <eintrag-slug> --entziehen
 python3 scripts/garantie.py --liste
+python3 scripts/garantie.py --slug <eintrag-slug> --siegel   # Garantie-Nachweis als HTML-Schnipsel
 ```
 
 Dieselben Testschalter `--kein-deploy`/`--kein-bauen` wie bei `verkauf.py`, mit derselben lauten
