@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Prüft, ob Betriebe mit Festpreis-Garantie das Garantie-Siegel noch eingebunden haben.
+
+Voraussetzung 7 der Festpreis-Garantie (wiki/framework/siegel-programm.md, [[konventionen]]): Der
+Betrieb bindet den Garantie-Nachweis — das verlinkte Siegel, das auf seine Eintragsseite führt —
+sichtbar auf seiner eigenen Website ein. Die Seite, auf der es stehen soll, hält die Spalte
+`garantie_siegel_url` fest (von scripts/garantie.py --erteilen gesetzt).
+
+Dieses Skript ruft je Garantie-Betrieb mit gesetzter `garantie_siegel_url` genau diese Seite ab und
+sieht nach, ob dort ein Link auf die Eintragsseite des Betriebs steht (die amtliche Siegel-Einbindung
+ist `<a href="…/<eintrag>"><img src="…/auszeichnung/<slug>.svg"></a>`).
+
+    python3 scripts/siegel_pruefen.py                 # alle Garantie-Betriebe prüfen
+    python3 scripts/siegel_pruefen.py --slug <slug>   # nur einen
+    python3 scripts/siegel_pruefen.py --nur-fehler     # nur Betriebe mit Problem zeigen
+
+Es MELDET NUR. Es entzieht keine Garantie, schreibt listings.csv nicht, baut und liefert nichts aus.
+Ein entferntes Siegel ist ein Entzugsgrund nach Hinweis (siegel-programm.md, Abschnitt Entzug) —
+der Entzug selbst läuft von Hand über scripts/garantie.py --entziehen.
+
+Die vor der Siegel-Regel geführten eigenen Betriebe tragen keine `garantie_siegel_url`; sie sind
+ausgenommen und werden als „ohne Siegel-URL (Ausnahme/Altbestand)" nur gezählt, nicht abgerufen.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+if HIER not in sys.path:
+    sys.path.insert(0, HIER)
+
+from verkauf import truthy, fehler, finde_verzeichnis, lade_csv
+from impressum import hole  # höflicher Abruf mit generischem User-Agent
+
+G_FLAG = "geprueft"
+G_SIEGEL = "garantie_siegel_url"
+
+
+def eintrag_verlinkt(roh_html, domain, slug):
+    """True, wenn die Seite auf die Eintragsseite dieses Betriebs verweist.
+
+    Zwei Marker der amtlichen Einbindung, beide tragen den eindeutigen Slug:
+      - ein href auf unsere Domain, dessen Pfad den Slug enthält (…/<slug>/)
+      - das Siegelbild /auszeichnung/<slug>.svg (bzw. /auszeichnung/<slug>)
+    """
+    if not roh_html:
+        return False
+    dom = re.escape(domain)
+    sl = re.escape(slug)
+    href_auf_eintrag = re.compile(
+        r"""href\s*=\s*["']https?://(?:www\.)?""" + dom + r"""[^"']*""" + sl + r"""[^"']*["']""",
+        re.I)
+    if href_auf_eintrag.search(roh_html):
+        return True
+    if ("/auszeichnung/" + slug) in roh_html:
+        return True
+    return False
+
+
+def main():
+    ap = argparse.ArgumentParser(
+        description="Festpreis-Garantie: Siegel-Einbindung auf den Websites prüfen (nur melden).",
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--slug", help="nur diesen Eintrag prüfen (exakt oder eindeutiger Teil)")
+    ap.add_argument("--nur-fehler", dest="nur_fehler", action="store_true",
+                    help="nur Betriebe mit Problem zeigen (Link fehlt oder Seite nicht erreichbar)")
+    ap.add_argument("--limit", type=int, help="höchstens so viele abrufen (Probelauf)")
+    ap.add_argument("--pause", type=float, default=2.0, help="Pause je Abruf in Sekunden (Vorgabe 2)")
+    ap.add_argument("--verzeichnis", help="Build-Verzeichnis (Vorgabe: einziges unter output/*/site/)")
+    a = ap.parse_args()
+
+    verzeichnis = finde_verzeichnis(a.verzeichnis)
+    csv_pfad = os.path.join(verzeichnis, "site", "src", "data", "listings.csv")
+    site_json = json.load(open(os.path.join(verzeichnis, "site", "src", "data", "site.json"), encoding="utf-8"))
+    domain = site_json.get("domain", "")
+    if not domain:
+        fehler("Keine Domain in site.json — ohne sie lässt sich der Eintrags-Link nicht erkennen.")
+
+    _, rows = lade_csv(csv_pfad)
+    garantie = [r for r in rows if truthy(r.get(G_FLAG))]
+    if a.slug:
+        garantie = [r for r in garantie if a.slug in r.get("slug", "")]
+        if not garantie:
+            fehler(f"Kein Betrieb mit Festpreis-Garantie passt auf --slug '{a.slug}'.")
+
+    mit_url = [r for r in garantie if (r.get(G_SIEGEL) or "").strip()]
+    ohne_url = [r for r in garantie if not (r.get(G_SIEGEL) or "").strip()]
+
+    print(f"Festpreis-Garantie gesamt: {len(garantie)}  |  mit Siegel-URL: {len(mit_url)}  |  "
+          f"ohne Siegel-URL (Ausnahme/Altbestand): {len(ohne_url)}")
+    if not mit_url:
+        print("\nKein Betrieb mit gesetzter Siegel-URL — nichts abzurufen.")
+        if ohne_url and not a.nur_fehler:
+            for r in ohne_url:
+                print(f"  — {r.get('slug'):<44} ohne Siegel-URL (ausgenommen)")
+        return
+
+    ziel = mit_url[: a.limit] if a.limit else mit_url
+    print(f"\nRufe {len(ziel)} Siegel-Seite(n) ab (Pause {a.pause}s) — es wird nur gemeldet, nichts "
+          f"geändert:\n")
+
+    gefunden = fehlt = unerreichbar = 0
+    for r in ziel:
+        slug = r.get("slug", "")
+        url = (r.get(G_SIEGEL) or "").strip()
+        roh, final = hole(url, a.pause)
+        if roh is None:
+            status = "SEITE NICHT ERREICHBAR"
+            unerreichbar += 1
+        elif eintrag_verlinkt(roh, domain, slug):
+            status = "Link gefunden"
+            gefunden += 1
+        else:
+            status = "LINK FEHLT"
+            fehlt += 1
+        if a.nur_fehler and status == "Link gefunden":
+            continue
+        print(f"  {status:<22} {slug:<40} {url}")
+
+    print(f"\nErgebnis: {gefunden} mit Link, {fehlt} ohne Link, {unerreichbar} nicht erreichbar "
+          f"(von {len(ziel)} geprüft).")
+    if fehlt or unerreichbar:
+        print("Fehlt der Link oder ist die Seite dauerhaft weg, ist das ein Entzugsgrund NACH "
+              "Hinweis an den Betrieb (wiki/framework/siegel-programm.md). Dieses Skript entzieht "
+              "nichts; der Entzug läuft von Hand über: python3 scripts/garantie.py --slug <slug> "
+              "--entziehen")
+
+
+if __name__ == "__main__":
+    main()

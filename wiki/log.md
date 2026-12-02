@@ -1043,3 +1043,15 @@ Zahlen, was auf Freigabe wartet.
   (`--probe`, nichts exportiert/vermerkt): national 610 → 217 Herr, 30 Frau, 363 neutral; Bayern 88 →
   34 Herr, 6 Frau, 48 neutral. Sichtprüfung im Chat: nur noch 9 rein über Impressum aufgelöste Namen
   (4 Herr, 5 Frau), alle mit „Herr"/„Frau"/„…in". CLAUDE.md ergänzt.
+- **2026-12-02 — Festpreis-Garantie: siebte Voraussetzung „Siegel einbinden".** Freigabe des
+  Betreibers für `konventionen.md` und `siegel-programm.md`. Der Betrieb bindet das verlinkte
+  Garantie-Siegel sichtbar auf seiner eigenen Website ein (sachlich „Siegel einbinden", kein
+  Linktausch); ohne Siegel keine Erteilung, bei späterer Entfernung Entzug nach Hinweis. Umgesetzt
+  in `konventionen.md`, `siegel-programm.md`, `/festpreis-garantie/` und `/festpreis-garantie/antrag/`
+  (sechs → sieben Voraussetzungen, Pflicht-Checkbox `siegel_einbindung`). `garantie.py --erteilen`:
+  neuer Pflichtschalter `--siegel-url`, neue Spalte `garantie_siegel_url` (in `GARANTIE_SPALTEN` und
+  `PROTECTED`, von `clean_listings.py` leer angelegt). Neues `siegel_pruefen.py` ruft die Siegel-Seite
+  ab und meldet, ob der Eintrags-Link dort steht (nur Meldung, kein Entzug). Die 18 Altbestands-Garantien
+  (alle eigene Betriebe) sind ausgenommen, Pflicht nur für neue Erteilungen. Build ohne Daten-Warnung,
+  Lint `/festpreis-garantie/` bestanden. **Kein Deploy** (steht unter Freigabe). CLAUDE.md nachgezogen.
+  Bericht: `berichte/2026-12-02-festpreis-garantie-siegel-voraussetzung.md`.

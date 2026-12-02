@@ -57,7 +57,8 @@ verzeichnis-blueprint/
 │                      make_city_packets.py, check_city_copy.py, lint_copy.py (5),
 │                      run_batches.py (Stapelläufer für 3 und 5), check_live.py (6),
 │                      make_local_preview.py (wahlweise). Rückweg für Anträge: verkauf.py,
-│                      garantie.py (erteilen/ändern/entziehen), kontakt.py (Kontaktbuch & Versand-Export),
+│                      garantie.py (erteilen/ändern/entziehen), siegel_pruefen.py (Siegel-Einbindung
+│                      prüfen, nur Meldung), kontakt.py (Kontaktbuch & Versand-Export),
 │                      impressum.py (Ansprechpartner aus dem Impressum).
 │                      Nach dem Start: mail_worker.py,
 │                      mail_inbox.py, make_worker_listings.py. Die Anweisungsdateien sind
@@ -364,8 +365,8 @@ Erweiterungsstufen und dem Termin der 30-Tage-Prüfung.
 ### Neu bauen bei Änderung
 
 Verkaufter Platz, bestätigter Eintrag, neu erteilte oder entzogene Festpreis-Garantie
-(`geprueft`, `geprueft_jahr` und die sechs Preisspalten – vier Dienstleistung: Grundpreis, zwei
-Zuschläge, Anfahrt; zwei Material – setzen oder leeren), geänderte
+(`geprueft`, `geprueft_jahr`, die sechs Preisspalten – vier Dienstleistung: Grundpreis, zwei
+Zuschläge, Anfahrt; zwei Material – und `garantie_siegel_url` setzen oder leeren), geänderte
 Garantiepreise, neue Stadt: CSV ändern, Gate 5 erneut laufen lassen, erneut ausliefern. **Nie eine erzeugte Seite von Hand bearbeiten.**
 
 Für einen **verkauften oder gekündigten Platz** ist das ein Befehl, nicht Handarbeit an der CSV.
@@ -386,26 +387,33 @@ der Slug auf keine oder mehrere Zeilen passt. `--help` ist maßgeblich.
 Für die **Festpreis-Garantie** gilt dasselbe: `scripts/garantie.py` (nach dem Muster von
 `verkauf.py`) erteilt, ändert und entzieht sie als Befehl, schreibt **nur** die Garantie-Spalten,
 nutzt die Sperre aus `_listings_guard.py`, führt `output/<slug>/garantie-hauptbuch.csv`, baut,
-liefert aus und prüft live. Vor dem Erteilen prüft es die sechs Voraussetzungen, soweit lesbar
+liefert aus und prüft live. Vor dem Erteilen prüft es die sieben Voraussetzungen, soweit lesbar
 (Telefon vorhanden → sonst Abbruch; ab 5 Bewertungen Schnitt ≥ 4,0 → sonst Abbruch, bei weniger
-Bewertungen kein Riegel), und verlangt mit `--bestaetigt` die von Hand geprüften (Impressum, kein
-Callcenter, Serviceversprechen):
+Bewertungen kein Riegel), verlangt mit `--siegel-url` die Seite, auf der das Garantie-Siegel
+eingebunden ist (Voraussetzung 7 → ohne sie kein Erteilen; Spalte `garantie_siegel_url`), und mit
+`--bestaetigt` die von Hand geprüften (Impressum, kein Callcenter, Serviceversprechen):
 
 ```
 python3 scripts/garantie.py --slug <eintrag-slug> --erteilen \
-    --tag 89 --abend 30 --nacht 40 --anfahrt 0 --zylinder 39 --zylinder5mm 3 [--jahr 2026] --bestaetigt
+    --tag 89 --abend 30 --nacht 40 --anfahrt 0 --zylinder 39 --zylinder5mm 3 \
+    --siegel-url https://betrieb.de/ [--jahr 2026] --bestaetigt
 python3 scripts/garantie.py --slug <eintrag-slug> --aendern --tag 95 --nacht 45
 python3 scripts/garantie.py --slug <eintrag-slug> --entziehen
 python3 scripts/garantie.py --liste
 ```
 
 Dieselben Testschalter `--kein-deploy`/`--kein-bauen` wie bei `verkauf.py`, mit derselben lauten
-Schlussmeldung. `--help` ist maßgeblich.
+Schlussmeldung. `--help` ist maßgeblich. Die vor der Siegel-Regel (2026-12-02) geführten eigenen
+Betriebe sind ausgenommen und tragen `garantie_siegel_url` nicht nach; die Pflicht gilt nur für
+neue Erteilungen. `scripts/siegel_pruefen.py` ruft je Garantie-Betrieb mit gesetzter
+`garantie_siegel_url` diese Seite ab und meldet, ob der Link auf die Eintragsseite noch dort steht
+(**nur Meldung, kein Entzug**); ein entferntes Siegel ist ein Entzugsgrund nach Hinweis
+([[siegel-programm]]).
 
 **Eine Quelle für die operativen Spalten.** Die Build-`site/src/data/listings.csv` ist die
 **alleinige Wahrheit** für die operativen Spalten: `geprueft`, `geprueft_jahr`, die sechs
-`garantie_*`-Preisspalten, `featured`, `featured_cities`, `featured_seit`, `premium`,
-`best_of_rank` und das reservierte `preisschutz`. Dorthin — und nur dorthin — schreiben
+`garantie_*`-Preisspalten, `garantie_siegel_url`, `featured`, `featured_cities`, `featured_seit`,
+`premium`, `best_of_rank` und das reservierte `preisschutz`. Dorthin — und nur dorthin — schreiben
 `verkauf.py` (Plätze) und `garantie.py` (Festpreis-Garantie). `03-listings-enriched.csv` bleibt die Wahrheit
 für die **beschreibenden** Spalten (Beschreibung, Merkmale, Bewertungen, Scrape-Felder) und
 trägt die operativen Spalten **nie**. Muss `listings.csv` neu aus enriched gebaut werden (ein

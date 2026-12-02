@@ -2,7 +2,7 @@
 title: Festpreis-Garantie
 type: framework
 status: stable
-updated: 2026-11-03
+updated: 2026-12-02
 ---
 
 # Festpreis-Garantie
@@ -71,14 +71,14 @@ Festpreis, sondern der „vor Arbeitsbeginn beziffert"-Fall des Serviceversprech
 
 | Stufe | Preis | Was sie bedeutet | Spalten in der CSV |
 |---|---|---|---|
-| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sechs Voraussetzungen erfüllt, seine Preise verbindlich genannt (Grundpreis, zwei Zuschläge, Anfahrt, zwei Material) und das Serviceversprechen unterschrieben | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`, `garantie_anfahrt`, `garantie_zylinder`, `garantie_zylinder_5mm` |
+| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Preise verbindlich genannt (Grundpreis, zwei Zuschläge, Anfahrt, zwei Material), das Serviceversprechen unterschrieben und das Garantie-Siegel auf seiner Website eingebunden | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`, `garantie_anfahrt`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url` |
 | **Premium / Top-Platzierung** (Premium-Eintrag, Stadt-Premium, Top-Platzierung) | kostenpflichtig, siehe `templates/featured-tiers.md` | bessere Platzierung, Fotos, Website- und Profil-Link als bezahlt gekennzeichnet (`rel="sponsored"`) | `premium`, `featured`, `best_of_rank` |
 
 **Die Garantie ist nicht kaufbar. Bezahlt wird nur Sichtbarkeit.** Dieser Satz steht wörtlich
 auf `/festpreis-garantie/` und auf `/premium/`. Ein zahlender Betrieb ohne erfüllte
 Voraussetzungen bekommt keine Garantie, ein Betrieb mit Garantie ohne Zahlung behält sie.
 
-## Die sechs Voraussetzungen
+## Die sieben Voraussetzungen
 
 Sie stehen vollständig und wörtlich auf `/festpreis-garantie/`. Eine Garantie, deren
 Voraussetzungen nicht veröffentlicht sind, ist angreifbar; deshalb ist die Veröffentlichung
@@ -102,6 +102,13 @@ Pflicht und nicht Kür. Wortlaut wie in [[konventionen]]:
   Tür kommt nur das genannte Material dazu; defekte Türen werden vor
   Arbeitsbeginn beziffert; Rechnung mit vollständiger Firmenanschrift; zerstörungsfreie Öffnung
   als Standard
+- das Garantie-Siegel sichtbar auf der eigenen Website eingebunden (der Garantie-Nachweis, das
+  verlinkte Siegel, das auf die Eintragsseite führt). So steht die Garantie dort, wo der Kunde
+  den Betrieb zuerst sieht, und führt zurück zu den öffentlich genannten Preisen. Ohne
+  eingebundenes Siegel wird die Garantie nicht erteilt; wird es später entfernt, ist die
+  Voraussetzung nicht mehr erfüllt und die Garantie wird nach einem Hinweis entzogen. Das ist
+  sachlich die Einbindung des eigenen Garantie-Nachweises, kein Linktausch gegen eine
+  Gegenleistung.
 
 ## Was die Garantie ausdrücklich nicht ist
 
@@ -134,15 +141,18 @@ Auf `/festpreis-garantie/` steht in eigenen Sätzen:
    beiden Zuschläge (abends/Wochenende/Feiertag; nachts 0–7 Uhr) und die Anfahrt (`0` = enthalten),
    und zwei für das Material (Standardzylinder, Aufschlag je 5 mm Mehrlänge) – sonstige Zuschläge,
    das Serviceversprechen zum Unterschreiben.
-2. **Prüfung.** Der Herausgeber prüft **von Hand** gegen die sechs Voraussetzungen: Impressum
+2. **Prüfung.** Der Herausgeber prüft **von Hand** gegen die sieben Voraussetzungen: Impressum
    der Website, Telefonnummer anrufen, Bewertungen zählen, Callcenter-Weiterleitung
    ausschließen, Preise auf Vollständigkeit und Plausibilität lesen, Serviceversprechen
-   entgegennehmen. Keine Automatik, kein Skript entscheidet das.
-3. **Eintragen.** Bei Erfolg: in `site/src/data/listings.csv` die Spalten `geprueft` = `true`,
-   `geprueft_jahr` = Jahr der Prüfung, `garantie_tag`, `garantie_zuschlag_abend`,
-   `garantie_zuschlag_nacht`, `garantie_anfahrt` (Dienstleistung) sowie `garantie_zylinder` und
-   `garantie_zylinder_5mm` (Material) = die genannten Beträge setzen. Bei Misserfolg: nichts setzen und dem Betrieb schreiben, welche
-   Voraussetzung fehlt.
+   entgegennehmen und auf der Website nachsehen, ob das Garantie-Siegel eingebunden ist. Keine
+   Automatik, kein Skript entscheidet das.
+3. **Eintragen.** Bei Erfolg mit `scripts/garantie.py --erteilen`: Das Skript setzt in
+   `site/src/data/listings.csv` die Spalten `geprueft` = `true`, `geprueft_jahr` = Jahr der
+   Prüfung, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`,
+   `garantie_anfahrt` (Dienstleistung), `garantie_zylinder` und `garantie_zylinder_5mm`
+   (Material) auf die genannten Beträge und `garantie_siegel_url` auf die mit `--siegel-url`
+   genannte Seite, auf der das Siegel steht. Ohne `--siegel-url` erteilt das Skript nicht. Bei
+   Misserfolg: nichts setzen und dem Betrieb schreiben, welche Voraussetzung fehlt.
 4. **Neu bauen.** Gate 5 erneut laufen lassen ([[master-template]]: nie eine erzeugte Seite
    von Hand bearbeiten).
 5. **Ausliefern.** Gate 6 beziehungsweise der Redeploy.
@@ -150,11 +160,16 @@ Auf `/festpreis-garantie/` steht in eigenen Sätzen:
 ## Entzug
 
 1. **Meldung.** Ein Kunde meldet eine Rechnung über dem garantierten Preis und legt die
-   Rechnung bei. Ohne Rechnung gibt es keinen Entzug; eine Behauptung allein reicht nicht.
-2. **Konfrontation.** Der Herausgeber legt dem Betrieb die Rechnung vor und hört ihn an.
-3. **Entzug.** Bleibt der Verstoß belegt, wird die Garantie entzogen: `geprueft`,
-   `geprueft_jahr`, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`,
-   `garantie_anfahrt`, `garantie_zylinder` und `garantie_zylinder_5mm` werden geleert.
+   Rechnung bei. Ohne Rechnung gibt es keinen Entzug; eine Behauptung allein reicht nicht. Ein
+   zweiter Entzugsgrund ist eine weggefallene Voraussetzung — insbesondere das von der eigenen
+   Website entfernte Siegel (`scripts/siegel_pruefen.py` meldet es, entzieht aber nichts): Hier
+   geht dem Entzug ein Hinweis an den Betrieb voraus.
+2. **Konfrontation.** Der Herausgeber legt dem Betrieb die Rechnung vor und hört ihn an; beim
+   entfernten Siegel weist er auf die fehlende Einbindung hin und setzt eine Frist.
+3. **Entzug.** Bleibt der Verstoß belegt oder das Siegel nach dem Hinweis entfernt, wird die
+   Garantie entzogen: `geprueft`, `geprueft_jahr`, `garantie_tag`, `garantie_zuschlag_abend`,
+   `garantie_zuschlag_nacht`, `garantie_anfahrt`, `garantie_zylinder`, `garantie_zylinder_5mm`
+   und `garantie_siegel_url` werden geleert (`scripts/garantie.py --entziehen`).
 4. **Preise raus.** Gate 5 erneut laufen lassen und ausliefern. Der Eintrag trägt wieder „Noch
    keine Festpreis-Garantie".
 
@@ -163,13 +178,13 @@ Der Weg zur Meldung steht auf `/festpreis-garantie/` und in jedem Eintrag mit Ga
 ## Jährliche Erneuerung
 
 Die Garantie trägt die Jahreszahl und gilt ein Jahr. Einmal im Jahr werden alle Zeilen mit
-`geprueft_jahr` aus dem Vorjahr durchgesehen, und jeder Betrieb wird angerufen: Gelten die drei
-Preise noch, gilt das Serviceversprechen noch? Das ist ein Anrufgrund mit einem echten Anlass,
-und im selben Gespräch geht es um Sichtbarkeit. Wer erneuert, bekommt das neue Jahr und
-gegebenenfalls neue Preise eingetragen; wer nicht erneuert, verliert die Garantie, die sieben
-Garantiespalten (`geprueft`, `geprueft_jahr`, die vier Dienstleistungsspalten – Grundpreis, zwei
-Zuschläge, Anfahrt – und die zwei Materialspalten) werden geleert und das Verzeichnis neu gebaut
-([[refresh-and-upkeep]]).
+`geprueft_jahr` aus dem Vorjahr durchgesehen, und jeder Betrieb wird angerufen: Gelten die
+Preise noch, gilt das Serviceversprechen noch, hängt das Garantie-Siegel noch auf der Website?
+Das ist ein Anrufgrund mit einem echten Anlass, und im selben Gespräch geht es um Sichtbarkeit.
+Wer erneuert, bekommt das neue Jahr und gegebenenfalls neue Preise eingetragen; wer nicht
+erneuert, verliert die Garantie, alle Garantiespalten (`geprueft`, `geprueft_jahr`, die vier
+Dienstleistungsspalten – Grundpreis, zwei Zuschläge, Anfahrt –, die zwei Materialspalten und
+`garantie_siegel_url`) werden geleert und das Verzeichnis neu gebaut ([[refresh-and-upkeep]]).
 
 ## Der Verkaufsanlass
 

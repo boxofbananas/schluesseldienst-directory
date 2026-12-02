@@ -50,7 +50,7 @@ KEEP = ["name","phone","website","address","street","city","state","state_code",
 # stillgelegt und wird nicht mehr angelegt (load.mjs bricht bei gefüllter garantie_nacht ab).
 # preisschutz ist die reservierte Stufe „Preisschutz": angelegt, von keinem Skript und keiner Seite
 # ausgewertet, bis der Betreiber sie freigibt.
-GARANTIE = ["geprueft","geprueft_jahr","garantie_tag","garantie_zuschlag_abend","garantie_zuschlag_nacht","garantie_anfahrt","garantie_zylinder","garantie_zylinder_5mm","preisschutz"]
+GARANTIE = ["geprueft","geprueft_jahr","garantie_tag","garantie_zuschlag_abend","garantie_zuschlag_nacht","garantie_anfahrt","garantie_zylinder","garantie_zylinder_5mm","garantie_siegel_url","preisschutz"]
 ADDED = ["slug","city_slug","owned","thin","featured","featured_cities","claimed","geo_precision","population"] + GARANTIE
 POP_TABELLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "de-city-population.tsv")
 
@@ -638,7 +638,8 @@ def main():
               f"**Neue, leere Spalten:** `geprueft`, `geprueft_jahr`, `garantie_tag` (Grundpreis werktags), "
               "`garantie_zuschlag_abend`, `garantie_zuschlag_nacht`, `garantie_anfahrt` "
               "(Dienstleistungspreise der Festpreis-Garantie), `garantie_zylinder`, `garantie_zylinder_5mm` "
-              "(Materialpreis bei abgeschlossener Tür, wiki/konventionen.md) und `preisschutz` (reservierte Stufe, nicht ausgewertet)",
+              "(Materialpreis bei abgeschlossener Tür, wiki/konventionen.md), `garantie_siegel_url` "
+              "(Seite, auf der das Garantie-Siegel eingebunden ist, Voraussetzung 7) und `preisschutz` (reservierte Stufe, nicht ausgewertet)",
               f"**Website-Domains in 02-domains.txt:** {fmt(len(domains))}"]
     if notes:
         lines += ["", "## Hinweise zum Lauf", ""] + [f"- {x}" for x in notes]

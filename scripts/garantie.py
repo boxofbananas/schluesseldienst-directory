@@ -7,10 +7,11 @@ Dieses Skript macht daraus einen Aufruf — nach dem Muster von scripts/verkauf.
 Infrastruktur (Build-Verzeichnis finden, bauen, ausliefern, check_live.py, Sperre, Testschalter)
 teilt.
 
-    # erteilen: alle sechs Preise, Jahr optional (Vorgabe: laufendes Jahr), --bestaetigt nötig
+    # erteilen: alle sechs Preise, die Siegel-Seite (--siegel-url, Pflicht), Jahr optional,
+    # --bestaetigt nötig
     python3 scripts/garantie.py --slug <slug> --erteilen \\
         --tag 89 --abend 30 --nacht 40 --anfahrt 0 --zylinder 39 --zylinder5mm 3 \\
-        [--jahr 2026] --bestaetigt
+        --siegel-url https://betrieb.de/ [--jahr 2026] --bestaetigt
 
     # ändern: nur die genannten Preise (der Betrieb muss schon geprueft sein)
     python3 scripts/garantie.py --slug <slug> --aendern --tag 95 --nacht 45
@@ -24,14 +25,19 @@ Es schreibt NUR die Garantie-Spalten (geprueft, geprueft_jahr, garantie_*); feat
 best_of_rank/link_follow rührt es nie an. Vor dem Schreiben läuft die Sperre aus
 scripts/_listings_guard.py.
 
-**Die sechs Voraussetzungen** (wiki/framework/siegel-programm.md) prüft das Skript, soweit sie
+**Die sieben Voraussetzungen** (wiki/framework/siegel-programm.md) prüft das Skript, soweit sie
 aus den Daten lesbar sind, und nennt die, die Daniel von Hand bestätigen muss:
   lesbar  (2) Telefonnummer vorhanden — fehlt sie, Abbruch (die Nummer wird vor Erteilung angerufen)
   lesbar  (4) ab 5 Bewertungen Schnitt ≥ 4,0 — sonst Abbruch; bei weniger als 5 Bewertungen
               entscheiden laut Satzung die übrigen Voraussetzungen, kein Abbruch
   gesetzt (3) die sechs Preise — als Pflichtangaben beim Erteilen
+  gesetzt (7) das Garantie-Siegel auf der eigenen Website — die Seite ist mit --siegel-url
+              Pflicht beim Erteilen (ohne sie keine Erteilung); scripts/siegel_pruefen.py sieht
+              später nach, ob der Link dort noch steht (nur Meldung, kein Entzug)
   von Hand (1) vollständiges Impressum, (5) kein Callcenter ohne Ortsbezug,
               (6) unterschriebenes Serviceversprechen — mit --bestaetigt zu bestätigen
+Die vor dieser Regel geführten eigenen Betriebe sind ausgenommen; die Pflicht gilt nur für neue
+Erteilungen (sie tragen --siegel-url nicht nach).
 
 Die Schalter --kein-deploy und --kein-bauen sind nur zum Testen; im Normalbetrieb läuft die ganze
 Kette (bauen, ausliefern, prüfen) mit derselben lauten Schlussmeldung wie verkauf.py.
@@ -59,6 +65,7 @@ csv.field_size_limit(10**9)
 # Die Garantie-Spalten in der Reihenfolge des Datenlayers. NUR diese schreibt das Skript.
 G_FLAG = "geprueft"
 G_JAHR = "geprueft_jahr"
+G_SIEGEL = "garantie_siegel_url"
 PREIS_SPALTEN = [
     ("tag", "garantie_tag", "Grundpreis Türöffnung werktags", True),
     ("abend", "garantie_zuschlag_abend", "Zuschlag abends/Wochenende/Feiertag", False),
@@ -67,7 +74,7 @@ PREIS_SPALTEN = [
     ("zylinder", "garantie_zylinder", "Standardzylinder (Material)", False),
     ("zylinder5mm", "garantie_zylinder_5mm", "Aufschlag je 5 mm Mehrlänge", False),
 ]
-GARANTIE_SPALTEN = [G_FLAG, G_JAHR] + [s[1] for s in PREIS_SPALTEN]
+GARANTIE_SPALTEN = [G_FLAG, G_JAHR] + [s[1] for s in PREIS_SPALTEN] + [G_SIEGEL]
 
 HB_FELDER = ["datum", "aktion", "eintrag_slug", "jahr",
              "tag", "abend", "nacht", "anfahrt", "zylinder", "zylinder_5mm", "notiz"]
@@ -118,6 +125,19 @@ def preis_wert(flagname, roh):
         fehler(f"--{flagname} '{roh}' ist keine Zahl. Preise in Euro, ganzzahlig (z. B. 89).")
 
 
+def siegel_url_wert(roh):
+    """Prüft --siegel-url: eine http(s)-Adresse. None/'' -> None (nicht gesetzt)."""
+    if roh is None:
+        return None
+    s = str(roh).strip()
+    if s == "":
+        return None
+    if not (s.startswith("http://") or s.startswith("https://")):
+        fehler(f"--siegel-url '{roh}' ist keine Web-Adresse. Erwartet die Seite, auf der das "
+               f"Siegel steht, mit http:// oder https:// (z. B. https://betrieb.de/).")
+    return s
+
+
 # ---------- Vorprüfung der sechs Voraussetzungen ----------
 def vorpruefung(r):
     """Gibt (harte_fehler[list], manuell[list], hinweise[list]). Harte Fehler => Abbruch."""
@@ -152,6 +172,12 @@ def vorpruefung(r):
         callcenter_hinweis = " (Hinweis: Eintrag ohne feste Anschrift / Flächenbedienung — besonders auf Callcenter prüfen.)"
     manuell.append("(5) Keine Weiterleitung an ein Callcenter ohne Ortsbezug — von Hand prüfen." + callcenter_hinweis)
     manuell.append("(6) Unterschriebenes Serviceversprechen (fünf Zusagen) — von Hand prüfen.")
+
+    # (7) Garantie-Siegel auf der eigenen Website — die Seite ist mit --siegel-url Pflicht.
+    if (r.get(G_SIEGEL) or "").strip():
+        hinweise.append(f"(7) Siegel-Seite gesetzt ({r.get(G_SIEGEL)}) — auf Einbindung prüfen (siegel_pruefen.py).")
+    else:
+        manuell.append("(7) Garantie-Siegel auf der eigenen Website — Seite mit --siegel-url angeben; ohne sie keine Erteilung.")
     return harte, manuell, hinweise
 
 
@@ -209,6 +235,14 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
     if ganzzahl(werte["garantie_tag"]) <= 0:
         fehler("Der Grundpreis (--tag) muss größer als 0 sein.")
 
+    # Voraussetzung 7: das Garantie-Siegel auf der eigenen Website. Die Seite ist Pflicht.
+    siegel = siegel_url_wert(a.siegel_url)
+    if siegel is None:
+        fehler("Beim Erteilen ist die Siegel-Seite Pflicht (Voraussetzung 7): --siegel-url "
+               "<Seite, auf der das Garantie-Siegel eingebunden ist>. Ohne eingebundenes Siegel "
+               "wird die Garantie nicht erteilt. Es wurde nichts geschrieben.")
+    ziel[G_SIEGEL] = siegel
+
     harte, manuell, hinweise = vorpruefung(ziel)
     zeige_vorpruefung(ziel, harte, manuell, hinweise)
     if harte:
@@ -248,6 +282,10 @@ def cmd_aendern(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pro
     if a.jahr and str(a.jahr) != (ziel.get(G_JAHR) or ""):
         geaendert.append(f"Jahr: {ziel.get(G_JAHR) or '—'} → {a.jahr}")
         ziel[G_JAHR] = str(a.jahr)
+    neu_siegel = siegel_url_wert(a.siegel_url)
+    if neu_siegel is not None and neu_siegel != (ziel.get(G_SIEGEL) or ""):
+        geaendert.append(f"Siegel-Seite: {ziel.get(G_SIEGEL) or '—'} → {neu_siegel}")
+        ziel[G_SIEGEL] = neu_siegel
     if ganzzahl(ziel["garantie_tag"]) <= 0:
         fehler("Der Grundpreis (garantie_tag) muss größer als 0 bleiben.")
     if not geaendert:
@@ -295,7 +333,7 @@ def main():
     ap = argparse.ArgumentParser(description="Festpreis-Garantie erteilen, ändern, entziehen, auflisten.",
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--slug", help="Slug des Eintrags (exakt oder eindeutiger Teil)")
-    ap.add_argument("--erteilen", action="store_true", help="Garantie neu erteilen (alle sechs Preise, --bestaetigt)")
+    ap.add_argument("--erteilen", action="store_true", help="Garantie neu erteilen (alle sechs Preise, --siegel-url, --bestaetigt)")
     ap.add_argument("--aendern", action="store_true", help="Preise einer bestehenden Garantie ändern")
     ap.add_argument("--entziehen", action="store_true", help="Garantie zurücknehmen (alle Garantie-Spalten leeren)")
     ap.add_argument("--liste", action="store_true", help="zeigt alle Betriebe mit Festpreis-Garantie und ihre Preise")
@@ -305,6 +343,9 @@ def main():
     ap.add_argument("--anfahrt", help="Anfahrt (€, 0 erlaubt)")
     ap.add_argument("--zylinder", help="Standardzylinder, Material (€)")
     ap.add_argument("--zylinder5mm", dest="zylinder5mm", help="Aufschlag je 5 mm Mehrlänge (€)")
+    ap.add_argument("--siegel-url", dest="siegel_url",
+                    help="Seite, auf der das Garantie-Siegel eingebunden ist (http/https). "
+                         "Beim --erteilen Pflicht (Voraussetzung 7), bei --aendern optional.")
     ap.add_argument("--jahr", type=int, help="Prüfjahr (Vorgabe: laufendes Jahr)")
     ap.add_argument("--bestaetigt", action="store_true",
                     help="bestätigt die von Hand geprüften Voraussetzungen (1 Impressum, 5 kein Callcenter, 6 Serviceversprechen)")

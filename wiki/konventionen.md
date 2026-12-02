@@ -2,7 +2,7 @@
 title: Konventionen der deutschen Fassung
 type: framework
 status: stable
-updated: 2026-11-03
+updated: 2026-12-02
 ---
 
 # Konventionen der deutschen Fassung
@@ -156,11 +156,11 @@ Zwei Stufen, beide sichtbar im Eintrag:
 
 1. **Festpreis-Garantie** – kostenlos. Der Betrieb füllt den Antrag auf
    `/festpreis-garantie/antrag/` aus, nennt seine Preise verbindlich (Dienstleistung und Material) und gibt das
-   Serviceversprechen ab; der Herausgeber prüft die sechs Voraussetzungen an Unterlagen und
+   Serviceversprechen ab; der Herausgeber prüft die sieben Voraussetzungen an Unterlagen und
    Website.
 2. **Premium / Top-Platzierung** – kostenpflichtig, siehe `templates/featured-tiers.md`.
 
-Die sechs Voraussetzungen, die auf `/festpreis-garantie/` veröffentlicht stehen müssen (sonst
+Die sieben Voraussetzungen, die auf `/festpreis-garantie/` veröffentlicht stehen müssen (sonst
 ist die Garantie angreifbar):
 - vollständiges Impressum auf der eigenen Website
 - eine Telefonnummer, unter der der Betrieb erreichbar ist und bei der Prüfung tatsächlich
@@ -179,6 +179,13 @@ ist die Garantie angreifbar):
   Rechnungspreis, höchstens ein Zuschlag je Einsatz und nie addiert, keine weiteren Zuschläge
   als die genannten, Rechnung mit vollständiger Firmenanschrift, zerstörungsfreie Öffnung als
   Standard
+- das Garantie-Siegel (der verlinkte Garantie-Nachweis, der auf die Eintragsseite führt)
+  sichtbar auf der eigenen Website eingebunden; ohne eingebundenes Siegel keine Erteilung, und
+  wird es später entfernt, gilt die Voraussetzung als nicht mehr erfüllt und die Garantie wird
+  nach einem Hinweis entzogen. Spalte `garantie_siegel_url` hält die Seite fest, auf der das
+  Siegel steht; `scripts/siegel_pruefen.py` sieht regelmäßig nach, ob der Link dort noch steht
+  (es meldet nur, entzieht nichts). Die bereits vor dieser Regel mit Garantie geführten eigenen
+  Betriebe sind ausgenommen und tragen `garantie_siegel_url` nicht nach.
 
 Auf `/festpreis-garantie/` steht außerdem ausdrücklich: Grundlage sind Selbstauskunft und
 Prüfung von Unterlagen und Website, **kein** Test vor Ort; die Garantie gibt der Betrieb. Sie

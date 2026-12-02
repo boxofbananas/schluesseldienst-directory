@@ -1,6 +1,6 @@
 ---
 // Garantie-Antrag: das Formular, auf das jeder Eintrag ohne Garantie verweist. noindex.
-// Die Felder spiegeln die sechs Voraussetzungen aus /festpreis-garantie/ und fragen die drei
+// Die Felder spiegeln die sieben Voraussetzungen aus /festpreis-garantie/ und fragen die drei
 // Preise verbindlich ab. Feldnamen sind mit templates/claim-form.html und dem Mail-Worker
 // abgestimmt; wer eines umbenennt, muss beide mitziehen (wiki/framework/siegel-programm.md).
 import Base from '../../../layouts/Base.astro';
@@ -147,6 +147,16 @@ const description = `Die Festpreis-Garantie auf ${site.brand} beantragen: die Pr
       <input name="unterschrift" required />
       <small class="meta">Mit der Eingabe Ihres Namens geben Sie die Garantie und das Serviceversprechen für Ihren Betrieb verbindlich ab.</small>
     </label>
+
+    <h2>Garantie-Siegel</h2>
+    <p class="meta">
+      Voraussetzung 7. Nach der Prüfung schicken wir Ihnen Ihren Garantie-Nachweis: ein kleines
+      verlinktes Siegel, das auf Ihren Eintrag führt. Die Garantie wird aktiv, sobald das Siegel
+      sichtbar auf Ihrer Website steht. Nehmen Sie es später wieder herunter, entfällt die Garantie
+      nach einem Hinweis. Das ist die Einbindung Ihres eigenen Nachweises, kein Tausch gegen eine
+      Gegenleistung.
+    </p>
+    <label class="check"><input type="checkbox" name="siegel_einbindung" value="ja" required /> Ich binde das Garantie-Siegel nach der Erteilung sichtbar auf meiner Website ein und halte es dort, solange ich die Festpreis-Garantie führe.</label>
 
     <h2>Weitere Angaben</h2>
     <label>

@@ -1,6 +1,6 @@
 ---
 // Festpreis-Garantie: die Seite, auf die jede Garantie-Zeile im Eintrag verweist. Indexiert.
-// Die drei Teile der Garantie, die sechs Voraussetzungen und das Serviceversprechen muessen hier
+// Die drei Teile der Garantie, die sieben Voraussetzungen und das Serviceversprechen muessen hier
 // nachlesbar stehen; ohne sie ist die Garantie angreifbar (wiki/konventionen.md,
 // wiki/framework/siegel-programm.md). Nichts hier abschwaechen, ohne die Pruefung selbst zu aendern.
 // Textgate: lint_copy.py --erlaube-rechtswoerter, weil diese Seite die Rechtslage erklaeren muss.
@@ -99,8 +99,8 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
       nicht, dass ein Betrieb günstig ist, sondern dass der genannte Preis gilt.
     </p>
 
-    <h2>Die sechs Voraussetzungen</h2>
-    <p>Ein Betrieb bekommt die Garantie, wenn alle sechs Punkte zutreffen:</p>
+    <h2>Die sieben Voraussetzungen</h2>
+    <p>Ein Betrieb bekommt die Garantie, wenn alle sieben Punkte zutreffen:</p>
     <ol>
       <li>
         <strong>Vollständiges Impressum</strong> auf der eigenen Website, mit Firma, Anschrift,
@@ -123,6 +123,14 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
         weiterverkauft.
       </li>
       <li><strong>Unterschriebenes Serviceversprechen</strong> (siehe unten).</li>
+      <li>
+        <strong>Das Garantie-Siegel auf der eigenen Website eingebunden</strong>: Der Betrieb bindet
+        das verlinkte Garantie-Siegel, das auf seine Eintragsseite führt, sichtbar auf seiner Website
+        ein. So steht die Zusage dort, wo der Kunde den Betrieb zuerst sieht, und
+        führt zurück zu den öffentlich genannten Preisen. Fehlt das Siegel, erteilen wir die Garantie
+        nicht; wird es später entfernt, ist diese Voraussetzung nicht mehr erfüllt und wir entziehen
+        die Garantie nach einem Hinweis.
+      </li>
     </ol>
 
     <h2>Das Serviceversprechen</h2>
@@ -156,7 +164,7 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
     <h2>Wer die Garantie gibt, und wer prüft</h2>
     <p>
       <strong>Die Garantie gibt der Betrieb</strong>, nicht wir. Er legt sich auf seine Preise fest und
-      unterschreibt das Serviceversprechen. Wir sind ein Verzeichnis: Wir prüfen die sechs
+      unterschreibt das Serviceversprechen. Wir sind ein Verzeichnis: Wir prüfen die sieben
       Voraussetzungen, veröffentlichen die Preise, nehmen Meldungen entgegen und entziehen die
       Garantie, wenn sie gebrochen wird. Wir übernehmen keine Zahlung und keine Haftung für die Arbeit
       des Betriebs.
@@ -194,9 +202,9 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
     <ul>
       <li>Die Garantie trägt die <strong>Jahreszahl</strong> der Prüfung und gilt <strong>ein Jahr</strong>.</li>
       <li>
-        Zur Erneuerung bestätigt der Betrieb seine Preise und das Serviceversprechen; wir prüfen die
-        sechs Punkte erneut. Preisänderungen sind jederzeit möglich, gelten aber erst, wenn sie im
-        Eintrag stehen.
+        Zur Erneuerung bestätigt der Betrieb seine Preise und das Serviceversprechen und dass das
+        Siegel noch auf seiner Website steht; wir prüfen die sieben Punkte erneut. Preisänderungen
+        sind jederzeit möglich, gelten aber erst, wenn sie im Eintrag stehen.
       </li>
       <li>
         Wir <strong>entziehen</strong> die Garantie, wenn eine Voraussetzung wegfällt oder uns ein
@@ -226,9 +234,11 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
 
     <h2>Für Betriebe: Garantie beantragen</h2>
     <p>
-      Sie nennen Ihre Preise, geben das Serviceversprechen ab, und wir prüfen die sechs
-      Voraussetzungen, kostenlos, in wenigen Tagen. Danach stehen Ihre Preise in Ihrem Eintrag und auf
-      Ihrer Stadtseite, und Sie erhalten den Nachweis zum Einbinden auf Ihrer Website. Dazu trägt der
+      Sie nennen Ihre Preise und geben das Serviceversprechen ab; wir prüfen die Voraussetzungen,
+      kostenlos, in wenigen Tagen, und schicken Ihnen Ihren Garantie-Nachweis zum Einbinden. Sobald
+      das Siegel sichtbar auf Ihrer Website steht und auf Ihren Eintrag verweist, ist die Garantie
+      vollständig: Ihre Preise stehen in Ihrem Eintrag und auf Ihrer Stadtseite, das Siegel steht auf
+      Ihrer Website. Dazu trägt der
       Link von Ihrem Eintrag auf Ihre Website kein nofollow; die bezahlten Plätze bekommen das nicht,
       ihre Links werden als bezahlt gekennzeichnet. Das ist der
       Unterschied, den ein einzelner Betrieb nicht nachbauen kann: Ihr Preis steht öffentlich, vor dem
