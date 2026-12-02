@@ -1055,3 +1055,9 @@ Zahlen, was auf Freigabe wartet.
   (alle eigene Betriebe) sind ausgenommen, Pflicht nur für neue Erteilungen. Build ohne Daten-Warnung,
   Lint `/festpreis-garantie/` bestanden. **Kein Deploy** (steht unter Freigabe). CLAUDE.md nachgezogen.
   Bericht: `berichte/2026-12-02-festpreis-garantie-siegel-voraussetzung.md`.
+- **2026-12-02 — Deploy nach Freigabe + `garantie.py --siegel`.** Die Siegel-Voraussetzung ist
+  live: `npx wrangler pages deploy dist` (Projekt schluesseldienste-deutschland, Branch main,
+  4645 Dateien). `check_live.py` grün (Sitemap 2821, alle 26 Prüfungen bestanden); `/festpreis-garantie/`
+  zeigt live „Die sieben Voraussetzungen", der Antrag die Siegel-Checkbox. `kontakt-kampagnen.csv`
+  (nur Slug/Status) jetzt versioniert. Neuer Befehl `garantie.py --slug <slug> --siegel` gibt den
+  Garantie-Nachweis als reinen HTML-Schnipsel (Link auf die Eintragsseite, kein Bild) aus.
