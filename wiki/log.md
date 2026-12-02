@@ -1061,3 +1061,7 @@ Zahlen, was auf Freigabe wartet.
   zeigt live „Die sieben Voraussetzungen", der Antrag die Siegel-Checkbox. `kontakt-kampagnen.csv`
   (nur Slug/Status) jetzt versioniert. Neuer Befehl `garantie.py --slug <slug> --siegel` gibt den
   Garantie-Nachweis als reinen HTML-Schnipsel (Link auf die Eintragsseite, kein Bild) aus.
+- **2026-12-02 — Löschwunsch, Eintrag entfernt.** Slug `michael-barthmann-befestigungstechnik-marktoberdorf`,
+  Code `loeschwunsch_betreiber` in `04-exclusions.csv` (action `drop`), auf `kontakt-sperrliste.csv` gesetzt.
+  `listings.csv` um die Zeile gekürzt (Garantie-Bestand 18 unverändert), neu gebaut, deployt, `check_live.py`
+  grün: Eintragsseite 404, Stadtseite Marktoberdorf führt ihn nicht mehr, Sitemap 2821 (Eintrag war noindex).
