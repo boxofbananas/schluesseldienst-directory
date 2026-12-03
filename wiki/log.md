@@ -1072,3 +1072,10 @@ Zahlen, was auf Freigabe wartet.
   identisch, Garantie-Bestand 18=18, kein `garantie_nacht`, Spalten-Set identisch, **0 Zell-Unterschiede**;
   nur die Spaltenreihenfolge weicht ab (datenneutral, `load.mjs` liest nach Namen). `listings.csv`
   unverändert, kein Deploy. Bericht: `berichte/2026-12-02-enriched-schema-bereinigt.md`.
+- **2026-12-03 — Garantie-Siegel: Vorschau, Beispiel-Abschnitt, Wochentimer.** (1) `garantie.py --siegel`
+  gibt den Nachweis jetzt auch vor der Erteilung aus (`--tag <grundpreis> [--jahr]`, Vorschau, schreibt
+  nichts; erteilt → Preis/Jahr aus CSV). (2) Abschnitt „So sieht das Siegel aus" mit Anker `#siegel` auf
+  `/festpreis-garantie/` (Beispiel-Siegel, aktuelles Jahr, kein Link/Schema/Sitemap-Eintrag); Link darauf
+  beim Siegel-Häkchen in `/festpreis-garantie/antrag/`. (3) `siegel_pruefen.py` läuft wöchentlich per
+  systemd-User-Timer (`scripts/systemd/`, Ergebnis nur in die gitignorierte `siegel-pruefen.log`).
+  Lint `/festpreis-garantie/` bestanden (1688 W.), Build sauber, deployt, `check_live.py` grün.

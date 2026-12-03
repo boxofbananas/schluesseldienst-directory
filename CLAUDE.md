@@ -400,7 +400,8 @@ python3 scripts/garantie.py --slug <eintrag-slug> --erteilen \
 python3 scripts/garantie.py --slug <eintrag-slug> --aendern --tag 95 --nacht 45
 python3 scripts/garantie.py --slug <eintrag-slug> --entziehen
 python3 scripts/garantie.py --liste
-python3 scripts/garantie.py --slug <eintrag-slug> --siegel   # Garantie-Nachweis als HTML-Schnipsel
+python3 scripts/garantie.py --slug <eintrag-slug> --siegel   # Garantie-Nachweis als HTML-Schnipsel (erteilt: Preis/Jahr aus CSV)
+python3 scripts/garantie.py --slug <eintrag-slug> --siegel --tag 89 [--jahr 2026]  # Vorschau vor der Erteilung
 ```
 
 Dieselben Testschalter `--kein-deploy`/`--kein-bauen` wie bei `verkauf.py`, mit derselben lauten
@@ -409,7 +410,13 @@ Betriebe sind ausgenommen und tragen `garantie_siegel_url` nicht nach; die Pflic
 neue Erteilungen. `scripts/siegel_pruefen.py` ruft je Garantie-Betrieb mit gesetzter
 `garantie_siegel_url` diese Seite ab und meldet, ob der Link auf die Eintragsseite noch dort steht
 (**nur Meldung, kein Entzug**); ein entferntes Siegel ist ein Entzugsgrund nach Hinweis
-([[siegel-programm]]).
+([[siegel-programm]]). `--siegel` zeigt auch **vor** der Erteilung eine Vorschau (`--tag <grundpreis>`),
+damit der Betrieb das Siegel einbinden kann, bevor `--erteilen` die `--siegel-url` verlangt.
+`scripts/siegel_pruefen.py` läuft zudem **wöchentlich** per systemd-User-Timer (Units in
+`scripts/systemd/`, installiert nach `~/.config/systemd/user/`, Ergebnis nur in die gitignorierte
+`output/<slug>/siegel-pruefen.log`). Einrichten: `install -m644 scripts/systemd/siegel-pruefen.*
+~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now
+siegel-pruefen.timer` (Pfade in den Units sind maschinenspezifisch).
 
 **Eine Quelle für die operativen Spalten.** Die Build-`site/src/data/listings.csv` ist die
 **alleinige Wahrheit** für die operativen Spalten: `geprueft`, `geprueft_jahr`, die sechs

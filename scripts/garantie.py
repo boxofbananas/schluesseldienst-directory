@@ -22,7 +22,8 @@ teilt.
     python3 scripts/garantie.py --liste
 
     # Siegel: den fertigen Garantie-Nachweis (HTML-Schnipsel, Link auf die Eintragsseite) ausgeben
-    python3 scripts/garantie.py --slug <slug> --siegel
+    python3 scripts/garantie.py --slug <slug> --siegel                 # erteilt: Preis/Jahr aus CSV
+    python3 scripts/garantie.py --slug <slug> --siegel --tag 89 [--jahr 2026]  # Vorschau vor Erteilung
 
 Es schreibt NUR die Garantie-Spalten (geprueft, geprueft_jahr, garantie_*); featured/premium/
 best_of_rank/link_follow rührt es nie an. Vor dem Schreiben läuft die Sperre aus
@@ -351,21 +352,38 @@ def _eintrag_via_node(verzeichnis, slug):
 
 
 def cmd_siegel(a, rows, verzeichnis, domain, brand):
-    """Gibt den fertigen Garantie-Nachweis als HTML-Schnipsel aus (kein Bild, nur HTML)."""
+    """Gibt den fertigen Garantie-Nachweis als HTML-Schnipsel aus (kein Bild, nur HTML).
+
+    Ist die Garantie erteilt, kommen Preis und Jahr aus der CSV. Ist sie noch nicht erteilt,
+    dient --tag <grundpreis> [--jahr] der Vorschau, die dem Betrieb vor der Erteilung gezeigt
+    wird (Henne-Ei: --erteilen verlangt die --siegel-url, das Siegel braucht aber erst der
+    Betrieb). Es wird in keinem Fall etwas geschrieben.
+    """
     ziel, teil = finde_zeile(rows, a.slug)
     if ziel is None:
         _zeige_treffer(a.slug, teil)
-    if not truthy(ziel.get(G_FLAG)):
-        fehler(f"{ziel['name']} hat keine Festpreis-Garantie. Der Siegel-Schnipsel entsteht erst "
-               f"nach dem Erteilen (er nennt Jahr und Grundpreis).")
-    preis = (ziel.get("garantie_tag") or "").strip()
-    jahr = (ziel.get(G_JAHR) or "").strip()
-    if not preis:
-        fehler("Kein garantie_tag (Grundpreis) gesetzt — ohne ihn kein Schnipsel.")
+    erteilt = truthy(ziel.get(G_FLAG))
+    if erteilt:
+        preis = (ziel.get("garantie_tag") or "").strip()
+        jahr = (ziel.get(G_JAHR) or "").strip()
+        if not preis:
+            fehler("Garantie ist gesetzt, aber garantie_tag ist leer — die Daten sind "
+                   "unvollständig. Preis mit --aendern korrigieren.")
+        if a.tag or a.jahr:
+            print("Hinweis: Garantie ist erteilt — Preis und Jahr kommen aus der CSV, "
+                  "--tag/--jahr werden ignoriert.")
+    else:
+        preis = preis_wert("tag", a.tag)
+        if preis is None:
+            fehler("Für die Vorschau vor der Erteilung den Grundpreis angeben: "
+                   "--tag <euro> [--jahr 2026]. (Ist die Garantie erteilt, kommen Preis und "
+                   "Jahr aus der CSV.) Es wird nichts geschrieben.")
+        jahr = str(a.jahr or dt.date.today().year)
     url, _name = _eintrag_via_node(verzeichnis, ziel["slug"])
     if url is None:
         fehler(f"Kein Eintrag im Build für Slug '{ziel['slug']}' gefunden "
                f"(gefaltet oder ausgeschlossen?). Erst neu bauen.")
+    vorschau = "" if erteilt else "  [VORSCHAU, Garantie noch nicht erteilt]"
 
     snippet = (
         f'<a href="{url}" rel="noopener"\n'
@@ -378,7 +396,7 @@ def cmd_siegel(a, rows, verzeichnis, domain, brand):
         f'  <span style="display:block;font-size:11px;color:#3f6b50">geprüft von {brand}</span>\n'
         f'</a>'
     )
-    print(f"Garantie-Nachweis für {ziel['name']} ({ziel['slug']}), Jahr {jahr}, Türöffnung ab {preis} €.")
+    print(f"Garantie-Nachweis für {ziel['name']} ({ziel['slug']}), Jahr {jahr}, Türöffnung ab {preis} €.{vorschau}")
     print(f"Verlinkt auf die Eintragsseite: {url}")
     print("Zum Einbinden auf der eigenen Website (kein Bild, reines HTML):\n")
     print(snippet)
@@ -401,7 +419,8 @@ def main():
     ap.add_argument("--entziehen", action="store_true", help="Garantie zurücknehmen (alle Garantie-Spalten leeren)")
     ap.add_argument("--liste", action="store_true", help="zeigt alle Betriebe mit Festpreis-Garantie und ihre Preise")
     ap.add_argument("--siegel", action="store_true",
-                    help="gibt den fertigen Garantie-Nachweis als HTML-Schnipsel für --slug aus (nur Anzeige, kein Bild)")
+                    help="gibt den fertigen Garantie-Nachweis als HTML-Schnipsel für --slug aus (nur Anzeige, kein Bild). "
+                         "Ohne erteilte Garantie Vorschau mit --tag <grundpreis> [--jahr]; mit erteilter Garantie Preis/Jahr aus der CSV")
     ap.add_argument("--tag", help="Grundpreis Türöffnung werktags (€, ganzzahlig)")
     ap.add_argument("--abend", help="Zuschlag abends/Wochenende/Feiertag (€)")
     ap.add_argument("--nacht", help="Zuschlag nachts 0–7 Uhr (€)")

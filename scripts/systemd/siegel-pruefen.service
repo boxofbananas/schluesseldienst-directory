@@ -1,0 +1,15 @@
+[Unit]
+Description=Festpreis-Garantie: Siegel-Einbindung der Betriebe pruefen (nur melden)
+Documentation=file:/home/dan/directory/blueprint/scripts/siegel_pruefen.py
+
+# Woechentlich von siegel-pruefen.timer gestartet. Laeuft scripts/siegel_pruefen.py und haengt das
+# Ergebnis an output/schluesseldienste-deutschland/siegel-pruefen.log (gitignoriert). Das Skript
+# MELDET NUR: es schreibt listings.csv nicht, baut/liefert nichts aus und entzieht keine Garantie.
+# Pfade sind maschinenspezifisch (Daniels Repo unter /home/dan/directory/blueprint).
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/dan/directory/blueprint
+ExecStart=/bin/sh -c '{ echo "=== $(date -Iseconds) siegel_pruefen ==="; /usr/bin/python3 scripts/siegel_pruefen.py; echo; } >> output/schluesseldienste-deutschland/siegel-pruefen.log 2>&1'
+Nice=10
+IOSchedulingClass=idle

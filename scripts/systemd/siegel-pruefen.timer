@@ -1,0 +1,11 @@
+[Unit]
+Description=Woechentlich die Siegel-Einbindung der Garantie-Betriebe pruefen
+
+[Timer]
+# Montags 05:00 Uhr, mit Nachholen (Persistent) falls der Rechner zu der Zeit aus war.
+OnCalendar=Mon *-*-* 05:00:00
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

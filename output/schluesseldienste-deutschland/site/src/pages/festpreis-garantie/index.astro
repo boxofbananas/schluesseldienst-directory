@@ -7,6 +7,7 @@
 import Base from '../../layouts/Base.astro';
 import { loadDirectory, fmtInt } from '../../lib/load.mjs';
 const { site, stats } = loadDirectory();
+const jahr = new Date().getFullYear();
 const title = `Festpreis-Garantie: Schlüsseldienste, die ihren Preis vorher nennen | ${site.brand}`;
 const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Türöffnung und Anfahrt, bevor Sie anrufen, und garantieren, dass die Rechnung nicht höher ausfällt. Was dahintersteht, wer prüft und was bei einem Verstoß passiert.`;
 ---
@@ -245,6 +246,24 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
       Anruf, bei einem Dritten, der ihn prüft.
     </p>
     <p><a class="btn" href="/festpreis-garantie/antrag/">Festpreis-Garantie beantragen</a></p>
+
+    <h2 id="siegel">So sieht das Siegel aus</h2>
+    <p>
+      Das Garantie-Siegel ist ein kleiner Hinweis für Ihre eigene Website. Er verlinkt auf Ihren
+      Eintrag in diesem Verzeichnis, wo Ihre Preise öffentlich stehen, damit Besucher Ihrer Seite
+      die Festpreis-Garantie dort nachlesen können.
+    </p>
+    <p>
+      Nach der Prüfung bekommen Sie den Nachweis als fertigen HTML-Code, den Sie nur noch einbinden.
+      So sieht er aus:
+    </p>
+    <div role="img" aria-label={`Beispiel-Siegel: Festpreis-Garantie ${jahr}, Türöffnung ab 99 Euro, geprüft von ${site.brand}`}
+         style="display:inline-block;max-width:280px;padding:12px 16px;border:2px solid #1f7a44;border-radius:12px;background:#f3faf5;color:#14532d;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.4">
+      <span style="display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#1f7a44">Festpreis-Garantie {jahr}</span>
+      <span style="display:block;font-size:16px;font-weight:700">Türöffnung ab 99 €</span>
+      <span style="display:block;font-size:11px;color:#3f6b50">geprüft von {site.brand}</span>
+    </div>
+    <p class="meta">Beispiel. Die 99 € stehen später für Ihren eigenen Grundpreis, die Jahreszahl für Ihr Prüfjahr.</p>
 
     <h2>Einen Verstoß melden</h2>
     <p>
