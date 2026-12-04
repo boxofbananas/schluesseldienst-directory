@@ -1129,3 +1129,12 @@ Zahlen, was auf Freigabe wartet.
   #siegel zweispaltig: links Siegel (200 px), rechts „So binden Sie es ein" mit Beispiel-Einbaucode
   (`<picture>` webp+png) im Codeblock samt Kopier-Knopf; am Handy untereinander, Codeblock scrollt in
   der Spalte (kein horizontaler Seiten-Scroll). Build sauber, Textgate bestanden.
+- **2026-12-04 — Neue Siegel-Vorlage + /festpreis-garantie/ Text entschärft.** Daniels überarbeitete
+  Grafik als `templates/siegel/vorlage.png` übernommen (2000 px, transparent, quadratisch; Ecken Alpha 0;
+  Texte geprüft: „Festpreis-Garantie", „2026", „geprüft von die-besten-schluesseldienste.de", kein Preis/
+  Firmenname/Tippfehler). Alte Vorlage → `vorlage-alt.png`, SVG → `vorlage.svg` (Archiv).
+  Neu erzeugt: siegel.webp 38 KB, siegel.png 33 KB, ungueltig.webp 38 KB, ungueltig.png 29 KB.
+  **Öffentlicher Text** auf /festpreis-garantie/ (Wiki-Regeln unverändert, Siegel bleibt technisch ein
+  verlinktes Bild): #siegel-Einleitung ohne „verlinkt auf Ihren Eintrag", Einbaucode-Block + Kopier-Knopf
+  entfernt (Code kommt über `garantie.py --siegel`), rechts drei Nutzen-Sätze; Voraussetzung 7 und
+  Schritt 3 nur noch „sichtbar eingebunden"; Karte „Link auf Ihre Website" bleibt.
