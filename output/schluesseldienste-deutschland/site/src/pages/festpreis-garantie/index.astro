@@ -12,6 +12,17 @@ import { loadDirectory } from '../../lib/load.mjs';
 import siegelWebp from '../../data/siegel/siegel.webp?url';
 import siegelPng from '../../data/siegel/siegel.png?url';
 const { site } = loadDirectory();
+const domain = site.domain;
+// Beispiel-Einbaucode für den #siegel-Abschnitt. Platzhalter-Slug „ihr-eintrag"; der echte Code je
+// Betrieb kommt aus `garantie.py --siegel`. <picture> mit WebP und PNG-Rückfall, im Link auf den Eintrag.
+const einbauCode = `<a href="https://${domain}/firma/.../ihr-eintrag/">
+  <picture>
+    <source srcset="https://${domain}/siegel/ihr-eintrag.webp" type="image/webp">
+    <img src="https://${domain}/siegel/ihr-eintrag.png"
+         alt="Festpreis-Garantie 2026, geprüft von ${domain}"
+         width="160" height="160" loading="lazy">
+  </picture>
+</a>`;
 const title = `Festpreis-Garantie: Schlüsseldienste, die ihren Preis vorher nennen | ${site.brand}`;
 const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Türöffnung und Anfahrt, bevor Sie anrufen, und garantieren, dass die Rechnung nicht höher ausfällt. Was dahintersteht, wer prüft und was bei einem Verstoß passiert.`;
 ---
@@ -248,15 +259,19 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
         Jahr von selbst.
       </p>
       <div class="fg-siegel-show">
-        <figure>
-          <div class="fg-siegel-art fg-siegel-round">
-            <picture><source srcset={siegelWebp} type="image/webp" /><img src={siegelPng} alt="Festpreis-Garantie — Beispiel des Garantie-Siegels" width="200" height="200" loading="lazy" /></picture>
+        <div class="fg-siegel-art">
+          <picture><source srcset={siegelWebp} type="image/webp" /><img src={siegelPng} alt="Festpreis-Garantie, Beispiel des Garantie-Siegels" width="200" height="200" loading="lazy" /></picture>
+        </div>
+        <div class="fg-siegel-einbau">
+          <h3>So binden Sie es ein</h3>
+          <p class="meta">Diesen Code auf Ihrer Website einfügen, oder uns den Einbau überlassen. Das
+          Siegel trägt Ihr Prüfjahr und führt zu Ihrem Eintrag.</p>
+          <div class="fg-code">
+            <button class="fg-copy" type="button" data-copy>Kopieren</button>
+            <pre><code>{einbauCode}</code></pre>
           </div>
-          <figcaption>Für die Seitenleiste, den Fußbereich oder eine Zeile im Inhalt.</figcaption>
-        </figure>
+        </div>
       </div>
-      <p class="fg-measure meta">Beispiel. Das ausgelieferte Siegel trägt Ihr Prüfjahr und führt zu
-      Ihrem Eintrag.</p>
     </section>
 
     <!-- h) Der rechtliche Teil, kompakt und sichtbar -->
@@ -350,6 +365,22 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
       </p>
     </section>
   </div>
+
+  <script>
+    // Kopier-Knopf für den Beispiel-Einbaucode. Rein clientseitig, keine externe Ladung.
+    document.querySelectorAll('.fg-code [data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const code = btn.parentElement?.querySelector('pre')?.innerText ?? '';
+        try {
+          await navigator.clipboard.writeText(code);
+          const alt = btn.textContent;
+          btn.textContent = 'Kopiert';
+          btn.classList.add('ist-kopiert');
+          setTimeout(() => { btn.textContent = alt; btn.classList.remove('ist-kopiert'); }, 1500);
+        } catch { /* Zwischenablage nicht verfügbar – Code bleibt markierbar */ }
+      });
+    });
+  </script>
 </Base>
 
 <style>
@@ -360,9 +391,9 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
   .fg-hero .lede { color: var(--band-soft); font-size: clamp(1.08rem, 1.8vw, 1.3rem); max-width: 46ch; margin: 0 0 1.5rem; }
   .fg-hero-actions { margin: 0 0 .75rem; }
   .fg-hero-sub { color: var(--band-soft); font-size: .92rem; margin: 0; opacity: .9; }
-  .fg-hero-seal { flex: none; width: clamp(150px, 20vw, 220px); }
+  /* Siegel pur und transparent – kein Hintergrund, kein Rahmen, kein Schatten. */
+  .fg-hero-seal { flex: none; width: clamp(190px, 24vw, 240px); align-self: center; }
   .fg-hero-seal :global(picture), .fg-hero-seal :global(img) { display: block; width: 100%; height: auto; }
-  .fg-hero-seal :global(img) { filter: drop-shadow(0 12px 28px rgba(0,0,0,.28)); }
 
   /* Gemeinsame Maße und Rhythmus */
   .fg { margin-top: 2.75rem; }
@@ -413,11 +444,18 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
 
   /* g) Siegel-Schau */
   .fg-siegel { margin-top: 3.25rem; }
-  .fg-siegel-show { display: flex; flex-wrap: wrap; gap: 2.5rem; align-items: center; margin: 1.75rem 0 .5rem; padding: 2rem; background: var(--surface); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
-  .fg-siegel-show figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .75rem; }
+  /* Zwei Spalten: links das Siegel (pur, transparent), rechts der Einbau-Code. */
+  .fg-siegel-show { display: grid; grid-template-columns: 200px 1fr; gap: 2.5rem; align-items: start; margin: 1.75rem 0 .5rem; }
+  .fg-siegel-art { width: 200px; }
   .fg-siegel-art :global(picture), .fg-siegel-art :global(img) { display: block; width: 100%; height: auto; }
-  .fg-siegel-round { width: 170px; }
-  .fg-siegel-show figcaption { color: var(--muted); font-size: .92rem; text-align: center; }
+  .fg-siegel-einbau h3 { margin: 0 0 .4rem; }
+  .fg-siegel-einbau .meta { margin: 0 0 .9rem; }
+  .fg-code { position: relative; }
+  .fg-code pre { margin: 0; overflow-x: auto; background: var(--code-bg, #0f2a44); color: var(--code-fg, #eef1f4); border-radius: 12px; padding: 1rem 1.1rem; font-size: .82rem; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  .fg-code code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+  .fg-copy { position: absolute; top: .6rem; right: .6rem; font: inherit; font-size: .8rem; padding: .3rem .7rem; border: 0; border-radius: 999px; background: var(--action); color: #fff; cursor: pointer; }
+  .fg-copy:hover { filter: brightness(1.06); }
+  .fg-copy.ist-kopiert { background: #2e7d46; }
 
   /* h) rechtlicher Teil */
   .fg-legal h2 { margin-top: 2.75rem; }
@@ -433,7 +471,8 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
     .fg-steps { grid-template-columns: repeat(2, 1fr); }
     .fg-checklist { grid-template-columns: 1fr; }
     .fg-cover-grid { grid-template-columns: 1fr; }
-    .fg-siegel-show { gap: 1.75rem; justify-content: center; }
+    .fg-siegel-show { grid-template-columns: 1fr; gap: 1.5rem; }
+    .fg-siegel-art { margin: 0 auto; }
   }
   @media (max-width: 520px) {
     .fg-steps { grid-template-columns: 1fr; }
