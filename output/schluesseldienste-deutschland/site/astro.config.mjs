@@ -24,7 +24,10 @@ const redirects = [
   '/directory/* /verzeichnis/:splat 301',
   '/company/* /firma/:splat 301',
   '/services/* /leistungen/:splat 301',
-  '/badge/* /auszeichnung/:splat 301',
+  // Der alte Garantie-Nachweis /auszeichnung/<slug>.svg trug einen Preis. Er ist abgeschafft; die
+  // Adresse führt jetzt auf das neue, preisfreie zentrale Siegel. /badge/ war sein englischer Alias.
+  '/badge/* /siegel/:splat 301',
+  '/auszeichnung/* /siegel/:splat 301',
   '/claim/ /eintrag-beanspruchen/ 301',
   '/featured/ /premium/ 301',
   '/about/ /ueber-uns/ 301',

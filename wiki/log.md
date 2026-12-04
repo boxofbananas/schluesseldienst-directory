@@ -1091,3 +1091,11 @@ Zahlen, was auf Freigabe wartet.
   Inhalt vollständig. konventionen.md, siegel-programm.md, CLAUDE.md angepasst (Freigabe). Build
   sauber, Lint bestanden (1761 W.), Screenshots geprüft. **Noch nicht ausgeliefert — Deploy wartet
   auf Freigabe.**
+- **2026-12-04 — Alten Preis-Nachweis abgeschafft, Siegel-Footprint-Regel.** `/auszeichnung/[slug]/`
+  und `/auszeichnung/[slug].svg` (Nachweis mit Preis) aus dem Build entfernt; `/auszeichnung/*` und
+  `/badge/*` leiten per 301 auf das neue, preisfreie `/siegel/`-Bild. So existiert kein Siegel mit
+  Preis mehr; eingebundene Alt-Adressen zeigen automatisch das neue Siegel. Sitemap unverändert 2822
+  (die Nachweisseiten waren `noindex`; mit dem Elterncommit gegengeprüft, identische URL-Menge — die
+  früher genannte 2821 war ein veralteter Stand). siegel-programm.md: eigene Betriebe binden das
+  Siegel höchstens auf einer Unterseite ein, nie seitenweit ([[footprint-rules]]). Build sauber,
+  dist 12.244 Dateien (< 20.000 Cloudflare-Grenze).

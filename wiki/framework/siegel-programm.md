@@ -108,7 +108,9 @@ Pflicht und nicht Kür. Wortlaut wie in [[konventionen]]:
   eingebundenes Siegel wird die Garantie nicht erteilt; wird es später entfernt, ist die
   Voraussetzung nicht mehr erfüllt und die Garantie wird nach einem Hinweis entzogen. Das ist
   sachlich die Einbindung des eigenen Garantie-Nachweises, kein Linktausch gegen eine
-  Gegenleistung.
+  Gegenleistung. **Eigene Betriebe** binden das Siegel höchstens auf **einer Unterseite** ein, nie
+  seitenweit (etwa im Kopf- oder Fußbereich jeder Seite), damit kein verräterischer Footprint
+  zwischen Verzeichnis und eigenen Websites entsteht ([[footprint-rules]]).
 
 ## Was die Garantie ausdrücklich nicht ist
 
