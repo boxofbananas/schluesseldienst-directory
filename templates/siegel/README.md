@@ -30,7 +30,7 @@ des Generators. Zum Wechsel:
 
 ```
 cd templates/siegel
-npm i opentype.js            # einmalig, nur zum Erzeugen
+npm i opentype.js svgo       # einmalig, nur zum Erzeugen (svgo verkleinert die SVG)
 node generate.mjs 2027       # schreibt templates/siegel/ UND die Build-Kopie
 ```
 

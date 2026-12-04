@@ -15,6 +15,10 @@ if (resources.length === 0) noindex.add('/ratgeber/');
 // Cloudflare Pages liest dist/_redirects. /firma/ allein geht auf die Blätterseite, eine Adresse
 // /firma/<bundesland>/ auf die Bundesland-Seite und /firma/<bundesland>/<stadt>/ (ohne Betrieb) auf
 // die Stadtseite. /verzeichnis/ ist eine echte Seite.
+// Die alten Garantie-Nachweis-SEITEN /auszeichnung/<slug>/ (HTML, je Betrieb mit Garantie) leiten auf
+// die jeweilige Eintragsseite — nicht auf /siegel/<slug>/, das es nicht gibt. Aus den Daten erzeugt,
+// vor dem Bild-Platzhalter /auszeichnung/* einsortiert (Cloudflare: erste Übereinstimmung gewinnt).
+const nachweisSeiten = dir.listings.filter((l) => l.geprueft).map((l) => `/auszeichnung/${l.slug}/ ${l.path} 301`);
 const redirects = [
   '/firma /verzeichnis/ 301',
   '/firma/ /verzeichnis/ 301',
@@ -24,8 +28,10 @@ const redirects = [
   '/directory/* /verzeichnis/:splat 301',
   '/company/* /firma/:splat 301',
   '/services/* /leistungen/:splat 301',
-  // Der alte Garantie-Nachweis /auszeichnung/<slug>.svg trug einen Preis. Er ist abgeschafft; die
-  // Adresse führt jetzt auf das neue, preisfreie zentrale Siegel. /badge/ war sein englischer Alias.
+  // Der alte Garantie-Nachweis trug einen Preis und ist abgeschafft. Die SEITEN gehen (oben, aus den
+  // Daten) auf die Eintragsseite, die BILDER (/auszeichnung/<slug>.svg, /badge/<slug>.svg) auf das neue,
+  // preisfreie zentrale Siegel. /badge/ war der englische Alias.
+  ...nachweisSeiten,
   '/badge/* /siegel/:splat 301',
   '/auszeichnung/* /siegel/:splat 301',
   '/claim/ /eintrag-beanspruchen/ 301',

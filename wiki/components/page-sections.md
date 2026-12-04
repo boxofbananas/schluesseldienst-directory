@@ -2,7 +2,7 @@
 title: Abschnittsfolgen
 type: component
 status: current
-updated: 2026-11-05
+updated: 2026-12-04
 ---
 
 # Abschnittsfolgen
@@ -73,9 +73,11 @@ zu den sechs Voraussetzungen mit den Preisen (Dienstleistung und Material) als P
 Unterschreiben · Absenden · Hinweis, dass ein Mensch prüft
 und es nichts kostet.
 
-**Garantie-Nachweis (`/auszeichnung/[slug]/`, `noindex`):** Betrieb, Jahr, die Preise,
-erfüllte Voraussetzungen · Link auf `/festpreis-garantie/` und auf die Eintragsseite · das
-HTML-Schnipsel zum Kopieren.
+**Garantie-Siegel (zentrales Bild, keine eigene Seite):** Das Siegel wird wie bei ProvenExpert
+als zentral ausgeliefertes Bild angeboten (rund `/siegel/[slug].svg`, quer
+`/siegel/[slug]-quer.svg`), **ohne Preis und ohne Firmennamen**, als verlinktes Bild auf die
+Eintragsseite. Den Einbaucode gibt `garantie.py --siegel`; eine eigene Nachweisseite gibt es nicht
+mehr ([[siegel-programm]]).
 
 **Leistungsseite:** Brotkrumen · H1 „[Leistung] in Deutschland" · Kernzahlen als Pillen ·
 Einleitung · beste Einträge als Karten · die Leistung nach Bundesland · übrige Leistungen ·

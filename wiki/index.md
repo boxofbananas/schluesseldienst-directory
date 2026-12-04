@@ -50,8 +50,8 @@ Zeile ergänzen und `log.md` fortschreiben.
   des Betreibers), der Grund wird wahrheitsgemäß eingetragen, Maßstab gilt für alle gleich.
 - [monetization-slots](framework/monetization-slots.md): die Stufen mit Europreisen, die
   Landkreis- und Bundesland-Stufe als später zu aktivieren, die zwei Türen (beanspruchen und
-  Festpreis-Garantie beantragen), die beiden Eintragszustände, der Garantie-Nachweis als HTML
-  und die
+  Festpreis-Garantie beantragen), die beiden Eintragszustände, das Garantie-Siegel als zentrales
+  Bild und die
   Ansprache, die das Verzeichnis ermöglicht.
 - [outscraper-columns](framework/outscraper-columns.md): das Spaltenlayout der Eintrags-CSV,
   wie der DataForSEO-Abruf darauf abbildet, welche Spalten die Verarbeitung benutzt, die neuen

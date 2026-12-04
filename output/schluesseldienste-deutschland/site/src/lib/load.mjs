@@ -562,10 +562,11 @@ export function loadDirectory() {
 
   // Launch lean: was aus der Sitemap bleibt und noindex bekommt.
   const noindexPaths = new Set();
-  // Festpreis-Garantie hebt eine dünne Eintragsseite in die erste Stufe – aber nur, wenn sie
-  // eigenen Inhalt trägt. Eine geprüfte Seite ohne Beschreibung (nur Stammdaten und Garantie-Block)
-  // bleibt noindex; dort misst `thin` das Richtige (output/<slug>/06-launch.md, wiki/launch-lean.md).
-  for (const l of listings) if (l.thin && !l.claimed && !l.optimized && !(l.geprueft && l.description)) noindexPaths.add(l.path);
+  // Festpreis-Garantie hebt eine dünne Eintragsseite in die erste Stufe und macht sie indexierbar –
+  // immer, mit oder ohne Beschreibung. Das zentrale Siegel verlinkt auf die Eintragsseite; eine
+  // noindex-Seite machte diesen Link wertlos. Jede geprüfte Seite steht also in der Sitemap
+  // (output/<slug>/06-launch.md, wiki/launch-lean.md).
+  for (const l of listings) if (l.thin && !l.claimed && !l.optimized && !l.geprueft) noindexPaths.add(l.path);
   // Stadtseiten mit nur einem Eintrag (eigenständige Orte jenseits foldMaxKm und Mittelstädte mit
   // einem Eintrag) starten außerhalb der Sitemap und werden nach der 30-Tage-Prüfung in Tranchen
   // freigeschaltet (Betreiber-Regel, output/<slug>/06-launch.md). Sie bleiben gebaut und verlinkt.

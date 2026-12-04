@@ -2,7 +2,7 @@
 title: Aufbau und Adressen
 type: framework
 status: current
-updated: 2026-11-03
+updated: 2026-12-04
 ---
 
 # Aufbau und Adressen
@@ -27,7 +27,7 @@ Die URL-Tabelle in [[konventionen]] ist maßgeblich. Unten steht, was jede Ebene
 | Premium / Werbung | `/premium/` | 1 | Umwandlung, nicht Ranking |
 | Festpreis-Garantie | `/festpreis-garantie/` | 1 | Vertrauen, Pflichtveröffentlichung ([[siegel-programm]]) |
 | Garantie-Antrag | `/festpreis-garantie/antrag/` | 1 | Umwandlung; Ziel jedes „Noch keine Festpreis-Garantie" |
-| Garantie-Nachweis | `/auszeichnung/[slug]/`, Bild `/auszeichnung/[slug].svg` | je Betrieb mit Garantie | nichts, `noindex` |
+| Garantie-Siegel (Bild) | `/siegel/[slug].svg` (rund), `/siegel/[slug]-quer.svg` (quer) | je Eintrag | zentrales Bild, nicht in der Sitemap ([[siegel-programm]]) |
 | Über uns | `/ueber-uns/` | 1 | der Herausgeber, Vertrauen für den Anruf ([[publisher-entity]]) |
 | Kontakt | `/kontakt/` | 1 | Korrektur- und Löschweg ([[refresh-and-upkeep]]) |
 | Impressum | `/impressum/` | 1 | Pflicht nach § 5 DDG |

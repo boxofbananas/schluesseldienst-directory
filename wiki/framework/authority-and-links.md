@@ -2,7 +2,7 @@
 title: Autorität und Links: wie das Verzeichnis stark wird
 type: framework
 status: current
-updated: 2026-11-03
+updated: 2026-12-04
 ---
 
 # Autorität und Links: wie das Verzeichnis stark wird
@@ -24,7 +24,7 @@ Gate; es ist die Arbeit nach dem Start.
 
 | Quelle | Was der Build mitbringt | Die Arbeit |
 |---|---|---|
-| **Der Garantie-Nachweis** | Je Betrieb mit Festpreis-Garantie ein HTML-Schnipsel (`templates/featured-tiers.md`) mit Bild von `/auszeichnung/[slug].svg` und Link auf die Eintragsseite, dazu die Nachweisseite `/auszeichnung/[slug]/` zum Kopieren | Das Schnipsel senden, nie eine Bilddatei: „Schicken Sie das Ihrem Webmaster, oder wir bauen es für Sie ein." Den Einbau anbieten. Der Text ist „Festpreis-Garantie [Jahr] · Türöffnung ab [garantie_tag] €"; er nennt **nie** eine Lizenz, eine Zulassung oder eine Zertifizierung, und nie „Innung", „Verband", „Kammer", „amtlich", „Verbraucherschutz" oder „getestet" ([[siegel-programm]]) |
+| **Das Garantie-Siegel** | Je Betrieb mit Festpreis-Garantie ein Einbaucode (`garantie.py --siegel`) mit dem zentral ausgelieferten Siegelbild `/siegel/[slug].svg` und Link auf die Eintragsseite | Den Einbaucode senden, nie eine Bilddatei: „Schicken Sie das Ihrem Webmaster, oder wir bauen es für Sie ein." Den Einbau anbieten. Das Siegel trägt **keinen Preis und keinen Firmennamen** (nur Marke, Jahr, Domain); der Alt-Text ist „Festpreis-Garantie [Jahr], geprüft von die-besten-schluesseldienste.de" und nennt **nie** eine Lizenz, eine Zulassung oder eine Zertifizierung, und nie „Innung", „Verband", „Kammer", „amtlich", „Verbraucherschutz" oder „getestet" ([[siegel-programm]]) |
 | **Pressemitteilungen** | Die Top-Platzierungen (`best_of_rank`) und je Betrieb eine Eintragsseite | Eine Mitteilung je verkaufter Top-Platzierung, über den Betrieb. Ihre drei Links: Startseite des Betriebs, seine Eintragsseite, die Stadtseite. Der Preis der Stufe deckt die Mitteilung mit ([[monetization-slots]]) |
 | **Ratgeberseiten** | `/ratgeber/[slug]/` ([[site-architecture]], [[page-types]]) | Die ausführlichste Seite zu einem Thema an einem Ort schreiben: was bei einer überhöhten Rechnung zu tun ist, was die polizeiliche Kriminalprävention zum Einbruchschutz empfiehlt, welche Stellen in einem Bundesland zuständig sind – **jeweils mit Quelle aus der Liste in [[konventionen]]**. Dann Verbraucherzentralen, Stadtportale und Mietervereine bitten, darauf zu verlinken. Mit der seo-content-engine-Skill geschrieben, wenn DataForSEO verbunden ist, sonst von Hand, und in jedem Fall geprüft ([[copy-gate]]) |
 | **Örtliche Inhalte und Ansprache** | Der Ortstextblock der Stadtseite und die Ratgeberseiten | Die Stadt recherchieren, wie ein Einheimischer schreiben, dann den örtlichen Urheber ansprechen: „wir haben etwas veröffentlicht, möchten Sie etwas dazu sagen?" |
@@ -45,8 +45,8 @@ versprechen.
 
 Der Ablauf dafür: Garantie-Antrag geprüft → `geprueft`, `geprueft_jahr` und die drei
 Preisspalten setzen → neu bauen →
-dem Betrieb die Nachweisseite `/auszeichnung/[slug]/` schicken, auf der das Schnipsel zum
-Kopieren steht. Nicht: ein Bild per E-Mail. Ein Bild erzeugt keinen Link.
+dem Betrieb den Einbaucode schicken (`garantie.py --siegel`), das verlinkte zentrale Siegelbild.
+Nicht: eine Bilddatei per E-Mail. Ein Bild ohne Link erzeugt keinen Link.
 
 ## Regeln
 

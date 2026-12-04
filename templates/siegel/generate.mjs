@@ -1,14 +1,32 @@
 // Siegel-Generator für die Festpreis-Garantie. Baut die vier Siegel-Varianten als
 // pfadbasierte SVG (Schrift in Pfade umgewandelt, keine externe Schrift). Braucht opentype.js
-// (`npm i opentype.js`) und die selbst gehostete Roboto-700-Schrift aus dem Site-Projekt.
+// (`npm i opentype.js svgo`) und die selbst gehostete Roboto-700-Schrift aus dem Site-Projekt.
+// svgo verkleinert die Ausgabe; mit PREC=0 (ganzzahlige Koordinaten) bleibt jede Variante unter 30 KB.
 // Aufruf:  node generate.mjs [JAHR] [OUT-DIR]
 //   ohne OUT-DIR schreibt es nach templates/siegel/ UND nach
 //   output/schluesseldienste-deutschland/site/src/data/siegel/ (beide committet).
 // Jahreswechsel: `node generate.mjs 2027` und neu bauen. Siehe README.md.
 import opentype from 'opentype.js';
+import { optimize } from 'svgo';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+// Nachbearbeitung: svgo verkleinert die pfadbasierten SVG (Zahlenpräzision, Leerraum, tote Attribute)
+// ohne sichtbaren Unterschied. viewBox und die Barrierefreiheit (role/aria-label) bleiben erhalten.
+function verkleinern(svg) {
+  // convertPathData ist abgeschaltet: es stürzt bei diesen Glyphen-Pfaden ab (reflectPoint-Bug) und
+  // würde ohnehin wenig bringen, weil die Koordinaten schon mit PREC=1 erzeugt werden. Der Rest von
+  // svgo (Leerraum, Transform-Zahlen, tote Attribute) verkleinert sichtbar nichts weg.
+  return optimize(svg, {
+    multipass: true,
+    floatPrecision: 1,
+    plugins: [{
+      name: 'preset-default',
+      params: { overrides: { removeViewBox: false, cleanupIds: false, convertPathData: false } },
+    }],
+  }).data;
+}
 
 const FONT = process.env.ROBOTO ||
   '/home/dan/directory/blueprint/output/schluesseldienste-deutschland/site/node_modules/@fontsource/roboto/files/roboto-latin-700-normal.woff';
@@ -19,7 +37,7 @@ const GOLD = '#c1952e';
 const GREY = '#8b9099';
 const DISC = '#ffffff';
 const DISCLINE = '#e4e7ea';
-const PREC = 2;
+const PREC = 0;
 
 // Deckt die Schrift alle Zeichen ab?
 function checkGlyphs(str) {
@@ -61,7 +79,7 @@ function arcTextBottom(text, size, cx, cy, R, spanTargetDeg) {
     const gp = font.getPath(c, -wch / 2, 0, size);
     const d = gp.toPathData(PREC);
     const rot = aCenter - 180; // bei 180 (unten) aufrecht
-    parts.push(`<g transform="translate(${px.toFixed(2)},${py.toFixed(2)}) rotate(${rot.toFixed(2)})"><path d="${d}"/></g>`);
+    parts.push(`<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot.toFixed(1)})"><path d="${d}"/></g>`);
   }
   return parts.join('');
 }
@@ -178,7 +196,8 @@ const files = {
 for (const dir of outDirs) {
   fs.mkdirSync(dir, { recursive: true });
   for (const [name, svg] of Object.entries(files)) {
-    fs.writeFileSync(path.join(dir, name), svg);
-    console.log('geschrieben', path.join(dir, name), svg.length, 'B');
+    const klein = verkleinern(svg);
+    fs.writeFileSync(path.join(dir, name), klein);
+    console.log('geschrieben', path.join(dir, name), klein.length, 'B (roh', svg.length + ')');
   }
 }

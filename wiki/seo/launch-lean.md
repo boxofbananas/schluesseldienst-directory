@@ -2,7 +2,7 @@
 title: Schlanker Start (Gate 6)
 type: seo
 status: current
-updated: 2026-11-03
+updated: 2026-12-04
 ---
 
 # Schlanker Start (Gate 6)
@@ -56,8 +56,8 @@ die Eintragsseiten nach Bewertung und Zahl der Bewertungen.
   `/premium/`, `/kontakt/`, `/impressum/`, `/datenschutz/`, `/agb/` und `/404/`: `noindex`, aus
   der Sitemap heraus, aus dem Fußbereich verlinkt (siehe oben). `/festpreis-garantie/` selbst
   **ist** indexiert.
-- **`/auszeichnung/[slug]/`**, die Garantie-Nachweisseiten: `noindex`. Sie sind Nachweis für den
-  Betrieb, keine Inhaltsseite.
+- **`/siegel/[slug].svg`** (und `/siegel/[slug]-quer.svg`), das zentral ausgelieferte
+  Garantie-Siegel je Eintrag: kein HTML, nicht in der Sitemap. Es ist ein Bild, keine Inhaltsseite.
 - **Zugeschlagene Städte** unter der Mindestzahl (sie bekommen keine Seite; ihre Einträge
   stehen auf der nächsten Stadtseite). Ein Ort jenseits von `foldMaxKm` oder eine Stadt ab
   `cityMinPopulation` wird nicht zugeschlagen, bekommt aber mit nur einem Eintrag eine Seite,

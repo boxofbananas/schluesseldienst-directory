@@ -1099,3 +1099,14 @@ Zahlen, was auf Freigabe wartet.
   früher genannte 2821 war ein veralteter Stand). siegel-programm.md: eigene Betriebe binden das
   Siegel höchstens auf einer Unterseite ein, nie seitenweit ([[footprint-rules]]). Build sauber,
   dist 12.244 Dateien (< 20.000 Cloudflare-Grenze).
+- **2026-12-04 — Siegel kleiner, Nachweis-Seiten umgeleitet, Garantie-Eintrag indexierbar, Wiki nachgezogen.**
+  (1) Siegel-SVG mit svgo + ganzzahligen Koordinaten (PREC=0) verkleinert, jede Variante unter 30 KB
+  (rund 45→23, quer 41→23, quer-ungültig 41→22, ungültig 37→19, kompakt 19→11 KB); kein Rasterbild,
+  rein vektoriell, optisch unverändert. `generate.mjs` erzeugt künftig die kleine Fassung (`npm i
+  opentype.js svgo`). (2) Die alten Nachweis-**Seiten** `/auszeichnung/[slug]/` leiten per 301 auf die
+  jeweilige Eintragsseite (aus den Daten erzeugt), nur die **Bilder** gehen auf `/siegel/`. (3) In
+  `load.mjs` ist jede Eintragsseite mit `geprueft=true` indexierbar (mit oder ohne Beschreibung), weil
+  das Siegel darauf verlinkt; aktuell 0 neue Seiten (alle 18 Garantie-Betriebe haben schon eine
+  Beschreibung), die Regel greift bei künftigen. (4) Sechs Wiki-Seiten (page-sections, site-architecture,
+  launch-lean, page-types, authority-and-links, master-template) sowie index.md auf das zentrale
+  `/siegel/`-Bild nachgezogen (Freigabe nur für die /auszeichnung/-Stellen).
