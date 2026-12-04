@@ -56,7 +56,7 @@ die Eintragsseiten nach Bewertung und Zahl der Bewertungen.
   `/premium/`, `/kontakt/`, `/impressum/`, `/datenschutz/`, `/agb/` und `/404/`: `noindex`, aus
   der Sitemap heraus, aus dem Fußbereich verlinkt (siehe oben). `/festpreis-garantie/` selbst
   **ist** indexiert.
-- **`/siegel/[slug].svg`** (und `/siegel/[slug]-quer.svg`), das zentral ausgelieferte
+- **`/siegel/[slug].webp`** (und `/siegel/[slug].png`), das zentral ausgelieferte
   Garantie-Siegel je Eintrag: kein HTML, nicht in der Sitemap. Es ist ein Bild, keine Inhaltsseite.
 - **Zugeschlagene Städte** unter der Mindestzahl (sie bekommen keine Seite; ihre Einträge
   stehen auf der nächsten Stadtseite). Ein Ort jenseits von `foldMaxKm` oder eine Stadt ab

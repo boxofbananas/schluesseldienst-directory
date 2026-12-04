@@ -74,8 +74,8 @@ Unterschreiben · Absenden · Hinweis, dass ein Mensch prüft
 und es nichts kostet.
 
 **Garantie-Siegel (zentrales Bild, keine eigene Seite):** Das Siegel wird wie bei ProvenExpert
-als zentral ausgeliefertes Bild angeboten (rund `/siegel/[slug].svg`, quer
-`/siegel/[slug]-quer.svg`), **ohne Preis und ohne Firmennamen**, als verlinktes Bild auf die
+als zentral ausgeliefertes Bild angeboten (`/siegel/[slug].webp`, PNG-Rückfall
+`/siegel/[slug].png`), **ohne Preis und ohne Firmennamen**, als verlinktes Bild auf die
 Eintragsseite. Den Einbaucode gibt `garantie.py --siegel`; eine eigene Nachweisseite gibt es nicht
 mehr ([[siegel-programm]]).
 

@@ -16,9 +16,15 @@ if (resources.length === 0) noindex.add('/ratgeber/');
 // /firma/<bundesland>/ auf die Bundesland-Seite und /firma/<bundesland>/<stadt>/ (ohne Betrieb) auf
 // die Stadtseite. /verzeichnis/ ist eine echte Seite.
 // Die alten Garantie-Nachweis-SEITEN /auszeichnung/<slug>/ (HTML, je Betrieb mit Garantie) leiten auf
-// die jeweilige Eintragsseite — nicht auf /siegel/<slug>/, das es nicht gibt. Aus den Daten erzeugt,
-// vor dem Bild-Platzhalter /auszeichnung/* einsortiert (Cloudflare: erste Übereinstimmung gewinnt).
-const nachweisSeiten = dir.listings.filter((l) => l.geprueft).map((l) => `/auszeichnung/${l.slug}/ ${l.path} 301`);
+// die jeweilige Eintragsseite — nicht auf /siegel/<slug>/, das es nicht gibt. Die alten BILDER
+// /auszeichnung/<slug>.svg und /badge/<slug>.svg leiten auf das neue zentrale Siegel als PNG
+// (/siegel/<slug>.png). Beide aus den Daten erzeugt (nur geprüfte Betriebe hatten je ein Nachweisbild).
+const garantieEintraege = dir.listings.filter((l) => l.geprueft);
+const nachweisSeiten = garantieEintraege.map((l) => `/auszeichnung/${l.slug}/ ${l.path} 301`);
+const nachweisBilder = garantieEintraege.flatMap((l) => [
+  `/auszeichnung/${l.slug}.svg /siegel/${l.slug}.png 301`,
+  `/badge/${l.slug}.svg /siegel/${l.slug}.png 301`,
+]);
 const redirects = [
   '/firma /verzeichnis/ 301',
   '/firma/ /verzeichnis/ 301',
@@ -28,12 +34,11 @@ const redirects = [
   '/directory/* /verzeichnis/:splat 301',
   '/company/* /firma/:splat 301',
   '/services/* /leistungen/:splat 301',
-  // Der alte Garantie-Nachweis trug einen Preis und ist abgeschafft. Die SEITEN gehen (oben, aus den
-  // Daten) auf die Eintragsseite, die BILDER (/auszeichnung/<slug>.svg, /badge/<slug>.svg) auf das neue,
-  // preisfreie zentrale Siegel. /badge/ war der englische Alias.
+  // Der alte Garantie-Nachweis trug einen Preis und ist abgeschafft. Die SEITEN gehen auf die
+  // Eintragsseite, die BILDER auf das neue, preisfreie zentrale Siegel (als PNG). /badge/ war der
+  // englische Alias. Aus den Daten erzeugt; kein Platzhalter, weil sich die Endung ändert (svg → png).
   ...nachweisSeiten,
-  '/badge/* /siegel/:splat 301',
-  '/auszeichnung/* /siegel/:splat 301',
+  ...nachweisBilder,
   '/claim/ /eintrag-beanspruchen/ 301',
   '/featured/ /premium/ 301',
   '/about/ /ueber-uns/ 301',

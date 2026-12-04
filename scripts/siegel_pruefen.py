@@ -9,7 +9,7 @@ sichtbar auf seiner eigenen Website ein. Die Seite, auf der es stehen soll, häl
 Dieses Skript ruft je Garantie-Betrieb mit gesetzter `garantie_siegel_url` genau diese Seite ab und
 sieht nach, ob die amtliche Einbindung dort steht: BEIDES, ein Link auf die Eintragsseite des Betriebs
 UND ein Siegelbild aus `/siegel/` (der zentral ausgelieferten Adresse). Die Einbindung ist
-`<a href="…/firma/…/<slug>/"><img src="https://<domain>/siegel/<slug>.svg"></a>` (rund oder -quer).
+`<a href="…/firma/…/<slug>/"><picture><source srcset="https://<domain>/siegel/<slug>.webp"><img src="https://<domain>/siegel/<slug>.png"></picture></a>`.
 
     python3 scripts/siegel_pruefen.py                 # alle Garantie-Betriebe prüfen
     python3 scripts/siegel_pruefen.py --slug <slug>   # nur einen
@@ -43,7 +43,7 @@ def siegel_marker(roh_html, domain, slug):
     """(hat_link, hat_bild) der amtlichen Siegel-Einbindung dieses Betriebs.
 
       - hat_link: ein href auf unsere Domain, dessen Pfad den Slug enthält (…/firma/…/<slug>/)
-      - hat_bild: ein Siegelbild aus /siegel/<slug>.svg bzw. /siegel/<slug>-quer.svg
+      - hat_bild: ein Siegelbild aus /siegel/<slug>.webp bzw. /siegel/<slug>.png
     Beides muss stehen; ein Link ohne Bild (oder umgekehrt) ist keine vollständige Einbindung.
     """
     if not roh_html:
@@ -53,7 +53,7 @@ def siegel_marker(roh_html, domain, slug):
     href_auf_eintrag = re.compile(
         r"""href\s*=\s*["']https?://(?:www\.)?""" + dom + r"""[^"']*""" + sl + r"""[^"']*["']""",
         re.I)
-    bild = re.compile(r"/siegel/" + sl + r"(?:-quer)?\.svg", re.I)
+    bild = re.compile(r"/siegel/" + sl + r"\.(?:webp|png)", re.I)
     return (bool(href_auf_eintrag.search(roh_html)), bool(bild.search(roh_html)))
 
 

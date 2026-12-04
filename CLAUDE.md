@@ -400,8 +400,7 @@ python3 scripts/garantie.py --slug <eintrag-slug> --erteilen \
 python3 scripts/garantie.py --slug <eintrag-slug> --aendern --tag 95 --nacht 45
 python3 scripts/garantie.py --slug <eintrag-slug> --entziehen
 python3 scripts/garantie.py --liste
-python3 scripts/garantie.py --slug <eintrag-slug> --siegel              # Einbaucode (verlinktes Bild), rund
-python3 scripts/garantie.py --slug <eintrag-slug> --siegel --form quer  # querformatig; Vorschau auch vor Erteilung
+python3 scripts/garantie.py --slug <eintrag-slug> --siegel              # Einbaucode (<picture> webp+png, verlinktes Bild); Vorschau auch vor Erteilung
 ```
 
 Dieselben Testschalter `--kein-deploy`/`--kein-bauen` wie bei `verkauf.py`, mit derselben lauten
@@ -608,11 +607,12 @@ im Jahr jede Festpreis-Garantie erneuern, mit Anruf, ob die Preise (Dienstleistu
   ([[design-seed]]).
 - Der Herausgeber steht auf „Über uns" mit `Organization`-Schema; der Geschäftsführer mit
   `Person`-Schema ([[publisher-entity]], [[authority-and-links]]).
-- Das Garantie-Siegel wird als **zentral ausgeliefertes Bild** `/siegel/<slug>.svg` (rund) bzw.
-  `/siegel/<slug>-quer.svg` (quer) weitergegeben, als verlinktes Bild eingebunden, **ohne Preis und
-  ohne Firmennamen**; erteilte Garantie → gültiges Siegel, sonst/nach Entzug die graue Variante an
-  derselben Adresse. Schrift in Pfade, Vorlagen in `templates/siegel/`. Kostenlos, keine Stufe
-  ([[siegel-programm]]).
+- Das Garantie-Siegel wird als **zentral ausgeliefertes Bild** `/siegel/<slug>.webp` (mit
+  PNG-Rückfall `/siegel/<slug>.png`) weitergegeben, als verlinktes Bild (`<picture>`) eingebunden,
+  **ohne Preis und ohne Firmennamen**; erteilte Garantie → gültiges Siegel, sonst/nach Entzug die
+  graue Variante „nicht mehr gültig" an derselben Adresse. Raster aus der Originalgrafik
+  `templates/siegel/vorlage.png`, erzeugt mit `scripts`-fernem `templates/siegel/generate-raster.mjs`
+  (`npm i sharp opentype.js`). Kostenlos, keine Stufe ([[siegel-programm]]).
 - Die Spalte `preisschutz` ist reserviert und wird von nichts ausgewertet, bis der Betreiber
   die Stufe „Preisschutz" freigibt ([[konventionen]]).
 

@@ -1110,3 +1110,15 @@ Zahlen, was auf Freigabe wartet.
   Beschreibung), die Regel greift bei künftigen. (4) Sechs Wiki-Seiten (page-sections, site-architecture,
   launch-lean, page-types, authority-and-links, master-template) sowie index.md auf das zentrale
   `/siegel/`-Bild nachgezogen (Freigabe nur für die /auszeichnung/-Stellen).
+- **2026-12-04 — Siegel auf die Originalgrafik (Raster) umgestellt.** Der generierte Vektor-Siegel war
+  optisch unbrauchbar (schiefe Ringschrift, PREC=0-Verzerrung). Neu: `templates/siegel/generate-raster.mjs`
+  (sharp + opentype.js) erzeugt aus `templates/siegel/vorlage.png` (Daniels Originalsiegel, transparent)
+  vier Dateien — `siegel.webp`/`siegel.png` (gültig) und `ungueltig.webp`/`ungueltig.png` (entsättigt,
+  aufgehellt, schräges Band „nicht mehr gültig" in Roboto als Pfad). Qualität automatisch gesenkt bis
+  webp < 40 KB, png < 80 KB. Endpunkte jetzt `/siegel/<slug>.webp` und `.png` je Eintrag; die alten
+  `.svg`- und `-quer`-Endpunkte, der SVG-Generator und die quer-Variante sind entfernt/stillgelegt.
+  Einbaucode `garantie.py --siegel` gibt `<picture>` (webp + png-Rückfall) aus (kein `--form` mehr);
+  `siegel_pruefen.py` sucht das Bild als `.webp`/`.png`; `/festpreis-garantie/` #siegel zeigt das neue
+  Bild (quer-Beispiel raus). `/auszeichnung/`- und `/badge/`-Bildumleitungen gehen auf
+  `/siegel/<slug>.png`. Wiki (konventionen, siegel-programm, page-sections, site-architecture,
+  launch-lean, page-types, master-template, authority-and-links) und CLAUDE.md auf webp/png nachgezogen.

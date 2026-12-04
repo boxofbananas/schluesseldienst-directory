@@ -22,8 +22,7 @@ teilt.
     python3 scripts/garantie.py --liste
 
     # Siegel: Einbaucode (verlinktes Bild) für das zentral ausgelieferte Garantie-Siegel ausgeben
-    python3 scripts/garantie.py --slug <slug> --siegel                 # rund (Vorgabe)
-    python3 scripts/garantie.py --slug <slug> --siegel --form quer     # querformatig
+    python3 scripts/garantie.py --slug <slug> --siegel     # Einbaucode (<picture> webp+png, verlinkt)
     #   Vor der Erteilung zeigt die Adresse das graue Siegel; der Code kann trotzdem schon raus.
 
 Es schreibt NUR die Garantie-Spalten (geprueft, geprueft_jahr, garantie_*); featured/premium/
@@ -355,16 +354,13 @@ def _eintrag_via_node(verzeichnis, slug):
 def cmd_siegel(a, rows, verzeichnis, domain, brand):
     """Gibt den Einbaucode für das zentral ausgelieferte Garantie-Siegel aus (verlinktes Bild).
 
-    Das Siegel kommt zentral unter https://<domain>/siegel/<slug>.svg: ist die Garantie erteilt,
-    das gültige Siegel, sonst und nach Entzug die graue Variante. Der Einbaucode kann schon vor der
-    Erteilung an den Betrieb gegeben werden (Henne-Ei: das Siegel muss auf der Website stehen, bevor
-    --erteilen die --siegel-url verlangt); bis zur Erteilung zeigt die Adresse das graue Siegel.
-    --form wählt rund (Vorgabe) oder quer. Kein Preis, kein Firmenname im Bild. Es wird nichts
-    geschrieben.
+    Das Siegel kommt zentral unter https://<domain>/siegel/<slug>.webp (mit PNG-Rückfall
+    /siegel/<slug>.png): ist die Garantie erteilt, das gültige Siegel, sonst und nach Entzug die
+    graue Variante. Der Einbaucode kann schon vor der Erteilung an den Betrieb gegeben werden
+    (Henne-Ei: das Siegel muss auf der Website stehen, bevor --erteilen die --siegel-url verlangt);
+    bis zur Erteilung zeigt die Adresse das graue Siegel. Kein Preis, kein Firmenname im Bild.
+    Es wird nichts geschrieben.
     """
-    form = (getattr(a, "form", None) or "rund").lower()
-    if form not in ("rund", "quer"):
-        fehler("--form erwartet rund oder quer.")
     ziel, teil = finde_zeile(rows, a.slug)
     if ziel is None:
         _zeige_treffer(a.slug, teil)
@@ -374,15 +370,15 @@ def cmd_siegel(a, rows, verzeichnis, domain, brand):
     if url is None:
         fehler(f"Kein Eintrag im Build für Slug '{ziel['slug']}' gefunden "
                f"(gefaltet oder ausgeschlossen?). Erst neu bauen.")
-    datei = f"{ziel['slug']}-quer.svg" if form == "quer" else f"{ziel['slug']}.svg"
-    src = f"https://{domain}/siegel/{datei}"
-    w, h = (300, 96) if form == "quer" else (160, 160)
+    webp = f"https://{domain}/siegel/{ziel['slug']}.webp"
+    png = f"https://{domain}/siegel/{ziel['slug']}.png"
     alt = f"Festpreis-Garantie {jahr}, geprüft von {domain}"
     embed = (f'<a href="{url}">'
-             f'<img src="{src}" alt="{alt}" width="{w}" height="{h}" loading="lazy"></a>')
-    print(f"Garantie-Siegel ({form}) für {ziel['name']} ({ziel['slug']}), Jahr {jahr}"
+             f'<picture><source srcset="{webp}" type="image/webp">'
+             f'<img src="{png}" alt="{alt}" width="160" height="160" loading="lazy"></picture></a>')
+    print(f"Garantie-Siegel für {ziel['name']} ({ziel['slug']}), Jahr {jahr}"
           + ("" if erteilt else "  [VORSCHAU, Garantie noch nicht erteilt]") + ".")
-    print(f"Bild (zentral ausgeliefert): {src}")
+    print(f"Bild (zentral ausgeliefert): {webp}  (Rückfall {png})")
     print(f"Verlinkt auf die Eintragsseite: {url}")
     if not erteilt:
         print("Hinweis: Garantie noch nicht erteilt — diese Adresse zeigt bis zur Erteilung das graue "
@@ -411,8 +407,6 @@ def main():
     ap.add_argument("--siegel", action="store_true",
                     help="gibt den Einbaucode (verlinktes Bild) für das zentrale Garantie-Siegel von --slug aus. "
                          "Zeigt vor der Erteilung eine Vorschau (Adresse zeigt bis dahin das graue Siegel)")
-    ap.add_argument("--form", choices=["rund", "quer"], default="rund",
-                    help="Siegelform für --siegel: rund (Vorgabe) oder quer")
     ap.add_argument("--tag", help="Grundpreis Türöffnung werktags (€, ganzzahlig)")
     ap.add_argument("--abend", help="Zuschlag abends/Wochenende/Feiertag (€)")
     ap.add_argument("--nacht", help="Zuschlag nachts 0–7 Uhr (€)")

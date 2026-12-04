@@ -2,7 +2,7 @@
 title: Konventionen der deutschen Fassung
 type: framework
 status: stable
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # Konventionen der deutschen Fassung
@@ -36,7 +36,7 @@ Deutschland als Ganzes, **16 Bundesländer** als Zwischenebene und Städte darun
 | Premium / Werbung | `/premium/` | 1 |
 | Festpreis-Garantie: Erklärung und Prüfpunkte (indexiert) | `/festpreis-garantie/` | 1 |
 | Garantie-Antrag (noindex) | `/festpreis-garantie/antrag/` | 1 |
-| Garantie-Siegel, zentral ausgeliefert (nicht in Sitemap) | `/siegel/[slug].svg` (rund), `/siegel/[slug]-quer.svg` (quer) | je Eintrag |
+| Garantie-Siegel, zentral ausgeliefert (nicht in Sitemap) | `/siegel/[slug].webp`, `/siegel/[slug].png` | je Eintrag |
 | Über uns | `/ueber-uns/` | 1 |
 | Kontakt | `/kontakt/` | 1 |
 | Impressum | `/impressum/` | 1 |
@@ -224,9 +224,9 @@ mehreren Städten vorkommt, zählt **nicht** als Ortsbezug. Die Festpreis-Garant
 die Reihenfolge (anders als zuvor): sie hebt einen Eintrag über die ortsgebundenen und die
 übrigen.
 
-Siegel auf der Website des Betriebs: ein **zentral ausgeliefertes Bild** `/siegel/<slug>.svg`
-(rund) oder `/siegel/<slug>-quer.svg` (quer), als verlinktes Bild eingebunden
-(`<a href="<eintragsseite>"><img src="…/siegel/<slug>.svg"></a>`). Das Bild trägt **keinen Preis
+Siegel auf der Website des Betriebs: ein **zentral ausgeliefertes Bild** `/siegel/<slug>.webp`
+(mit PNG-Rückfall `/siegel/<slug>.png`), als verlinktes Bild eingebunden
+(`<a href="<eintragsseite>"><picture><source srcset="…/siegel/<slug>.webp"><img src="…/siegel/<slug>.png"></picture></a>`). Das Bild trägt **keinen Preis
 und keinen Firmennamen**, nur Marke, Prüfjahr und Domain. Es wird je Betrieb zentral entschieden:
 erteilte Garantie → gültiges Siegel, ohne Garantie oder nach Entzug → graue Variante „nicht mehr
 gültig“ an derselben Adresse. `scripts/garantie.py --siegel [--form rund|quer]` gibt den Einbaucode

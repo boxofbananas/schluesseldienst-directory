@@ -2,7 +2,7 @@
 title: Festpreis-Garantie
 type: framework
 status: stable
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # Festpreis-Garantie
@@ -214,8 +214,8 @@ Bewertung ([[monetization-slots]]).
 |---|---|---|
 | Erklärung, Voraussetzungen und was die Garantie nicht ist | `/festpreis-garantie/` | indexiert |
 | Garantie-Antrag | `/festpreis-garantie/antrag/` | `noindex` |
-| Garantie-Siegel zum Einbinden, zentral je Eintrag (rund) | `/siegel/[slug].svg` | nicht in Sitemap |
-| Garantie-Siegel zum Einbinden, querformatig | `/siegel/[slug]-quer.svg` | nicht in Sitemap |
+| Garantie-Siegel zum Einbinden, zentral je Eintrag | `/siegel/[slug].webp` | nicht in Sitemap |
+| Garantie-Siegel, PNG-Rückfall (für `<picture>`) | `/siegel/[slug].png` | nicht in Sitemap |
 
 `/festpreis-garantie/` ist die indexierte Seite des Programms: dort stehen die
 Voraussetzungen, und dorthin verlinkt jedes Garantie-Zeichen. Das Antragsformular ist eine
@@ -224,8 +224,8 @@ heraus ([[launch-lean]]); erreichbar ist es über jeden Eintrag mit „Noch kein
 Festpreis-Garantie" und über `/festpreis-garantie/`.
 
 Das Garantie-Siegel wird als **zentral ausgeliefertes Bild** weitergegeben (wie bei ProvenExpert),
-nicht mehr als Inline-HTML: der Betrieb bindet eine feste Adresse `/siegel/<slug>.svg` (rund) oder
-`/siegel/<slug>-quer.svg` (quer) als verlinktes Bild ein, das Verzeichnis entscheidet beim Ausliefern,
+nicht mehr als Inline-HTML: der Betrieb bindet eine feste Adresse `/siegel/<slug>.webp` (mit
+PNG-Rückfall `/siegel/<slug>.png`) als verlinktes Bild ein, das Verzeichnis entscheidet beim Ausliefern,
 ob das gültige oder das graue Siegel kommt. So wirkt ein Entzug (Wechsel auf die graue Variante „nicht
 mehr gültig“) spätestens am Folgetag auch auf dem eingebundenen Siegel. Das Bild trägt **keinen Preis
 und keinen Firmennamen**, nur Marke, Prüfjahr und Domain; die Schrift ist in Pfade umgewandelt (keine

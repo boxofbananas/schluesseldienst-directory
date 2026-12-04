@@ -64,7 +64,7 @@ dem das Template erweitert wird, und er steht in [[site-architecture]] und in
 | Eintrag | `/firma/[bundesland]/[stadt]/[slug]/` | Ein Betrieb: Kopf mit Bewertung und Garantie-Zeichen, zwei Spalten |
 | Suche | `/suche/` | Ergebnisse im Browser aus `search-index.json`. `noindex` |
 | Premium | `/premium/` | Stufenkarten, drei Schritte, Kontakthinweis, der Satz zur Nichtkäuflichkeit der Festpreis-Garantie |
-| **Festpreis-Garantie** | `/festpreis-garantie/`, `/festpreis-garantie/antrag/`, Siegelbild `/siegel/[slug].svg` | **Neu.** Die drei Teile und die Voraussetzungen, Garantie-Antrag, zentrales Garantie-Siegel ([[siegel-programm]]) |
+| **Festpreis-Garantie** | `/festpreis-garantie/`, `/festpreis-garantie/antrag/`, Siegelbild `/siegel/[slug].webp` | **Neu.** Die drei Teile und die Voraussetzungen, Garantie-Antrag, zentrales Garantie-Siegel ([[siegel-programm]]) |
 | Beanspruchen, Über uns, Kontakt, **Impressum**, **Datenschutz**, AGB | Wurzel | wie das Template sie liefert; Impressum und Datenschutz neu und Pflicht |
 
 **Brotkrumen über fünf Ebenen** auf jeder Orts- und Firmenseite: Startseite › Schlüsseldienste
