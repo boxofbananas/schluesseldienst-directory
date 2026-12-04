@@ -12,17 +12,6 @@ import { loadDirectory } from '../../lib/load.mjs';
 import siegelWebp from '../../data/siegel/siegel.webp?url';
 import siegelPng from '../../data/siegel/siegel.png?url';
 const { site } = loadDirectory();
-const domain = site.domain;
-// Beispiel-Einbaucode für den #siegel-Abschnitt. Platzhalter-Slug „ihr-eintrag"; der echte Code je
-// Betrieb kommt aus `garantie.py --siegel`. <picture> mit WebP und PNG-Rückfall, im Link auf den Eintrag.
-const einbauCode = `<a href="https://${domain}/firma/.../ihr-eintrag/">
-  <picture>
-    <source srcset="https://${domain}/siegel/ihr-eintrag.webp" type="image/webp">
-    <img src="https://${domain}/siegel/ihr-eintrag.png"
-         alt="Festpreis-Garantie 2026, geprüft von ${domain}"
-         width="160" height="160" loading="lazy">
-  </picture>
-</a>`;
 const title = `Festpreis-Garantie: Schlüsseldienste, die ihren Preis vorher nennen | ${site.brand}`;
 const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Türöffnung und Anfahrt, bevor Sie anrufen, und garantieren, dass die Rechnung nicht höher ausfällt. Was dahintersteht, wer prüft und was bei einem Verstoß passiert.`;
 ---
@@ -138,7 +127,7 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
         <li class="card"><span class="fg-step-n">2</span><h3>Prüfung</h3><p>Wir prüfen die sieben
           Voraussetzungen, in wenigen Tagen, und rufen die Nummer an.</p></li>
         <li class="card"><span class="fg-step-n">3</span><h3>Siegel einbinden</h3><p>Der Betrieb
-          bekommt seinen Nachweis als fertigen Code und bindet ihn sichtbar ein.</p></li>
+          bekommt das Garantie-Siegel als fertiges Bild und bindet es sichtbar auf seiner Website ein.</p></li>
         <li class="card"><span class="fg-step-n">4</span><h3>Garantie aktiv</h3><p>Die Preise stehen
           im Eintrag und auf der Stadtseite, das Siegel auf der Website.</p></li>
       </ol>
@@ -165,8 +154,8 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
           die den Auftrag weiterverkauft.</p></li>
         <li class="card"><span class="fg-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-11"/></svg></span><h3>Unterschriebenes Serviceversprechen</h3><p>die fünf Zusagen an die
           Kunden, siehe den nächsten Abschnitt.</p></li>
-        <li class="card"><span class="fg-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-11"/></svg></span><h3>Das Garantie-Siegel eingebunden</h3><p>Der Betrieb bindet das verlinkte
-          Garantie-Siegel, das auf seine Eintragsseite führt, sichtbar auf seiner Website ein. Fehlt
+        <li class="card"><span class="fg-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-11"/></svg></span><h3>Das Garantie-Siegel eingebunden</h3><p>Der Betrieb bindet das
+          Garantie-Siegel sichtbar auf seiner Website ein. Fehlt
           das Siegel, erteilen wir die Garantie nicht; wird es später entfernt, ist diese Voraussetzung
           nicht mehr erfüllt und wir entziehen die Garantie nach einem Hinweis.</p></li>
       </ol>
@@ -253,23 +242,20 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
     <section class="fg-siegel">
       <h2 id="siegel">So sieht das Siegel aus</h2>
       <p class="fg-measure">
-        Das Garantie-Siegel steht auf Ihrer eigenen Website und verlinkt auf Ihren Eintrag in diesem
-        Verzeichnis, wo Ihre Preise öffentlich stehen. Nach der Prüfung bekommen Sie es als fertigen
-        HTML-Code, den Sie nur einbinden; es wird zentral ausgeliefert und aktualisiert sich jedes
-        Jahr von selbst.
+        Das Garantie-Siegel steht auf Ihrer eigenen Website. Nach der Prüfung bekommen Sie es als
+        fertiges Siegel zum Einbinden; es wird zentral ausgeliefert und bleibt automatisch aktuell.
       </p>
       <div class="fg-siegel-show">
         <div class="fg-siegel-art">
           <picture><source srcset={siegelWebp} type="image/webp" /><img src={siegelPng} alt="Festpreis-Garantie, Beispiel des Garantie-Siegels" width="200" height="200" loading="lazy" /></picture>
         </div>
         <div class="fg-siegel-einbau">
-          <h3>So binden Sie es ein</h3>
-          <p class="meta">Diesen Code auf Ihrer Website einfügen, oder uns den Einbau überlassen. Das
-          Siegel trägt Ihr Prüfjahr und führt zu Ihrem Eintrag.</p>
-          <div class="fg-code">
-            <button class="fg-copy" type="button" data-copy>Kopieren</button>
-            <pre><code>{einbauCode}</code></pre>
-          </div>
+          <h3>Was das Siegel Ihnen bringt</h3>
+          <ul class="fg-siegel-nutzen">
+            <li>Kunden sehen auf Ihrer Website auf einen Blick, dass Ihr Preis feststeht.</li>
+            <li>Das Siegel trägt das Prüfjahr und wird automatisch aktuell gehalten.</li>
+            <li>Der Einbau dauert eine Minute, und wir helfen Ihnen dabei.</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -366,21 +352,6 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
     </section>
   </div>
 
-  <script>
-    // Kopier-Knopf für den Beispiel-Einbaucode. Rein clientseitig, keine externe Ladung.
-    document.querySelectorAll('.fg-code [data-copy]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const code = btn.parentElement?.querySelector('pre')?.innerText ?? '';
-        try {
-          await navigator.clipboard.writeText(code);
-          const alt = btn.textContent;
-          btn.textContent = 'Kopiert';
-          btn.classList.add('ist-kopiert');
-          setTimeout(() => { btn.textContent = alt; btn.classList.remove('ist-kopiert'); }, 1500);
-        } catch { /* Zwischenablage nicht verfügbar – Code bleibt markierbar */ }
-      });
-    });
-  </script>
 </Base>
 
 <style>
@@ -448,15 +419,10 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
   .fg-siegel-show { display: grid; grid-template-columns: 200px 1fr; gap: 2.5rem; align-items: start; margin: 1.75rem 0 .5rem; }
   .fg-siegel-art { width: 200px; }
   .fg-siegel-art :global(picture), .fg-siegel-art :global(img) { display: block; width: 100%; height: auto; }
-  .fg-siegel-einbau { min-width: 0; }  /* lässt den Codeblock in der Grid-Spalte scrollen statt die Seite zu verbreitern */
-  .fg-siegel-einbau h3 { margin: 0 0 .4rem; }
-  .fg-siegel-einbau .meta { margin: 0 0 .9rem; }
-  .fg-code { position: relative; min-width: 0; }
-  .fg-code pre { margin: 0; max-width: 100%; overflow-x: auto; background: var(--code-bg, #0f2a44); color: var(--code-fg, #eef1f4); border-radius: 12px; padding: 2.6rem 1.1rem 1rem; font-size: .82rem; line-height: 1.5; -webkit-text-size-adjust: 100%; }
-  .fg-code code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
-  .fg-copy { position: absolute; top: .6rem; right: .6rem; font: inherit; font-size: .8rem; padding: .3rem .7rem; border: 0; border-radius: 999px; background: var(--action); color: #fff; cursor: pointer; }
-  .fg-copy:hover { filter: brightness(1.06); }
-  .fg-copy.ist-kopiert { background: #2e7d46; }
+  .fg-siegel-einbau { min-width: 0; }
+  .fg-siegel-einbau h3 { margin: 0 0 .6rem; }
+  .fg-siegel-nutzen { margin: 0; padding-left: 1.2rem; display: grid; gap: .6rem; }
+  .fg-siegel-nutzen li { max-width: 60ch; }
 
   /* h) rechtlicher Teil */
   .fg-legal h2 { margin-top: 2.75rem; }
