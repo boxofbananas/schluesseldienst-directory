@@ -1138,3 +1138,11 @@ Zahlen, was auf Freigabe wartet.
   verlinktes Bild): #siegel-Einleitung ohne „verlinkt auf Ihren Eintrag", Einbaucode-Block + Kopier-Knopf
   entfernt (Code kommt über `garantie.py --siegel`), rechts drei Nutzen-Sätze; Voraussetzung 7 und
   Schritt 3 nur noch „sichtbar eingebunden"; Karte „Link auf Ihre Website" bleibt.
+- **2026-12-04 — Produktion ausgeliefert (Stand c5a3932 + Logs).** `wrangler pages deploy dist --branch=main`
+  nach die-besten-schluesseldienste.de; 0 neue Dateien (12.244 bereits aus den Vorschau-Deploys hochgeladen).
+  `check_live.py --expect-urls 2821`: **alle Prüfungen bestanden.** Live geprüft: /festpreis-garantie/ 200
+  (Siegel im Hero und in #siegel), gültiges Siegel 38 KB webp / 33 KB png beim Garantie-Betrieb, graues Siegel
+  29 KB png ohne Garantie, /auszeichnung/<slug>/ → 301 Eintragsseite, /auszeichnung/<slug>.svg → 301
+  /siegel/<slug>.png, /siegel/ nicht in der Sitemap. **Korrektur zur Zählung:** die Sitemap führt **2821**
+  echte Seiten-URLs; das früher genannte „2822" war ein Zählfehler (mein `grep` über `sitemap-*.xml` zählte
+  die eine Selbstreferenz der sitemap-index.xml mit). `--expect-urls` ist künftig **2821**.
