@@ -1122,3 +1122,10 @@ Zahlen, was auf Freigabe wartet.
   Bild (quer-Beispiel raus). `/auszeichnung/`- und `/badge/`-Bildumleitungen gehen auf
   `/siegel/<slug>.png`. Wiki (konventionen, siegel-programm, page-sections, site-architecture,
   launch-lean, page-types, master-template, authority-and-links) und CLAUDE.md auf webp/png nachgezogen.
+- **2026-12-04 — /festpreis-garantie/ Siegel-Darstellung aufgeräumt.** Vorlage unverändert (vorlage.png
+  = input/…2026.png, identische SHA); siegel.webp/.png sind reiner Downscale 1254²→640² (fit:contain,
+  keine Farb-/Beschnitt-/Formänderung). Hero-Siegel steht jetzt pur und transparent (Hintergrund,
+  Rahmen, border-radius und Schatten entfernt), ca. 240 px, vertikal zur Textspalte zentriert. Abschnitt
+  #siegel zweispaltig: links Siegel (200 px), rechts „So binden Sie es ein" mit Beispiel-Einbaucode
+  (`<picture>` webp+png) im Codeblock samt Kopier-Knopf; am Handy untereinander, Codeblock scrollt in
+  der Spalte (kein horizontaler Seiten-Scroll). Build sauber, Textgate bestanden.
