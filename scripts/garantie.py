@@ -61,6 +61,8 @@ from verkauf import (
     WURZEL, truthy, ganzzahl, fehler, finde_verzeichnis, lade_csv, schreibe_csv,
     finde_zeile, _zeige_treffer, neu_bauen_ausliefern, heute,
 )
+from _geschlecht import bestimme_geschlecht, baue_anrede
+from kontakt import lade_ansprechpartner, lade_impressum_texte
 
 import datetime as dt
 import json
@@ -361,12 +363,26 @@ def siegel_embed(domain, slug, eintrag_url, jahr):
             f'<img src="{png}" alt="{alt}" width="160" height="160" loading="lazy"></picture></a>')
 
 
+def siegel_anrede(verzeichnis, row):
+    """Dieselbe Versand-Anrede wie `kontakt.py exportieren`: „Hallo Herr/Frau <Nachname>," aus
+    kontakt-ansprechpartner.csv (Name) und impressum-cache.json (Geschlecht), nach denselben Regeln
+    aus _geschlecht.py — nie raten, im Zweifel „Hallo zusammen,". Fehlt eine der Dateien oder der
+    Eintrag darin, bleibt es neutral."""
+    ap_pfad = os.path.join(verzeichnis, "kontakt-ansprechpartner.csv")
+    ansprech = lade_ansprechpartner(ap_pfad) if os.path.isfile(ap_pfad) else {}
+    vn, nn = ansprech.get(row.get("slug", ""), ("", ""))
+    imp = lade_impressum_texte(verzeichnis, [row]).get(row.get("slug", ""), "")
+    geschlecht, _quelle, _unsicher = bestimme_geschlecht(vn, nn, imp)
+    return baue_anrede(vn, nn, geschlecht)
+
+
 # Begleittexte an den Betrieb (Sie-Form). Bewusst ohne „Link", „Backlink", „Verlinkung" oder „SEO":
-# der Betrieb soll das Siegel als Auszeichnung sehen, nicht als Linktausch.
-def begleittext_neu(domain):
+# der Betrieb soll das Siegel als Auszeichnung sehen, nicht als Linktausch. Die Anrede ist dieselbe
+# wie im Versand-Export (siegel_anrede): „Hallo Herr/Frau <Nachname>," bzw. „Hallo zusammen,".
+def begleittext_neu(domain, anrede="Hallo zusammen,"):
     """Kurzer Begleittext, wenn der Betrieb das Siegel neu bekommt."""
     return (
-        "Guten Tag,\n\n"
+        f"{anrede}\n\n"
         "anbei Ihr Garantie-Siegel. Fügen Sie den Code einfach dort auf Ihrer Website ein, wo das "
         "Siegel erscheinen soll, zum Beispiel auf der Startseite oder im Fußbereich. Das funktioniert "
         "in WordPress, Wix, Jimdo und Co. wie ein eingebettetes Video. Wenn Sie möchten, schicken Sie "
@@ -376,10 +392,10 @@ def begleittext_neu(domain):
     )
 
 
-def begleittext_erinnerung(domain):
+def begleittext_erinnerung(domain, anrede="Hallo zusammen,"):
     """Neutraler Hinweistext, wenn das Siegel auf der Website unvollständig eingebunden ist."""
     return (
-        "Guten Tag,\n\n"
+        f"{anrede}\n\n"
         "Ihr Garantie-Siegel ist auf Ihrer Website nicht vollständig eingebunden. Bitte verwenden Sie "
         "den vollständigen Siegel-Code (anbei erneut), damit es korrekt angezeigt wird.\n\n"
         "Viele Grüße\n"
@@ -421,7 +437,7 @@ def cmd_siegel(a, rows, verzeichnis, domain, brand):
     print("\nEinbaucode (zum Einbinden auf der eigenen Website):\n")
     print(embed)
     print("\n— — — Begleittext an den Betrieb (Sie-Form, zum Kopieren) — — —\n")
-    print(begleittext_neu(domain))
+    print(begleittext_neu(domain, siegel_anrede(verzeichnis, ziel)))
 
 
 def _hb_zeile(aktion, r, jahr, notiz):

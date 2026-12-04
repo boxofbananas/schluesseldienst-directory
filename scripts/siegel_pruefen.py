@@ -39,19 +39,22 @@ if HIER not in sys.path:
 
 from verkauf import truthy, fehler, finde_verzeichnis, lade_csv
 from impressum import hole  # höflicher Abruf mit generischem User-Agent
-from garantie import siegel_embed, begleittext_erinnerung, _eintrag_via_node
+from garantie import siegel_embed, begleittext_erinnerung, _eintrag_via_node, siegel_anrede
 
 G_FLAG = "geprueft"
 G_JAHR = "geprueft_jahr"
 G_SIEGEL = "garantie_siegel_url"
 
 
-def _hinweis_block(verzeichnis, domain, slug, jahr):
-    """Fertiger neutraler Hinweistext an den Betrieb plus Siegel-Code, eingerückt zum Kopieren."""
+def _hinweis_block(verzeichnis, domain, row, jahr):
+    """Fertiger neutraler Hinweistext an den Betrieb plus Siegel-Code, eingerückt zum Kopieren.
+    Anrede wie im Versand-Export (siegel_anrede): „Hallo Herr/Frau <Nachname>," bzw. „Hallo zusammen,"."""
+    slug = row.get("slug", "")
     eintrag_url, _name = _eintrag_via_node(verzeichnis, slug)
     code = siegel_embed(domain, slug, eintrag_url, jahr)
+    text = begleittext_erinnerung(domain, siegel_anrede(verzeichnis, row))
     zeilen = ["", "    Hinweistext an den Betrieb (zum Kopieren):", ""]
-    zeilen += ["    " + z if z else "" for z in begleittext_erinnerung(domain).splitlines()]
+    zeilen += ["    " + z if z else "" for z in text.splitlines()]
     zeilen += ["", "    Siegel-Code (anbei):", "    " + code, ""]
     return "\n".join(zeilen)
 
@@ -143,7 +146,7 @@ def main():
         # fertigen Hinweistext samt Siegel-Code mit ausgeben, damit der Betrieb ihn direkt bekommt.
         if roh is not None and not (hat_link and hat_bild):
             jahr = (r.get(G_JAHR) or "").strip() or str(dt.date.today().year)
-            print(_hinweis_block(verzeichnis, domain, slug, jahr))
+            print(_hinweis_block(verzeichnis, domain, r, jahr))
 
     print(f"\nErgebnis: {gefunden} mit Siegel (Link und Bild), {fehlt} unvollständig, "
           f"{unerreichbar} nicht erreichbar (von {len(ziel)} geprüft).")
