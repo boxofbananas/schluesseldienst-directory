@@ -15,6 +15,10 @@ UND ein Siegelbild aus `/siegel/` (der zentral ausgelieferten Adresse). Die Einb
     python3 scripts/siegel_pruefen.py --slug <slug>   # nur einen
     python3 scripts/siegel_pruefen.py --nur-fehler     # nur Betriebe mit Problem zeigen
 
+Fehlt bei einem Betrieb der Link oder das Bild, gibt das Skript zusätzlich einen fertigen, neutralen
+Hinweistext an den Betrieb aus (Sie-Form, Absender „Die Redaktion von <domain>") samt dem
+vollständigen Siegel-Code zum erneuten Einbinden — ohne Link-/SEO-Wörter.
+
 Es MELDET NUR. Es entzieht keine Garantie, schreibt listings.csv nicht, baut und liefert nichts aus.
 Ein entferntes Siegel ist ein Entzugsgrund nach Hinweis (siegel-programm.md, Abschnitt Entzug) —
 der Entzug selbst läuft von Hand über scripts/garantie.py --entziehen.
@@ -23,6 +27,7 @@ Die vor der Siegel-Regel geführten eigenen Betriebe tragen keine `garantie_sieg
 ausgenommen und werden als „ohne Siegel-URL (Ausnahme/Altbestand)" nur gezählt, nicht abgerufen.
 """
 import argparse
+import datetime as dt
 import json
 import os
 import re
@@ -34,9 +39,21 @@ if HIER not in sys.path:
 
 from verkauf import truthy, fehler, finde_verzeichnis, lade_csv
 from impressum import hole  # höflicher Abruf mit generischem User-Agent
+from garantie import siegel_embed, begleittext_erinnerung, _eintrag_via_node
 
 G_FLAG = "geprueft"
+G_JAHR = "geprueft_jahr"
 G_SIEGEL = "garantie_siegel_url"
+
+
+def _hinweis_block(verzeichnis, domain, slug, jahr):
+    """Fertiger neutraler Hinweistext an den Betrieb plus Siegel-Code, eingerückt zum Kopieren."""
+    eintrag_url, _name = _eintrag_via_node(verzeichnis, slug)
+    code = siegel_embed(domain, slug, eintrag_url, jahr)
+    zeilen = ["", "    Hinweistext an den Betrieb (zum Kopieren):", ""]
+    zeilen += ["    " + z if z else "" for z in begleittext_erinnerung(domain).splitlines()]
+    zeilen += ["", "    Siegel-Code (anbei):", "    " + code, ""]
+    return "\n".join(zeilen)
 
 
 def siegel_marker(roh_html, domain, slug):
@@ -59,7 +76,9 @@ def siegel_marker(roh_html, domain, slug):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Festpreis-Garantie: Siegel-Einbindung auf den Websites prüfen (nur melden).",
+        description="Festpreis-Garantie: Siegel-Einbindung auf den Websites prüfen (nur melden).\n"
+                    "Fehlt Link oder Bild, wird zusätzlich ein fertiger neutraler Hinweistext an den "
+                    "Betrieb samt vollständigem Siegel-Code ausgegeben (ohne Link-/SEO-Wörter).",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--slug", help="nur diesen Eintrag prüfen (exakt oder eindeutiger Teil)")
     ap.add_argument("--nur-fehler", dest="nur_fehler", action="store_true",
@@ -120,6 +139,11 @@ def main():
         if a.nur_fehler and status == "Siegel gefunden":
             continue
         print(f"  {status:<22} {slug:<40} {url}")
+        # Bei unvollständiger Einbindung (Link oder Bild fehlt, Seite war aber erreichbar) den
+        # fertigen Hinweistext samt Siegel-Code mit ausgeben, damit der Betrieb ihn direkt bekommt.
+        if roh is not None and not (hat_link and hat_bild):
+            jahr = (r.get(G_JAHR) or "").strip() or str(dt.date.today().year)
+            print(_hinweis_block(verzeichnis, domain, slug, jahr))
 
     print(f"\nErgebnis: {gefunden} mit Siegel (Link und Bild), {fehlt} unvollständig, "
           f"{unerreichbar} nicht erreichbar (von {len(ziel)} geprüft).")

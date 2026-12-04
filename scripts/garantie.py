@@ -22,7 +22,7 @@ teilt.
     python3 scripts/garantie.py --liste
 
     # Siegel: Einbaucode (verlinktes Bild) für das zentral ausgelieferte Garantie-Siegel ausgeben
-    python3 scripts/garantie.py --slug <slug> --siegel     # Einbaucode (<picture> webp+png, verlinkt)
+    python3 scripts/garantie.py --slug <slug> --siegel     # Einbaucode (<picture> webp+png) + Begleittext an den Betrieb
     #   Vor der Erteilung zeigt die Adresse das graue Siegel; der Code kann trotzdem schon raus.
 
 Es schreibt NUR die Garantie-Spalten (geprueft, geprueft_jahr, garantie_*); featured/premium/
@@ -351,8 +351,45 @@ def _eintrag_via_node(verzeichnis, slug):
     return data["url"], data["name"]
 
 
+def siegel_embed(domain, slug, eintrag_url, jahr):
+    """Der fertige Einbaucode des Garantie-Siegels (<picture> mit WebP + PNG-Rückfall)."""
+    webp = f"https://{domain}/siegel/{slug}.webp"
+    png = f"https://{domain}/siegel/{slug}.png"
+    alt = f"Festpreis-Garantie {jahr}, geprüft von {domain}"
+    return (f'<a href="{eintrag_url}">'
+            f'<picture><source srcset="{webp}" type="image/webp">'
+            f'<img src="{png}" alt="{alt}" width="160" height="160" loading="lazy"></picture></a>')
+
+
+# Begleittexte an den Betrieb (Sie-Form). Bewusst ohne „Link", „Backlink", „Verlinkung" oder „SEO":
+# der Betrieb soll das Siegel als Auszeichnung sehen, nicht als Linktausch.
+def begleittext_neu(domain):
+    """Kurzer Begleittext, wenn der Betrieb das Siegel neu bekommt."""
+    return (
+        "Guten Tag,\n\n"
+        "anbei Ihr Garantie-Siegel. Fügen Sie den Code einfach dort auf Ihrer Website ein, wo das "
+        "Siegel erscheinen soll, zum Beispiel auf der Startseite oder im Fußbereich. Das funktioniert "
+        "in WordPress, Wix, Jimdo und Co. wie ein eingebettetes Video. Wenn Sie möchten, schicken Sie "
+        "den Code Ihrem Webmaster. Das Siegel aktualisiert sich jedes Jahr von selbst.\n\n"
+        "Viele Grüße\n"
+        f"Die Redaktion von {domain}"
+    )
+
+
+def begleittext_erinnerung(domain):
+    """Neutraler Hinweistext, wenn das Siegel auf der Website unvollständig eingebunden ist."""
+    return (
+        "Guten Tag,\n\n"
+        "Ihr Garantie-Siegel ist auf Ihrer Website nicht vollständig eingebunden. Bitte verwenden Sie "
+        "den vollständigen Siegel-Code (anbei erneut), damit es korrekt angezeigt wird.\n\n"
+        "Viele Grüße\n"
+        f"Die Redaktion von {domain}"
+    )
+
+
 def cmd_siegel(a, rows, verzeichnis, domain, brand):
-    """Gibt den Einbaucode für das zentral ausgelieferte Garantie-Siegel aus (verlinktes Bild).
+    """Gibt den Einbaucode für das zentral ausgelieferte Garantie-Siegel aus, dazu einen fertigen
+    Begleittext an den Betrieb (Sie-Form, Absender „Die Redaktion von <domain>").
 
     Das Siegel kommt zentral unter https://<domain>/siegel/<slug>.webp (mit PNG-Rückfall
     /siegel/<slug>.png): ist die Garantie erteilt, das gültige Siegel, sonst und nach Entzug die
@@ -372,10 +409,7 @@ def cmd_siegel(a, rows, verzeichnis, domain, brand):
                f"(gefaltet oder ausgeschlossen?). Erst neu bauen.")
     webp = f"https://{domain}/siegel/{ziel['slug']}.webp"
     png = f"https://{domain}/siegel/{ziel['slug']}.png"
-    alt = f"Festpreis-Garantie {jahr}, geprüft von {domain}"
-    embed = (f'<a href="{url}">'
-             f'<picture><source srcset="{webp}" type="image/webp">'
-             f'<img src="{png}" alt="{alt}" width="160" height="160" loading="lazy"></picture></a>')
+    embed = siegel_embed(domain, ziel['slug'], url, jahr)
     print(f"Garantie-Siegel für {ziel['name']} ({ziel['slug']}), Jahr {jahr}"
           + ("" if erteilt else "  [VORSCHAU, Garantie noch nicht erteilt]") + ".")
     print(f"Bild (zentral ausgeliefert): {webp}  (Rückfall {png})")
@@ -384,8 +418,10 @@ def cmd_siegel(a, rows, verzeichnis, domain, brand):
         print("Hinweis: Garantie noch nicht erteilt — diese Adresse zeigt bis zur Erteilung das graue "
               "Siegel „nicht mehr gültig“. Der Betrieb kann das Bild schon einbinden; nach "
               "--erteilen und Neubau erscheint dort automatisch das gültige Siegel.")
-    print("Zum Einbinden auf der eigenen Website (verlinktes Bild):\n")
+    print("\nEinbaucode (zum Einbinden auf der eigenen Website):\n")
     print(embed)
+    print("\n— — — Begleittext an den Betrieb (Sie-Form, zum Kopieren) — — —\n")
+    print(begleittext_neu(domain))
 
 
 def _hb_zeile(aktion, r, jahr, notiz):
@@ -405,8 +441,9 @@ def main():
     ap.add_argument("--entziehen", action="store_true", help="Garantie zurücknehmen (alle Garantie-Spalten leeren)")
     ap.add_argument("--liste", action="store_true", help="zeigt alle Betriebe mit Festpreis-Garantie und ihre Preise")
     ap.add_argument("--siegel", action="store_true",
-                    help="gibt den Einbaucode (verlinktes Bild) für das zentrale Garantie-Siegel von --slug aus. "
-                         "Zeigt vor der Erteilung eine Vorschau (Adresse zeigt bis dahin das graue Siegel)")
+                    help="gibt den Einbaucode für das zentrale Garantie-Siegel von --slug aus, dazu einen "
+                         "fertigen Begleittext an den Betrieb (Sie-Form). Zeigt vor der Erteilung eine "
+                         "Vorschau (Adresse zeigt bis dahin das graue Siegel)")
     ap.add_argument("--tag", help="Grundpreis Türöffnung werktags (€, ganzzahlig)")
     ap.add_argument("--abend", help="Zuschlag abends/Wochenende/Feiertag (€)")
     ap.add_argument("--nacht", help="Zuschlag nachts 0–7 Uhr (€)")
