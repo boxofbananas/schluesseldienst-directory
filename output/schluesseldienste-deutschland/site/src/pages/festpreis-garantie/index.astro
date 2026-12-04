@@ -448,10 +448,11 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
   .fg-siegel-show { display: grid; grid-template-columns: 200px 1fr; gap: 2.5rem; align-items: start; margin: 1.75rem 0 .5rem; }
   .fg-siegel-art { width: 200px; }
   .fg-siegel-art :global(picture), .fg-siegel-art :global(img) { display: block; width: 100%; height: auto; }
+  .fg-siegel-einbau { min-width: 0; }  /* lässt den Codeblock in der Grid-Spalte scrollen statt die Seite zu verbreitern */
   .fg-siegel-einbau h3 { margin: 0 0 .4rem; }
   .fg-siegel-einbau .meta { margin: 0 0 .9rem; }
-  .fg-code { position: relative; }
-  .fg-code pre { margin: 0; overflow-x: auto; background: var(--code-bg, #0f2a44); color: var(--code-fg, #eef1f4); border-radius: 12px; padding: 1rem 1.1rem; font-size: .82rem; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  .fg-code { position: relative; min-width: 0; }
+  .fg-code pre { margin: 0; max-width: 100%; overflow-x: auto; background: var(--code-bg, #0f2a44); color: var(--code-fg, #eef1f4); border-radius: 12px; padding: 2.6rem 1.1rem 1rem; font-size: .82rem; line-height: 1.5; -webkit-text-size-adjust: 100%; }
   .fg-code code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
   .fg-copy { position: absolute; top: .6rem; right: .6rem; font: inherit; font-size: .8rem; padding: .3rem .7rem; border: 0; border-radius: 999px; background: var(--action); color: #fff; cursor: pointer; }
   .fg-copy:hover { filter: brightness(1.06); }
