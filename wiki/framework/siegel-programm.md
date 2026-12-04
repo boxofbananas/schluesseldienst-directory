@@ -212,8 +212,8 @@ Bewertung ([[monetization-slots]]).
 |---|---|---|
 | Erklärung, Voraussetzungen und was die Garantie nicht ist | `/festpreis-garantie/` | indexiert |
 | Garantie-Antrag | `/festpreis-garantie/antrag/` | `noindex` |
-| Nachweisseite je Betrieb mit Garantie | `/auszeichnung/[slug]/` | `noindex` |
-| Bild des Garantie-Nachweises zum Einbinden | `/auszeichnung/[slug].svg` | – |
+| Garantie-Siegel zum Einbinden, zentral je Eintrag (rund) | `/siegel/[slug].svg` | nicht in Sitemap |
+| Garantie-Siegel zum Einbinden, querformatig | `/siegel/[slug]-quer.svg` | nicht in Sitemap |
 
 `/festpreis-garantie/` ist die indexierte Seite des Programms: dort stehen die
 Voraussetzungen, und dorthin verlinkt jedes Garantie-Zeichen. Das Antragsformular ist eine
@@ -221,10 +221,16 @@ Formularseite und startet wie alle Formular- und Pflichtseiten mit `noindex`, au
 heraus ([[launch-lean]]); erreichbar ist es über jeden Eintrag mit „Noch keine
 Festpreis-Garantie" und über `/festpreis-garantie/`.
 
-Der Garantie-Nachweis wird als HTML-Schnipsel weitergegeben, nie als Bilddatei, damit der Link
-auf die Eintragsseite entsteht: Bild `/auszeichnung/[slug].svg`, Text „Festpreis-Garantie
-2026 · Türöffnung ab <garantie_tag> €" ([[authority-and-links]], `templates/featured-tiers.md`).
-Er ist kostenlos und gehört zu keiner Stufe.
+Das Garantie-Siegel wird als **zentral ausgeliefertes Bild** weitergegeben (wie bei ProvenExpert),
+nicht mehr als Inline-HTML: der Betrieb bindet eine feste Adresse `/siegel/<slug>.svg` (rund) oder
+`/siegel/<slug>-quer.svg` (quer) als verlinktes Bild ein, das Verzeichnis entscheidet beim Ausliefern,
+ob das gültige oder das graue Siegel kommt. So wirkt ein Entzug (Wechsel auf die graue Variante „nicht
+mehr gültig“) spätestens am Folgetag auch auf dem eingebundenen Siegel. Das Bild trägt **keinen Preis
+und keinen Firmennamen**, nur Marke, Prüfjahr und Domain; die Schrift ist in Pfade umgewandelt (keine
+externe Schrift). Vorlagen und Jahreswechsel: `templates/siegel/` samt Generator und README; den
+Einbaucode gibt `scripts/garantie.py --siegel [--form rund|quer]` aus. Das Siegel ist kostenlos und
+gehört zu keiner Stufe ([[authority-and-links]]). `scripts/siegel_pruefen.py` prüft je Garantie-Betrieb,
+ob auf der Siegel-Seite **beides** steht: der Link auf die Eintragsseite und ein Bild aus `/siegel/`.
 
 ## Reserviert, nicht gebaut: Stufe „Preisschutz"
 

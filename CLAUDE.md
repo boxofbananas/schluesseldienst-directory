@@ -400,18 +400,19 @@ python3 scripts/garantie.py --slug <eintrag-slug> --erteilen \
 python3 scripts/garantie.py --slug <eintrag-slug> --aendern --tag 95 --nacht 45
 python3 scripts/garantie.py --slug <eintrag-slug> --entziehen
 python3 scripts/garantie.py --liste
-python3 scripts/garantie.py --slug <eintrag-slug> --siegel   # Garantie-Nachweis als HTML-Schnipsel (erteilt: Preis/Jahr aus CSV)
-python3 scripts/garantie.py --slug <eintrag-slug> --siegel --tag 89 [--jahr 2026]  # Vorschau vor der Erteilung
+python3 scripts/garantie.py --slug <eintrag-slug> --siegel              # Einbaucode (verlinktes Bild), rund
+python3 scripts/garantie.py --slug <eintrag-slug> --siegel --form quer  # querformatig; Vorschau auch vor Erteilung
 ```
 
 Dieselben Testschalter `--kein-deploy`/`--kein-bauen` wie bei `verkauf.py`, mit derselben lauten
 Schlussmeldung. `--help` ist maßgeblich. Die vor der Siegel-Regel (2026-12-02) geführten eigenen
 Betriebe sind ausgenommen und tragen `garantie_siegel_url` nicht nach; die Pflicht gilt nur für
 neue Erteilungen. `scripts/siegel_pruefen.py` ruft je Garantie-Betrieb mit gesetzter
-`garantie_siegel_url` diese Seite ab und meldet, ob der Link auf die Eintragsseite noch dort steht
-(**nur Meldung, kein Entzug**); ein entferntes Siegel ist ein Entzugsgrund nach Hinweis
-([[siegel-programm]]). `--siegel` zeigt auch **vor** der Erteilung eine Vorschau (`--tag <grundpreis>`),
-damit der Betrieb das Siegel einbinden kann, bevor `--erteilen` die `--siegel-url` verlangt.
+`garantie_siegel_url` diese Seite ab und meldet, ob dort **beides** steht: der Link auf die
+Eintragsseite und ein Siegelbild aus `/siegel/` (**nur Meldung, kein Entzug**); ein entferntes Siegel
+ist ein Entzugsgrund nach Hinweis ([[siegel-programm]]). `--siegel` zeigt den Einbaucode auch **vor**
+der Erteilung (Vorschau); die Adresse zeigt bis zur Erteilung das graue Siegel, der Betrieb kann das
+Bild also schon einbinden, bevor `--erteilen` die `--siegel-url` verlangt.
 `scripts/siegel_pruefen.py` läuft zudem **wöchentlich** per systemd-User-Timer (Units in
 `scripts/systemd/`, installiert nach `~/.config/systemd/user/`, Ergebnis nur in die gitignorierte
 `output/<slug>/siegel-pruefen.log`). Einrichten: `install -m644 scripts/systemd/siegel-pruefen.*
@@ -607,9 +608,11 @@ im Jahr jede Festpreis-Garantie erneuern, mit Anruf, ob die Preise (Dienstleistu
   ([[design-seed]]).
 - Der Herausgeber steht auf „Über uns" mit `Organization`-Schema; der Geschäftsführer mit
   `Person`-Schema ([[publisher-entity]], [[authority-and-links]]).
-- Der Garantie-Nachweis („Festpreis-Garantie 2026 · Türöffnung ab <garantie_tag> €") wird als
-  HTML-Schnipsel weitergegeben, der auf die Eintragsseite verlinkt, nie als Bilddatei; er ist
-  kostenlos und gehört zu keiner Stufe ([[siegel-programm]]).
+- Das Garantie-Siegel wird als **zentral ausgeliefertes Bild** `/siegel/<slug>.svg` (rund) bzw.
+  `/siegel/<slug>-quer.svg` (quer) weitergegeben, als verlinktes Bild eingebunden, **ohne Preis und
+  ohne Firmennamen**; erteilte Garantie → gültiges Siegel, sonst/nach Entzug die graue Variante an
+  derselben Adresse. Schrift in Pfade, Vorlagen in `templates/siegel/`. Kostenlos, keine Stufe
+  ([[siegel-programm]]).
 - Die Spalte `preisschutz` ist reserviert und wird von nichts ausgewertet, bis der Betreiber
   die Stufe „Preisschutz" freigibt ([[konventionen]]).
 

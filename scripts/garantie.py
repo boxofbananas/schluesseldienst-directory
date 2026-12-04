@@ -21,9 +21,10 @@ teilt.
 
     python3 scripts/garantie.py --liste
 
-    # Siegel: den fertigen Garantie-Nachweis (HTML-Schnipsel, Link auf die Eintragsseite) ausgeben
-    python3 scripts/garantie.py --slug <slug> --siegel                 # erteilt: Preis/Jahr aus CSV
-    python3 scripts/garantie.py --slug <slug> --siegel --tag 89 [--jahr 2026]  # Vorschau vor Erteilung
+    # Siegel: Einbaucode (verlinktes Bild) für das zentral ausgelieferte Garantie-Siegel ausgeben
+    python3 scripts/garantie.py --slug <slug> --siegel                 # rund (Vorgabe)
+    python3 scripts/garantie.py --slug <slug> --siegel --form quer     # querformatig
+    #   Vor der Erteilung zeigt die Adresse das graue Siegel; der Code kann trotzdem schon raus.
 
 Es schreibt NUR die Garantie-Spalten (geprueft, geprueft_jahr, garantie_*); featured/premium/
 best_of_rank/link_follow rührt es nie an. Vor dem Schreiben läuft die Sperre aus
@@ -352,54 +353,43 @@ def _eintrag_via_node(verzeichnis, slug):
 
 
 def cmd_siegel(a, rows, verzeichnis, domain, brand):
-    """Gibt den fertigen Garantie-Nachweis als HTML-Schnipsel aus (kein Bild, nur HTML).
+    """Gibt den Einbaucode für das zentral ausgelieferte Garantie-Siegel aus (verlinktes Bild).
 
-    Ist die Garantie erteilt, kommen Preis und Jahr aus der CSV. Ist sie noch nicht erteilt,
-    dient --tag <grundpreis> [--jahr] der Vorschau, die dem Betrieb vor der Erteilung gezeigt
-    wird (Henne-Ei: --erteilen verlangt die --siegel-url, das Siegel braucht aber erst der
-    Betrieb). Es wird in keinem Fall etwas geschrieben.
+    Das Siegel kommt zentral unter https://<domain>/siegel/<slug>.svg: ist die Garantie erteilt,
+    das gültige Siegel, sonst und nach Entzug die graue Variante. Der Einbaucode kann schon vor der
+    Erteilung an den Betrieb gegeben werden (Henne-Ei: das Siegel muss auf der Website stehen, bevor
+    --erteilen die --siegel-url verlangt); bis zur Erteilung zeigt die Adresse das graue Siegel.
+    --form wählt rund (Vorgabe) oder quer. Kein Preis, kein Firmenname im Bild. Es wird nichts
+    geschrieben.
     """
+    form = (getattr(a, "form", None) or "rund").lower()
+    if form not in ("rund", "quer"):
+        fehler("--form erwartet rund oder quer.")
     ziel, teil = finde_zeile(rows, a.slug)
     if ziel is None:
         _zeige_treffer(a.slug, teil)
     erteilt = truthy(ziel.get(G_FLAG))
-    if erteilt:
-        preis = (ziel.get("garantie_tag") or "").strip()
-        jahr = (ziel.get(G_JAHR) or "").strip()
-        if not preis:
-            fehler("Garantie ist gesetzt, aber garantie_tag ist leer — die Daten sind "
-                   "unvollständig. Preis mit --aendern korrigieren.")
-        if a.tag or a.jahr:
-            print("Hinweis: Garantie ist erteilt — Preis und Jahr kommen aus der CSV, "
-                  "--tag/--jahr werden ignoriert.")
-    else:
-        preis = preis_wert("tag", a.tag)
-        if preis is None:
-            fehler("Für die Vorschau vor der Erteilung den Grundpreis angeben: "
-                   "--tag <euro> [--jahr 2026]. (Ist die Garantie erteilt, kommen Preis und "
-                   "Jahr aus der CSV.) Es wird nichts geschrieben.")
-        jahr = str(a.jahr or dt.date.today().year)
+    jahr = ((ziel.get(G_JAHR) or "").strip() if erteilt else "") or str(a.jahr or dt.date.today().year)
     url, _name = _eintrag_via_node(verzeichnis, ziel["slug"])
     if url is None:
         fehler(f"Kein Eintrag im Build für Slug '{ziel['slug']}' gefunden "
                f"(gefaltet oder ausgeschlossen?). Erst neu bauen.")
-    vorschau = "" if erteilt else "  [VORSCHAU, Garantie noch nicht erteilt]"
-
-    snippet = (
-        f'<a href="{url}" rel="noopener"\n'
-        f'   style="display:inline-block;max-width:280px;padding:12px 16px;border:2px solid #1f7a44;'
-        f'border-radius:12px;background:#f3faf5;color:#14532d;text-decoration:none;'
-        f"font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.4\">\n"
-        f'  <span style="display:block;font-size:11px;font-weight:700;letter-spacing:.08em;'
-        f'text-transform:uppercase;color:#1f7a44">Festpreis-Garantie {jahr}</span>\n'
-        f'  <span style="display:block;font-size:16px;font-weight:700">Türöffnung ab {preis} €</span>\n'
-        f'  <span style="display:block;font-size:11px;color:#3f6b50">geprüft von {brand}</span>\n'
-        f'</a>'
-    )
-    print(f"Garantie-Nachweis für {ziel['name']} ({ziel['slug']}), Jahr {jahr}, Türöffnung ab {preis} €.{vorschau}")
+    datei = f"{ziel['slug']}-quer.svg" if form == "quer" else f"{ziel['slug']}.svg"
+    src = f"https://{domain}/siegel/{datei}"
+    w, h = (300, 96) if form == "quer" else (160, 160)
+    alt = f"Festpreis-Garantie {jahr}, geprüft von {domain}"
+    embed = (f'<a href="{url}">'
+             f'<img src="{src}" alt="{alt}" width="{w}" height="{h}" loading="lazy"></a>')
+    print(f"Garantie-Siegel ({form}) für {ziel['name']} ({ziel['slug']}), Jahr {jahr}"
+          + ("" if erteilt else "  [VORSCHAU, Garantie noch nicht erteilt]") + ".")
+    print(f"Bild (zentral ausgeliefert): {src}")
     print(f"Verlinkt auf die Eintragsseite: {url}")
-    print("Zum Einbinden auf der eigenen Website (kein Bild, reines HTML):\n")
-    print(snippet)
+    if not erteilt:
+        print("Hinweis: Garantie noch nicht erteilt — diese Adresse zeigt bis zur Erteilung das graue "
+              "Siegel „nicht mehr gültig“. Der Betrieb kann das Bild schon einbinden; nach "
+              "--erteilen und Neubau erscheint dort automatisch das gültige Siegel.")
+    print("Zum Einbinden auf der eigenen Website (verlinktes Bild):\n")
+    print(embed)
 
 
 def _hb_zeile(aktion, r, jahr, notiz):
@@ -419,8 +409,10 @@ def main():
     ap.add_argument("--entziehen", action="store_true", help="Garantie zurücknehmen (alle Garantie-Spalten leeren)")
     ap.add_argument("--liste", action="store_true", help="zeigt alle Betriebe mit Festpreis-Garantie und ihre Preise")
     ap.add_argument("--siegel", action="store_true",
-                    help="gibt den fertigen Garantie-Nachweis als HTML-Schnipsel für --slug aus (nur Anzeige, kein Bild). "
-                         "Ohne erteilte Garantie Vorschau mit --tag <grundpreis> [--jahr]; mit erteilter Garantie Preis/Jahr aus der CSV")
+                    help="gibt den Einbaucode (verlinktes Bild) für das zentrale Garantie-Siegel von --slug aus. "
+                         "Zeigt vor der Erteilung eine Vorschau (Adresse zeigt bis dahin das graue Siegel)")
+    ap.add_argument("--form", choices=["rund", "quer"], default="rund",
+                    help="Siegelform für --siegel: rund (Vorgabe) oder quer")
     ap.add_argument("--tag", help="Grundpreis Türöffnung werktags (€, ganzzahlig)")
     ap.add_argument("--abend", help="Zuschlag abends/Wochenende/Feiertag (€)")
     ap.add_argument("--nacht", help="Zuschlag nachts 0–7 Uhr (€)")

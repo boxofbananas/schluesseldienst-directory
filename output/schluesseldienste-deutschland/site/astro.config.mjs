@@ -47,6 +47,8 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const path = new URL(page).pathname;
+        // Bild-Adressen (zentrales Garantie-Siegel, Garantie-Nachweis) gehören nicht in die Sitemap.
+        if (path.startsWith('/siegel/') || path.startsWith('/auszeichnung/')) return false;
         return !noindex.has(path);
       },
     }),

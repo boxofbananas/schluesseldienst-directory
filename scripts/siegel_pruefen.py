@@ -7,8 +7,9 @@ sichtbar auf seiner eigenen Website ein. Die Seite, auf der es stehen soll, häl
 `garantie_siegel_url` fest (von scripts/garantie.py --erteilen gesetzt).
 
 Dieses Skript ruft je Garantie-Betrieb mit gesetzter `garantie_siegel_url` genau diese Seite ab und
-sieht nach, ob dort ein Link auf die Eintragsseite des Betriebs steht (die amtliche Siegel-Einbindung
-ist `<a href="…/<eintrag>"><img src="…/auszeichnung/<slug>.svg"></a>`).
+sieht nach, ob die amtliche Einbindung dort steht: BEIDES, ein Link auf die Eintragsseite des Betriebs
+UND ein Siegelbild aus `/siegel/` (der zentral ausgelieferten Adresse). Die Einbindung ist
+`<a href="…/firma/…/<slug>/"><img src="https://<domain>/siegel/<slug>.svg"></a>` (rund oder -quer).
 
     python3 scripts/siegel_pruefen.py                 # alle Garantie-Betriebe prüfen
     python3 scripts/siegel_pruefen.py --slug <slug>   # nur einen
@@ -38,25 +39,22 @@ G_FLAG = "geprueft"
 G_SIEGEL = "garantie_siegel_url"
 
 
-def eintrag_verlinkt(roh_html, domain, slug):
-    """True, wenn die Seite auf die Eintragsseite dieses Betriebs verweist.
+def siegel_marker(roh_html, domain, slug):
+    """(hat_link, hat_bild) der amtlichen Siegel-Einbindung dieses Betriebs.
 
-    Zwei Marker der amtlichen Einbindung, beide tragen den eindeutigen Slug:
-      - ein href auf unsere Domain, dessen Pfad den Slug enthält (…/<slug>/)
-      - das Siegelbild /auszeichnung/<slug>.svg (bzw. /auszeichnung/<slug>)
+      - hat_link: ein href auf unsere Domain, dessen Pfad den Slug enthält (…/firma/…/<slug>/)
+      - hat_bild: ein Siegelbild aus /siegel/<slug>.svg bzw. /siegel/<slug>-quer.svg
+    Beides muss stehen; ein Link ohne Bild (oder umgekehrt) ist keine vollständige Einbindung.
     """
     if not roh_html:
-        return False
+        return (False, False)
     dom = re.escape(domain)
     sl = re.escape(slug)
     href_auf_eintrag = re.compile(
         r"""href\s*=\s*["']https?://(?:www\.)?""" + dom + r"""[^"']*""" + sl + r"""[^"']*["']""",
         re.I)
-    if href_auf_eintrag.search(roh_html):
-        return True
-    if ("/auszeichnung/" + slug) in roh_html:
-        return True
-    return False
+    bild = re.compile(r"/siegel/" + sl + r"(?:-quer)?\.svg", re.I)
+    return (bool(href_auf_eintrag.search(roh_html)), bool(bild.search(roh_html)))
 
 
 def main():
@@ -109,20 +107,24 @@ def main():
         if roh is None:
             status = "SEITE NICHT ERREICHBAR"
             unerreichbar += 1
-        elif eintrag_verlinkt(roh, domain, slug):
-            status = "Link gefunden"
-            gefunden += 1
         else:
-            status = "LINK FEHLT"
-            fehlt += 1
-        if a.nur_fehler and status == "Link gefunden":
+            hat_link, hat_bild = siegel_marker(roh, domain, slug)
+            if hat_link and hat_bild:
+                status = "Siegel gefunden"
+                gefunden += 1
+            else:
+                fehlend = " + ".join(
+                    ([] if hat_link else ["LINK"]) + ([] if hat_bild else ["BILD"]))
+                status = f"{fehlend} FEHLT"
+                fehlt += 1
+        if a.nur_fehler and status == "Siegel gefunden":
             continue
         print(f"  {status:<22} {slug:<40} {url}")
 
-    print(f"\nErgebnis: {gefunden} mit Link, {fehlt} ohne Link, {unerreichbar} nicht erreichbar "
-          f"(von {len(ziel)} geprüft).")
+    print(f"\nErgebnis: {gefunden} mit Siegel (Link und Bild), {fehlt} unvollständig, "
+          f"{unerreichbar} nicht erreichbar (von {len(ziel)} geprüft).")
     if fehlt or unerreichbar:
-        print("Fehlt der Link oder ist die Seite dauerhaft weg, ist das ein Entzugsgrund NACH "
+        print("Fehlt der Link oder das Bild, oder ist die Seite dauerhaft weg, ist das ein Entzugsgrund NACH "
               "Hinweis an den Betrieb (wiki/framework/siegel-programm.md). Dieses Skript entzieht "
               "nichts; der Entzug läuft von Hand über: python3 scripts/garantie.py --slug <slug> "
               "--entziehen")

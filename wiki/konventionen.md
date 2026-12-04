@@ -36,7 +36,7 @@ Deutschland als Ganzes, **16 Bundesländer** als Zwischenebene und Städte darun
 | Premium / Werbung | `/premium/` | 1 |
 | Festpreis-Garantie: Erklärung und Prüfpunkte (indexiert) | `/festpreis-garantie/` | 1 |
 | Garantie-Antrag (noindex) | `/festpreis-garantie/antrag/` | 1 |
-| Garantie-Nachweis (noindex) | `/auszeichnung/[slug]/`, Bild `/auszeichnung/[slug].svg` | je Betrieb mit Garantie |
+| Garantie-Siegel, zentral ausgeliefert (nicht in Sitemap) | `/siegel/[slug].svg` (rund), `/siegel/[slug]-quer.svg` (quer) | je Eintrag |
 | Über uns | `/ueber-uns/` | 1 |
 | Kontakt | `/kontakt/` | 1 |
 | Impressum | `/impressum/` | 1 |
@@ -224,8 +224,13 @@ mehreren Städten vorkommt, zählt **nicht** als Ortsbezug. Die Festpreis-Garant
 die Reihenfolge (anders als zuvor): sie hebt einen Eintrag über die ortsgebundenen und die
 übrigen.
 
-Nachweis auf der Website des Betriebs: HTML-Schnipsel mit Bild `/auszeichnung/<slug>.svg`,
-Text „Festpreis-Garantie 2026“ mit dem Grundpreis („Türöffnung ab <garantie_tag> €“), verlinkt auf die Eintragsseite.
+Siegel auf der Website des Betriebs: ein **zentral ausgeliefertes Bild** `/siegel/<slug>.svg`
+(rund) oder `/siegel/<slug>-quer.svg` (quer), als verlinktes Bild eingebunden
+(`<a href="<eintragsseite>"><img src="…/siegel/<slug>.svg"></a>`). Das Bild trägt **keinen Preis
+und keinen Firmennamen**, nur Marke, Prüfjahr und Domain. Es wird je Betrieb zentral entschieden:
+erteilte Garantie → gültiges Siegel, ohne Garantie oder nach Entzug → graue Variante „nicht mehr
+gültig“ an derselben Adresse. `scripts/garantie.py --siegel [--form rund|quer]` gibt den Einbaucode
+aus. Die Vorlagen liegen in `templates/siegel/` (Schrift in Pfade, kein Preis).
 
 **Reserviert, nicht gebaut: Stufe „Preisschutz“.** Erstattung der Differenz bis 100 € durch
 den Herausgeber, Rückgriff auf den Betrieb. Spalte `preisschutz` ist vorgesehen, aber kein

@@ -1079,3 +1079,15 @@ Zahlen, was auf Freigabe wartet.
   beim Siegel-Häkchen in `/festpreis-garantie/antrag/`. (3) `siegel_pruefen.py` läuft wöchentlich per
   systemd-User-Timer (`scripts/systemd/`, Ergebnis nur in die gitignorierte `siegel-pruefen.log`).
   Lint `/festpreis-garantie/` bestanden (1688 W.), Build sauber, deployt, `check_live.py` grün.
+- **2026-12-04 — Garantie-Siegel als zentrales Bild, Garantie-Seite neu gestaltet.** (1) Vier
+  Siegel-Varianten als pfadbasiertes SVG (Roboto 700 in Pfade) nach der Vorlage, in
+  `templates/siegel/` samt Generator und README (Jahreswechsel per Argument). (2) Zentrale
+  Auslieferung wie ProvenExpert: Endpoints `/siegel/<slug>.svg` und `-quer.svg` je Eintrag,
+  gültiges bzw. graues Siegel je Garantiestand, nicht in der Sitemap, Cache 1 Tag; `garantie.py
+  --siegel [--form rund|quer]` gibt den Einbaucode (verlinktes Bild, ohne Preis/Namen) aus;
+  `siegel_pruefen.py` prüft Link **und** Bild aus `/siegel/`. (3) `/festpreis-garantie/` neu im
+  Design-Piloten (Hero mit Siegel, Vorteils-Karten, vier Schritte, Voraussetzungen als Checkliste,
+  Serviceversprechen/Deckung als Karten, `#siegel`-Schau rund+quer, rechtlicher Teil sichtbar),
+  Inhalt vollständig. konventionen.md, siegel-programm.md, CLAUDE.md angepasst (Freigabe). Build
+  sauber, Lint bestanden (1761 W.), Screenshots geprüft. **Noch nicht ausgeliefert — Deploy wartet
+  auf Freigabe.**
