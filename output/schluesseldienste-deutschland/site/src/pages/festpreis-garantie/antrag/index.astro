@@ -1,207 +1,254 @@
 ---
 // Garantie-Antrag: das Formular, auf das jeder Eintrag ohne Garantie verweist. noindex.
 // Die Felder spiegeln die sieben Voraussetzungen aus /festpreis-garantie/ und fragen die drei
-// Preise verbindlich ab. Feldnamen sind mit templates/claim-form.html und dem Mail-Worker
-// abgestimmt; wer eines umbenennt, muss beide mitziehen (wiki/framework/siegel-programm.md).
+// Preise verbindlich ab. Feldnamen, action (/api/claim), Methode und versteckte Felder sind mit
+// der Pages-Function (functions/api/claim.ts), templates/claim-form.html und dem Mail-Worker
+// abgestimmt; wer eines umbenennt, muss alle mitziehen (wiki/framework/siegel-programm.md).
+// Optik an /festpreis-garantie/ angeglichen (Gate 5, Design-Pilot): gleicher Hero, Karten, Farben.
 import Base from '../../../layouts/Base.astro';
 import { loadDirectory } from '../../../lib/load.mjs';
+// Das echte, zentral ausgelieferte Garantie-Siegel (als Beispiel im Hero).
+import siegelWebp from '../../../data/siegel/siegel.webp?url';
+import siegelPng from '../../../data/siegel/siegel.png?url';
 const { site } = loadDirectory();
 const title = `Festpreis-Garantie beantragen | ${site.brand}`;
 const description = `Die Festpreis-Garantie auf ${site.brand} beantragen: die Preise nennen, Serviceversprechen abgeben, kostenlose Prüfung in wenigen Tagen.`;
 ---
-<Base title={title} description={description} path="/festpreis-garantie/antrag/" noindex={true}>
+<Base title={title} description={description} path="/festpreis-garantie/antrag/" noindex={true} headTone="band">
   <Fragment slot="head">
-    <h1>Festpreis-Garantie beantragen</h1>
+    <div class="fg-hero">
+      <div class="fg-hero-text">
+        <h1>Festpreis-Garantie für <span class="hl">Schlüsseldienste</span> beantragen</h1>
+        <p class="lede">
+          Sie führen einen Schlüsseldienst und nennen Ihre Preise vorab? Beantragen Sie die kostenlose
+          Festpreis-Garantie. Die Prüfung dauert wenige Tage, und wir melden uns per E-Mail, auch wenn
+          eine Voraussetzung noch fehlt.
+        </p>
+        <p class="fg-hero-sub">Kostenlos · Prüfung in wenigen Tagen · nicht kaufbar</p>
+      </div>
+      <div class="fg-hero-seal" aria-hidden="true">
+        <picture><source srcset={siegelWebp} type="image/webp" /><img src={siegelPng} alt="" width="200" height="200" loading="lazy" /></picture>
+      </div>
+    </div>
   </Fragment>
-  <div class="prose">
-    <p>
-      Die Prüfung ist kostenlos und dauert wenige Tage. Was die Garantie bedeutet, wer sie gibt und was
-      bei einem Verstoß passiert, steht auf der Seite <a href="/festpreis-garantie/">Festpreis-Garantie</a>.
-      Wir melden uns per E-Mail – auch dann, wenn eine Voraussetzung noch nicht erfüllt ist, und sagen
-      Ihnen welche.
-    </p>
-    <p>
-      Die Preise, die Sie hier nennen, stehen nach der Prüfung öffentlich in Ihrem Eintrag und auf
-      Ihrer Stadtseite. Nennen Sie deshalb die Preise, die Sie Ihren Kunden tatsächlich in Rechnung
-      stellen. Ändern können Sie sie jederzeit per E-Mail; die Änderung gilt, sobald sie im Eintrag steht.
-    </p>
-    <p>
-      Bitte verwenden Sie eine E-Mail-Adresse der eigenen Firmen-Domain. Anträge von freien Postfächern
-      können wir nur bearbeiten, wenn wir die Zugehörigkeit zum Betrieb auf andere Weise feststellen
-      können.
-    </p>
+
+  <div class="ag">
+    <div class="ag-top">
+      <div class="ag-intro">
+        <p>
+          Was die Garantie bedeutet, wer sie gibt und was bei einem Verstoß passiert, steht auf der
+          Seite <a href="/festpreis-garantie/">Festpreis-Garantie</a>. Die Preise, die Sie hier nennen,
+          stehen nach der Prüfung öffentlich in Ihrem Eintrag und auf Ihrer Stadtseite. Nennen Sie
+          deshalb die Preise, die Sie Ihren Kunden tatsächlich in Rechnung stellen; ändern können Sie
+          sie jederzeit per E-Mail.
+        </p>
+        <p>
+          Bitte verwenden Sie eine E-Mail-Adresse der eigenen Firmen-Domain. Anträge von freien
+          Postfächern können wir nur bearbeiten, wenn wir die Zugehörigkeit zum Betrieb auf andere
+          Weise feststellen können.
+        </p>
+      </div>
+      <aside class="ag-next card">
+        <h2>So geht es weiter</h2>
+        <ol class="ag-next-steps">
+          <li><span class="ag-next-n">1</span><div><h3>Antrag</h3><p>Sie nennen Ihre Preise und geben das Serviceversprechen ab.</p></div></li>
+          <li><span class="ag-next-n">2</span><div><h3>Prüfung in wenigen Tagen</h3><p>Wir sehen uns Impressum, Preise und Erreichbarkeit an und rufen kurz an.</p></div></li>
+          <li><span class="ag-next-n">3</span><div><h3>Garantie aktiv</h3><p>Nach dem Anruf ist die Garantie aktiv. Ihr Siegel kommt per E-Mail.</p></div></li>
+        </ol>
+      </aside>
+    </div>
+
+    <div class="ag-sent card" id="garantie-sent" hidden>
+      <span class="ag-sent-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-11"/></svg></span>
+      <h2>Danke, Ihr Antrag ist angekommen.</h2>
+      <p>
+        Wir sehen uns Impressum, Preise und Erreichbarkeit an und melden uns innerhalb weniger Tage per
+        E-Mail bei Ihnen. Wenn eine Voraussetzung noch nicht erfüllt ist, sagen wir Ihnen welche; meist
+        lässt sich das schnell beheben.
+      </p>
+      <p><a class="btn" href="/">Zurück zum Verzeichnis</a></p>
+    </div>
+
+    <form action={site.contact.formEndpoint} method="POST" class="claim-form ag-form" id="garantie-form">
+      <input type="hidden" name="_subject" value={`Garantie-Antrag auf ${site.brand}`} />
+      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true" />
+      <input type="hidden" name="formular" value="garantie-antrag" />
+      <input type="hidden" name="eintrag" id="eintrag" value="" />
+
+      <section class="ag-card card">
+        <header class="ag-card-head"><span class="ag-num">1</span><h2>Ihr Betrieb</h2></header>
+        <div class="ag-grid">
+          <label class="wide"><span class="cap">Firma, genau wie im Impressum</span><input name="firma" id="firma" required /></label>
+          <label><span class="cap">Straße und Hausnummer</span><input name="strasse" required /></label>
+          <label><span class="cap">Postleitzahl</span><input name="plz" required /></label>
+          <label><span class="cap">Ort</span><input name="ort" required /></label>
+          <label><span class="cap">Website</span><input type="url" name="website" placeholder="https://" required /></label>
+          <label class="wide">
+            <span class="cap">Adresse Ihrer Impressumsseite</span>
+            <input type="url" name="impressum_url" placeholder="https://" required />
+            <small class="meta">Voraussetzung 1: vollständiges Impressum mit Firma, Anschrift, Vertretungsberechtigtem und Kontaktmöglichkeit.</small>
+          </label>
+          <label class="wide">
+            <span class="cap">Telefonnummer, unter der Sie erreichbar sind</span>
+            <input type="tel" name="telefon" required />
+            <small class="meta">Voraussetzung 2 (Pflicht): Wir rufen diese Nummer vor der Erteilung der Festpreis-Garantie an.</small>
+          </label>
+          <label class="wide">
+            <span class="cap">Adresse Ihres Google-Unternehmensprofils (falls vorhanden)</span>
+            <input type="url" name="google_profil" placeholder="https://" />
+            <small class="meta">Voraussetzung 4: Liegen mindestens fünf Bewertungen vor, prüfen wir einen Durchschnitt von mindestens 4,0. Ohne oder mit wenigen Bewertungen entscheiden die übrigen Voraussetzungen; die Garantie sagt nichts über Bekanntheit aus.</small>
+          </label>
+        </div>
+      </section>
+
+      <section class="ag-card card">
+        <header class="ag-card-head"><span class="ag-num">2</span><h2>Ansprechpartner</h2></header>
+        <div class="ag-grid">
+          <label><span class="cap">Vor- und Nachname</span><input name="ansprechperson" required /></label>
+          <label>
+            <span class="cap">Rolle im Betrieb</span>
+            <select name="rolle" required>
+              <option value="">Bitte wählen</option>
+              <option>Inhaberin oder Inhaber</option>
+              <option>Geschäftsführung</option>
+              <option>angestellt und bevollmächtigt</option>
+              <option>Agentur im Auftrag des Betriebs</option>
+            </select>
+          </label>
+          <label class="wide"><span class="cap">E-Mail-Adresse</span><input type="email" name="email" required /></label>
+        </div>
+      </section>
+
+      <section class="ag-card card">
+        <header class="ag-card-head"><span class="ag-num">3</span><h2>Ihre Festpreise</h2></header>
+        <p class="meta">
+          Voraussetzung 3. Ganze Euro-Beträge, Endpreise einschließlich Umsatzsteuer, so wie sie auf der
+          Rechnung stehen. Diese Zahlen werden veröffentlicht.
+        </p>
+
+        <h3 class="ag-sub">Dienstleistung (Festpreis)</h3>
+        <p class="meta">
+          Der Grundpreis gilt für die Arbeit (die Türöffnung) werktags von 7 bis 20 Uhr. Er ist bei der
+          zugefallenen wie der abgeschlossenen Tür derselbe; das Material kommt getrennt dazu (unten).
+        </p>
+        <div class="ag-grid">
+          <label>
+            <span class="cap">Türöffnung: Grundpreis (werktags 7 bis 20 Uhr)</span>
+            <span class="ag-field"><input type="number" name="garantie_tag" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 89" required /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label>
+            <span class="cap">Anfahrt (0 eintragen, wenn im Preis enthalten)</span>
+            <span class="ag-field"><input type="number" name="garantie_anfahrt" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 0" required /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+        </div>
+
+        <h3 class="ag-sub">Zuschläge</h3>
+        <p class="meta">
+          Zuschläge kommen auf den Grundpreis, höchstens einer je Einsatz; sie werden nicht addiert. Lassen Sie
+          ein Feld leer, wenn zu dieser Zeit der Grundpreis gilt.
+        </p>
+        <div class="ag-grid">
+          <label>
+            <span class="cap">Zuschlag abends, Wochenende, Feiertag (Mo bis Fr 20 bis 24 Uhr; Sa, So, Feiertag 7 bis 24 Uhr)</span>
+            <span class="ag-field"><input type="number" name="garantie_zuschlag_abend" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 30" /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label>
+            <span class="cap">Zuschlag nachts (täglich 0 bis 7 Uhr)</span>
+            <span class="ag-field"><input type="number" name="garantie_zuschlag_nacht" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 40" /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+        </div>
+
+        <h3 class="ag-sub">Material bei abgeschlossener Tür</h3>
+        <p class="meta">
+          Nur bei einer abgeschlossenen Tür, wenn der Zylinder getauscht wird. Zwei Zahlen: der Preis eines
+          Standardzylinders und der Aufschlag je 5 mm Mehrlänge (dickere Tür). Aus beiden errechnet sich der
+          Materialpreis für jede Türstärke. Bringen Sie Ihre Staffel bitte in dieses Format; nur so lassen
+          sich die Betriebe vergleichen.
+        </p>
+        <div class="ag-grid">
+          <label>
+            <span class="cap">Standardzylinder</span>
+            <span class="ag-field"><input type="number" name="garantie_zylinder" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 39" required /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label>
+            <span class="cap">Aufschlag je 5 mm Mehrlänge</span>
+            <span class="ag-field"><input type="number" name="garantie_zylinder_5mm" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 4" required /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label class="wide"><span class="cap">Weitere Zuschläge, die Sie vorab nennen (optional)</span><input name="zuschlaege_sonstige" placeholder="z. B. Zusatzleistung auf Wunsch, sonst keine" /></label>
+        </div>
+      </section>
+
+      <section class="ag-card card">
+        <header class="ag-card-head"><span class="ag-num">4</span><h2>Weitere Angaben</h2></header>
+        <div class="ag-grid">
+          <label>
+            <span class="cap">Gewerbeanmeldung liegt vor</span>
+            <select name="gewerbeanmeldung" required>
+              <option value="">Bitte wählen</option>
+              <option>ja</option>
+              <option>nein</option>
+            </select>
+          </label>
+          <label><span class="cap">Eintrag im Handelsregister</span><input name="handelsregister" placeholder="Registergericht und Nummer, falls vorhanden" /></label>
+          <label class="wide">
+            <span class="cap">Anrufe gehen an</span>
+            <select name="anrufannahme" required>
+              <option value="">Bitte wählen</option>
+              <option>direkt an den Betrieb</option>
+              <option>an eine Zentrale, die den Betrieb namentlich nennt</option>
+              <option>an einen Vermittlungsdienst</option>
+            </select>
+            <small class="meta">Voraussetzung 5: ein Vermittlungsdienst ohne Ortsbezug schließt die Garantie aus.</small>
+          </label>
+          <label class="wide"><span class="cap">Anmerkungen</span><textarea name="anmerkungen" rows="4"></textarea></label>
+        </div>
+      </section>
+
+      <section class="ag-card card">
+        <header class="ag-card-head"><span class="ag-num">5</span><h2>Serviceversprechen &amp; Absenden</h2></header>
+        <p class="meta">Voraussetzung 6. Alle fünf Zusagen sind Bedingung für die Garantie.</p>
+        <label class="check"><input type="checkbox" name="versprechen_rechnungspreis" value="ja" required /> Der Grundpreis der Türöffnung und die genannten Zuschläge sind verbindlich und stehen auf der Rechnung. Es wird höchstens ein Zuschlag berechnet; Zuschläge werden nicht addiert. Der Preis gilt für die zugefallene wie die abgeschlossene Tür und wird vor Arbeitsbeginn bestätigt.</label>
+        <label class="check"><input type="checkbox" name="versprechen_material" value="ja" required /> Bei einer abgeschlossenen Tür kommt nur das Material dazu, zu den im Eintrag genannten Beträgen (Standardzylinder, Aufschlag je 5 mm Mehrlänge).</label>
+        <label class="check"><input type="checkbox" name="versprechen_zuschlaege" value="ja" required /> Außer den genannten Zuschlägen berechnen wir keine weiteren. Defekte Türen und Sonderfälle beziffern wir vor Arbeitsbeginn; gearbeitet wird erst nach Zustimmung.</label>
+        <label class="check"><input type="checkbox" name="versprechen_rechnung" value="ja" required /> Jeder Auftrag wird mit einer Rechnung abgerechnet, die die vollständige Firmenanschrift trägt.</label>
+        <label class="check"><input type="checkbox" name="versprechen_zerstoerungsfrei" value="ja" required /> Wir öffnen zerstörungsfrei, soweit es technisch möglich ist, und erklären vorher, wenn ein Schloss ersetzt werden muss.</label>
+        <label class="wide">
+          <span class="cap">Unterschrift: Ihr vollständiger Name</span>
+          <input name="unterschrift" required />
+          <small class="meta">Mit der Eingabe Ihres Namens geben Sie die Garantie und das Serviceversprechen für Ihren Betrieb verbindlich ab.</small>
+        </label>
+
+        <h3 class="ag-sub">Garantie-Siegel</h3>
+        <p class="meta">
+          Voraussetzung 7. Nach der Prüfung schicken wir Ihnen Ihr Garantie-Siegel als fertiges Bild. Die
+          Garantie wird aktiv, sobald das Siegel sichtbar auf Ihrer Website steht. Nehmen Sie es später
+          wieder herunter, entfällt die Garantie nach einem Hinweis. <a href="/festpreis-garantie/#siegel">So sieht das Siegel aus</a>.
+        </p>
+        <label class="check"><input type="checkbox" name="siegel_einbindung" value="ja" required /> Ich binde das Garantie-Siegel nach der Erteilung sichtbar auf meiner Website ein und halte es dort, solange ich die Festpreis-Garantie führe.</label>
+
+        <p class="meta ag-dsgvo">
+          <b>Hinweis nach Art. 13 DSGVO.</b> Verantwortlich ist die {site.publisher.legalName}.
+          Wir verarbeiten Ihre Angaben allein, um diesen Garantie-Antrag zu prüfen (Rechtsgrundlage
+          Art. 6 Abs. 1 lit. b DSGVO, vorvertragliche Maßnahme auf Ihre Anfrage). Die Daten liegen bei
+          unserem Hoster Cloudflare; unbeantwortete oder abgelehnte Anträge werden nach 90 Tagen gelöscht.
+          Die genannten Preise werden nach der Prüfung in Ihrem Eintrag veröffentlicht. Einzelheiten in der
+          <a href="/datenschutz/">Datenschutzerklärung</a>.
+        </p>
+        <label class="check">
+          <input type="checkbox" name="datenschutz" value="ja" required />
+          Ich habe die <a href="/datenschutz/">Datenschutzerklärung</a> gelesen und weiß, wie die hier
+          gemachten Angaben zur Bearbeitung dieses Antrags verarbeitet werden und dass die Preise
+          veröffentlicht werden.
+        </label>
+
+        <button class="btn action ag-submit" type="submit">Antrag absenden</button>
+        <p class="meta">
+          Die Prüfung ist kostenlos. Die Garantie kann nicht gekauft werden. Bezahlte Plätze in diesem
+          Verzeichnis sind davon unabhängig und als bezahlt gekennzeichnet.
+        </p>
+      </section>
+    </form>
   </div>
-
-  <div class="claim-sent" id="garantie-sent" hidden>
-    <h2>Danke, Ihr Antrag ist angekommen.</h2>
-    <p>
-      Wir sehen uns Impressum, Preise und Erreichbarkeit an und melden uns innerhalb weniger Tage per
-      E-Mail bei Ihnen. Wenn eine Voraussetzung noch nicht erfüllt ist, sagen wir Ihnen welche – meist
-      lässt sich das schnell beheben.
-    </p>
-    <p><a class="btn" href="/">Zurück zum Verzeichnis</a></p>
-  </div>
-
-  <form action={site.contact.formEndpoint} method="POST" class="claim-form" id="garantie-form">
-    <input type="hidden" name="_subject" value={`Garantie-Antrag auf ${site.brand}`} />
-    <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true" />
-    <input type="hidden" name="formular" value="garantie-antrag" />
-    <input type="hidden" name="eintrag" id="eintrag" value="" />
-
-    <h2>Angaben zum Betrieb</h2>
-    <label>Firma, genau wie im Impressum <input name="firma" id="firma" required /></label>
-    <label>Straße und Hausnummer <input name="strasse" required /></label>
-    <label>Postleitzahl <input name="plz" required /></label>
-    <label>Ort <input name="ort" required /></label>
-    <label>Website <input type="url" name="website" placeholder="https://" required /></label>
-    <label>
-      Adresse Ihrer Impressumsseite
-      <input type="url" name="impressum_url" placeholder="https://" required />
-      <small class="meta">Voraussetzung 1: vollständiges Impressum mit Firma, Anschrift, Vertretungsberechtigtem und Kontaktmöglichkeit.</small>
-    </label>
-    <label>
-      Telefonnummer, unter der Sie erreichbar sind
-      <input type="tel" name="telefon" required />
-      <small class="meta">Voraussetzung 2 (Pflicht): Wir rufen diese Nummer vor der Erteilung der Festpreis-Garantie an.</small>
-    </label>
-    <label>
-      Link zu Ihrem Google-Unternehmensprofil (falls vorhanden)
-      <input type="url" name="google_profil" placeholder="https://" />
-      <small class="meta">Voraussetzung 4: Liegen mindestens fünf Bewertungen vor, prüfen wir einen Durchschnitt von mindestens 4,0. Ohne oder mit wenigen Bewertungen entscheiden die übrigen Voraussetzungen – die Garantie sagt nichts über Bekanntheit aus.</small>
-    </label>
-
-    <h2>Ansprechperson</h2>
-    <label>Vor- und Nachname <input name="ansprechperson" required /></label>
-    <label>
-      Rolle im Betrieb
-      <select name="rolle" required>
-        <option value="">Bitte wählen</option>
-        <option>Inhaberin oder Inhaber</option>
-        <option>Geschäftsführung</option>
-        <option>angestellt und bevollmächtigt</option>
-        <option>Agentur im Auftrag des Betriebs</option>
-      </select>
-    </label>
-    <label>E-Mail-Adresse <input type="email" name="email" required /></label>
-
-    <h2>Ihre garantierten Preise</h2>
-    <p class="meta">
-      Voraussetzung 3. Ganze Euro-Beträge, Endpreise einschließlich Umsatzsteuer, so wie sie auf der
-      Rechnung stehen. Diese Zahlen werden veröffentlicht.
-    </p>
-    <h3>Dienstleistung (Festpreis)</h3>
-    <p class="meta">
-      Der Grundpreis gilt für die Arbeit – die Türöffnung – werktags von 7 bis 20 Uhr. Er ist bei der
-      zugefallenen wie der abgeschlossenen Tür derselbe; das Material kommt getrennt dazu (unten).
-    </p>
-    <label>
-      Türöffnung – Grundpreis (werktags 7–20 Uhr)
-      <input type="number" name="garantie_tag" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 89" required />
-    </label>
-    <label>
-      Anfahrt (0 eintragen, wenn im Preis enthalten)
-      <input type="number" name="garantie_anfahrt" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 0" required />
-    </label>
-    <h3>Zuschläge</h3>
-    <p class="meta">
-      Zuschläge kommen auf den Grundpreis, höchstens einer je Einsatz – sie werden nicht addiert. Lassen Sie
-      ein Feld leer, wenn zu dieser Zeit der Grundpreis gilt.
-    </p>
-    <label>
-      Zuschlag abends, Wochenende, Feiertag (Mo–Fr 20–24 Uhr; Sa, So, Feiertag 7–24 Uhr)
-      <input type="number" name="garantie_zuschlag_abend" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 30" />
-    </label>
-    <label>
-      Zuschlag nachts (täglich 0–7 Uhr)
-      <input type="number" name="garantie_zuschlag_nacht" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 40" />
-    </label>
-    <h3>Material bei abgeschlossener Tür</h3>
-    <p class="meta">
-      Nur bei einer abgeschlossenen Tür, wenn der Zylinder getauscht wird. Zwei Zahlen: der Preis eines
-      Standardzylinders und der Aufschlag je 5 mm Mehrlänge (dickere Tür). Aus beiden errechnet sich der
-      Materialpreis für jede Türstärke. Bringen Sie Ihre Staffel bitte in dieses Format – nur so lassen
-      sich die Betriebe vergleichen.
-    </p>
-    <label>
-      Standardzylinder
-      <input type="number" name="garantie_zylinder" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 39" required />
-    </label>
-    <label>
-      Aufschlag je 5 mm Mehrlänge
-      <input type="number" name="garantie_zylinder_5mm" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 4" required />
-    </label>
-    <label>
-      Weitere Zuschläge, die Sie vorab nennen (optional)
-      <input name="zuschlaege_sonstige" placeholder="z. B. Zusatzleistung auf Wunsch, sonst keine" />
-    </label>
-
-    <h2>Serviceversprechen</h2>
-    <p class="meta">Voraussetzung 6. Alle fünf Zusagen sind Bedingung für die Garantie.</p>
-    <label class="check"><input type="checkbox" name="versprechen_rechnungspreis" value="ja" required /> Der Grundpreis der Türöffnung und die genannten Zuschläge sind verbindlich und stehen auf der Rechnung. Es wird höchstens ein Zuschlag berechnet; Zuschläge werden nicht addiert. Der Preis gilt für die zugefallene wie die abgeschlossene Tür und wird vor Arbeitsbeginn bestätigt.</label>
-    <label class="check"><input type="checkbox" name="versprechen_material" value="ja" required /> Bei einer abgeschlossenen Tür kommt nur das Material dazu, zu den im Eintrag genannten Beträgen (Standardzylinder, Aufschlag je 5 mm Mehrlänge).</label>
-    <label class="check"><input type="checkbox" name="versprechen_zuschlaege" value="ja" required /> Außer den genannten Zuschlägen berechnen wir keine weiteren. Defekte Türen und Sonderfälle beziffern wir vor Arbeitsbeginn; gearbeitet wird erst nach Zustimmung.</label>
-    <label class="check"><input type="checkbox" name="versprechen_rechnung" value="ja" required /> Jeder Auftrag wird mit einer Rechnung abgerechnet, die die vollständige Firmenanschrift trägt.</label>
-    <label class="check"><input type="checkbox" name="versprechen_zerstoerungsfrei" value="ja" required /> Wir öffnen zerstörungsfrei, soweit es technisch möglich ist, und erklären vorher, wenn ein Schloss ersetzt werden muss.</label>
-    <label>
-      Unterschrift: Ihr vollständiger Name
-      <input name="unterschrift" required />
-      <small class="meta">Mit der Eingabe Ihres Namens geben Sie die Garantie und das Serviceversprechen für Ihren Betrieb verbindlich ab.</small>
-    </label>
-
-    <h2>Garantie-Siegel</h2>
-    <p class="meta">
-      Voraussetzung 7. Nach der Prüfung schicken wir Ihnen Ihren Garantie-Nachweis: ein kleines
-      verlinktes Siegel, das auf Ihren Eintrag führt. Die Garantie wird aktiv, sobald das Siegel
-      sichtbar auf Ihrer Website steht. Nehmen Sie es später wieder herunter, entfällt die Garantie
-      nach einem Hinweis. Das ist die Einbindung Ihres eigenen Nachweises, kein Tausch gegen eine
-      Gegenleistung.
-    </p>
-    <p class="meta"><a href="/festpreis-garantie/#siegel">So sieht das Siegel aus</a></p>
-    <label class="check"><input type="checkbox" name="siegel_einbindung" value="ja" required /> Ich binde das Garantie-Siegel nach der Erteilung sichtbar auf meiner Website ein und halte es dort, solange ich die Festpreis-Garantie führe.</label>
-
-    <h2>Weitere Angaben</h2>
-    <label>
-      Gewerbeanmeldung liegt vor
-      <select name="gewerbeanmeldung" required>
-        <option value="">Bitte wählen</option>
-        <option>ja</option>
-        <option>nein</option>
-      </select>
-    </label>
-    <label>Eintrag im Handelsregister <input name="handelsregister" placeholder="Registergericht und Nummer, falls vorhanden" /></label>
-    <label>
-      Anrufe gehen an
-      <select name="anrufannahme" required>
-        <option value="">Bitte wählen</option>
-        <option>direkt an den Betrieb</option>
-        <option>an eine Zentrale, die den Betrieb namentlich nennt</option>
-        <option>an einen Vermittlungsdienst</option>
-      </select>
-      <small class="meta">Voraussetzung 5: ein Vermittlungsdienst ohne Ortsbezug schließt die Garantie aus.</small>
-    </label>
-    <label>Anmerkungen <textarea name="anmerkungen" rows="4"></textarea></label>
-
-    <p class="meta" style="font-size:.85rem;line-height:1.5">
-      <b>Hinweis nach Art. 13 DSGVO.</b> Verantwortlich ist die {site.publisher.legalName}.
-      Wir verarbeiten Ihre Angaben allein, um diesen Garantie-Antrag zu prüfen (Rechtsgrundlage
-      Art. 6 Abs. 1 lit. b DSGVO, vorvertragliche Maßnahme auf Ihre Anfrage). Die Daten liegen bei
-      unserem Hoster Cloudflare; unbeantwortete oder abgelehnte Anträge werden nach 90 Tagen gelöscht.
-      Die genannten Preise werden nach der Prüfung in Ihrem Eintrag veröffentlicht. Einzelheiten in der
-      <a href="/datenschutz/">Datenschutzerklärung</a>.
-    </p>
-    <label class="check">
-      <input type="checkbox" name="datenschutz" value="ja" required />
-      Ich habe die <a href="/datenschutz/">Datenschutzerklärung</a> gelesen und weiß, wie die hier
-      gemachten Angaben zur Bearbeitung dieses Antrags verarbeitet werden und dass die Preise
-      veröffentlicht werden.
-    </label>
-
-    <button class="btn" type="submit">Antrag absenden</button>
-    <p class="meta">
-      Die Prüfung ist kostenlos. Die Garantie kann nicht gekauft werden. Bezahlte Plätze in diesem
-      Verzeichnis sind davon unabhängig und als bezahlt gekennzeichnet.
-    </p>
-  </form>
 
   <script is:inline>
     var q = new URLSearchParams(location.search);
@@ -210,3 +257,86 @@ const description = `Die Festpreis-Garantie auf ${site.brand} beantragen: die Pr
     if (q.get('betrieb')) document.getElementById('firma').value = q.get('betrieb');
   </script>
 </Base>
+
+<style>
+  /* Hero: identisch zu /festpreis-garantie/, Text links, Siegel rechts, Navy-Band. */
+  .fg-hero { display: grid; grid-template-columns: 1.3fr auto; gap: 2.5rem; align-items: center; text-align: left; }
+  .fg-hero-text h1 { color: var(--band-text); margin-bottom: .6rem; }
+  .fg-hero-text h1 .hl { color: var(--action); }
+  .fg-hero .lede { color: var(--band-soft); font-size: clamp(1.08rem, 1.8vw, 1.3rem); max-width: 48ch; margin: 0 0 1.25rem; }
+  .fg-hero-sub { color: var(--band-soft); font-size: .92rem; margin: 0; opacity: .9; }
+  .fg-hero-seal { flex: none; width: clamp(190px, 24vw, 240px); align-self: center; }
+  .fg-hero-seal :global(picture), .fg-hero-seal :global(img) { display: block; width: 100%; height: auto; }
+
+  .ag { margin-top: 2.5rem; }
+
+  /* Intro + „So geht es weiter" oben, zweispaltig */
+  .ag-top { display: grid; grid-template-columns: 1fr 320px; gap: 2rem; align-items: start; }
+  .ag-intro p { margin: 0 0 1rem; max-width: 60ch; }
+  .ag-next { align-self: start; padding: 1.5rem 1.6rem 1.6rem; }
+  .ag-next h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+  .ag-next-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+  .ag-next-steps li { display: grid; grid-template-columns: auto 1fr; gap: .75rem; align-items: start; }
+  .ag-next-n { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 999px; background: var(--action); color: var(--action-text); font-family: var(--heading-font); font-weight: var(--heading-weight); font-size: 1rem; }
+  .ag-next-steps h3 { margin: .15rem 0 .15rem; font-size: 1rem; }
+  .ag-next-steps p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+  /* Erfolgsmeldung als Karte mit Haken. [hidden] muss gegen .card{display:flex} gewinnen. */
+  .ag-sent[hidden], .ag-form[hidden] { display: none; }
+  .ag-sent { margin-top: 2.5rem; padding: 2rem 2rem 2.1rem; border-left: 5px solid var(--action); align-items: flex-start; }
+  .ag-sent-ico { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 999px; background: var(--action); margin-bottom: .4rem; }
+  .ag-sent-ico svg { width: 1.6rem; height: 1.6rem; stroke: var(--action-text); fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ag-sent h2 { margin: 0 0 .5rem; }
+  .ag-sent p { margin: 0 0 1rem; max-width: 60ch; }
+
+  /* Formular als Karten-Abschnitte */
+  .ag-form { max-width: none; display: grid; gap: 1.75rem; margin-top: 2.5rem; }
+  .ag-card { padding: 1.6rem 1.75rem 1.8rem; gap: 0; }
+  .ag-card-head { display: flex; align-items: center; gap: .8rem; margin-bottom: 1.1rem; }
+  .ag-num { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.3rem; height: 2.3rem; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-family: var(--heading-font); font-weight: var(--heading-weight); font-size: 1.15rem; }
+  .ag-card-head h2 { margin: 0; font-size: 1.3rem; }
+  .ag-card > .meta { margin: 0 0 1rem; max-width: 70ch; }
+  .ag-sub { margin: 1.4rem 0 .3rem; font-size: 1.05rem; }
+  .ag-sub + .meta { margin-top: 0; }
+
+  /* Zweispaltiges Raster, am Handy einspaltig */
+  .ag-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem 1.25rem; align-items: start; }
+  .ag-grid > .wide { grid-column: 1 / -1; }
+  .ag-form label { display: grid; gap: .35rem; font-weight: 500; margin: 0; }
+  .ag-form .cap { font-size: .95rem; line-height: 1.35; }
+  .ag-form label:has(> input:required) .cap::after,
+  .ag-form label:has(> select:required) .cap::after,
+  .ag-form label:has(> textarea:required) .cap::after,
+  .ag-form label:has(> .ag-field > input:required) .cap::after { content: " *"; color: #b3261e; font-weight: 700; }
+
+  /* Große, gut klickbare Felder mit sichtbarem Fokus */
+  .ag-form input, .ag-form select, .ag-form textarea { padding: .75rem .85rem; font-size: 1rem; border: 1px solid #c3bfb6; border-radius: var(--radius); background: var(--surface); color: var(--text); width: 100%; min-height: 48px; }
+  .ag-form textarea { min-height: 7rem; resize: vertical; }
+  .ag-form input:focus-visible, .ag-form select:focus-visible, .ag-form textarea:focus-visible,
+  .ag-form input:focus, .ag-form select:focus, .ag-form textarea:focus { outline: 3px solid var(--action); outline-offset: 1px; border-color: var(--action); }
+  .ag-form .check input:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+
+  /* Preisfeld mit €-Zusatz im Feld */
+  .ag-field { position: relative; display: block; }
+  .ag-field input { padding-right: 2.3rem; }
+  .ag-unit { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
+
+  /* Zusagen / Checkboxen: volle Breite, großer Klickbereich */
+  .ag-form .check { grid-template-columns: auto 1fr; align-items: start; gap: .7rem; font-weight: 400; min-height: 44px; padding: .5rem 0; cursor: pointer; line-height: 1.5; }
+  .ag-form .check input { width: 1.4rem; height: 1.4rem; min-height: 0; margin-top: .15rem; }
+  .ag-dsgvo { font-size: .85rem; line-height: 1.5; margin: 1.1rem 0 .4rem; }
+
+  .ag-submit { margin-top: 1.4rem; }
+  .ag-card > .meta:last-child { margin: .9rem 0 0; }
+
+  @media (max-width: 900px) {
+    .fg-hero { grid-template-columns: 1fr; gap: 1.75rem; justify-items: start; }
+    .fg-hero-seal { width: 160px; order: -1; }
+    .ag-top { grid-template-columns: 1fr; gap: 1.5rem; }
+    .ag-next { order: -1; }
+  }
+  @media (max-width: 560px) {
+    .ag-grid { grid-template-columns: 1fr; }
+    .ag-card { padding: 1.3rem 1.2rem 1.4rem; }
+  }
+</style>
