@@ -1160,3 +1160,19 @@ Zahlen, was auf Freigabe wartet.
   geltende Regel korrigiert (Stadt-Premium und Top-Platzierung bis zu drei je Stadt). Produktion
   (main) ausgeliefert, `check_live.py --expect-urls 2821` bestanden; beide Formulare live mit TEST
   geprüft (je 303 → `?gesendet=1`).
+
+- **2026-12-08** Zwei Beanspruchungen bestätigt (nur Vorschau). Neues `scripts/beanspruchung.py`
+  (Muster `verkauf.py`): `--bestaetigen/--entziehen/--liste` setzt `claimed`, Hauptbuch
+  `beanspruchung-hauptbuch.csv`, Sperre `pruefe_kein_verlust`, `--branch` für Vorschau; rührt nur
+  `claimed`. **München** (`schluesseldienst-muenchen-mario-pichelmaier-muenchen`): Domain der
+  E-Mail (schluesseldienst-muenchen.de) und Haupttelefon passen, Platz 2/75, Kernbetrieb, aus
+  Kampagne bayern-01, Impressum vorhanden → claimed=true (nur beanspruchen). **Stuttgart**
+  (`sieben-schwaben-schluesseldienst-stuttgart`): Telefon im Eintrag = Mobil des Inhabers, Adresse
+  passt, Platz 28/36, Kernbetrieb → claimed=true; Datenkorrektur (enriched + Build, chirurgisch):
+  Haupttelefon auf Festnetz 0711 25278906 (Mobil nach phone_1), Website auf die vom Inhaber
+  genannte Adresse, Inhabername aus der öffentlichen Beschreibung entfernt. In beiden Städten
+  Stadt-Premium frei (0/3) und keine Festpreis-Garantie vergeben. `apply_exclusions.py` bewusst
+  NICHT benutzt: es ordnet in diesem Stand alle Spalten um (3796 Zeilen Churn) und die Live-CSV
+  folgt nicht seiner Spaltenordnung — daher chirurgische Korrektur in Build UND enriched.
+  `herrmann-sicherheitstechnik-e-k-fuerth` steht nicht in `kontakt-sperrliste.csv` (nichts zu
+  entfernen). Vorschau ausgeliefert, beide Eintragsseiten live geprüft.
