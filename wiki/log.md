@@ -1176,3 +1176,9 @@ Zahlen, was auf Freigabe wartet.
   folgt nicht seiner Spaltenordnung — daher chirurgische Korrektur in Build UND enriched.
   `herrmann-sicherheitstechnik-e-k-fuerth` steht nicht in `kontakt-sperrliste.csv` (nichts zu
   entfernen). Vorschau ausgeliefert, beide Eintragsseiten live geprüft.
+
+- **2026-12-08** Produktion ausgeliefert (main). `check_live.py --expect-urls 2821` bestanden.
+  Live geprüft: „Vom Inhaber bestätigt" bei tuerengel-schluesseldienst-24-7-essen,
+  schluesseldienst-muenchen-mario-pichelmaier-muenchen und
+  sieben-schwaben-schluesseldienst-stuttgart; Stuttgart zeigt die Festnetznummer
+  +49 711 25278906 und keinen Inhabernamen mehr.
