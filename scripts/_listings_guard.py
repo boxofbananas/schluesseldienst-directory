@@ -39,6 +39,7 @@ PROTECTED = [
     "garantie_anfahrt", "garantie_zylinder", "garantie_zylinder_5mm",
     "garantie_siegel_url",
     "featured", "featured_cities", "featured_seit", "premium", "best_of_rank",
+    "claimed",
     "preisschutz", "link_follow",
 ]
 

@@ -42,7 +42,10 @@ geraten.
 
 ## Regeln
 
-- **Je Stadt und Stufe ein Betrieb.**
+- **Stadt-Premium und Top-Platzierung: bis zu drei Betriebe je Stadt.** Das Stadt-Premium gibt es
+  bis zu dreimal je Stadt (Premium-Band, Reihenfolge nach Buchung), die Top-Platzierung als Rang 1
+  bis 3; die Sperre in `scripts/verkauf.py` greift erst ab dem vierten und nennt die drei Halter.
+  Der Premium-Eintrag ist nicht positionsgebunden und je Stadt nicht begrenzt.
 - **Je Stadt höchstens ein eigener Betrieb auf einem bezahlten Platz**
   (`wiki/framework/footprint-rules.md`). Merz Sicherheit in Mannheim hat Premium-Eintrag und
   Top-Platzierung zum Preis dieser Tabelle; damit ist der Platz in Mannheim belegt.

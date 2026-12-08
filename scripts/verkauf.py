@@ -15,13 +15,14 @@ Datenlayer (templates/astro/src/lib/load.mjs), nicht in dieser Datei fest verdra
 hier spiegeln ihn nur:
 
     premium  Premium-Eintrag   97 € im Jahr     -> Spalte `premium`       = true
-    stadt    Stadt-Premium     29 € im Monat    -> Spalte `featured`      = city   (je Stadt einmal)
-    top      Top-Platzierung   250 € einmalig   -> Spalte `best_of_rank`  = 1..3
+    stadt    Stadt-Premium     29 € im Monat    -> Spalte `featured`      = city   (bis zu drei je Stadt)
+    top      Top-Platzierung   250 € einmalig   -> Spalte `best_of_rank`  = 1..3  (bis zu drei je Stadt)
 
 Die Garantie-Spalten (geprueft, geprueft_jahr, garantie_*) rührt das Skript NIE an.
 
 Zwei Prüfungen brechen ab, sie warnen nicht:
-  1. Stadt-Premium ist je Stadt nur einmal vergeben. Ist er belegt, Abbruch mit dem Halter.
+  1. Stadt-Premium gibt es bis zu dreimal je Stadt; die Sperre greift ab dem vierten und nennt die
+     drei Halter (Top-Platzierung ebenso, Rang 1..3).
   2. Höchstens ein eigener (owned) Betrieb je Stadt auf einem bezahlten Platz
      (wiki/framework/footprint-rules.md). Derselbe eigene Betrieb darf mehrere Stufen halten;
      ein ZWEITER eigener Betrieb mit bezahltem Platz in derselben Stadt bricht ab.
