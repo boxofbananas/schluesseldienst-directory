@@ -1146,3 +1146,17 @@ Zahlen, was auf Freigabe wartet.
   /siegel/<slug>.png, /siegel/ nicht in der Sitemap. **Korrektur zur Zählung:** die Sitemap führt **2821**
   echte Seiten-URLs; das früher genannte „2822" war ein Zählfehler (mein `grep` über `sitemap-*.xml` zählte
   die eine Selbstreferenz der sitemap-index.xml mit). `--expect-urls` ist künftig **2821**.
+
+- **2026-12-08** Antragsformulare optisch angeglichen und Produktion ausgeliefert. `/eintrag-beanspruchen/`
+  in den Antrag-Stil gebracht (Navy-Hero mit gelbem Akzent, drei nummerierte Karten, große Felder,
+  gelber Knopf, Erfolgskarte); Datenschutz-Checkbox repariert (Checkbox absolut positioniert, der
+  „Datenschutzerklärung"-Link fließt inline) — dieselbe Reparatur auf `/festpreis-garantie/antrag/`.
+  Feldnamen, `action=/api/claim`, Methode und versteckte Felder unverändert; Textgate bestanden
+  (beanspruchen ohne Flag, antrag mit `--erlaube-rechtswoerter`). Intro der Beanspruchen-Seite:
+  „(ohne nofollow)" und „(als bezahlt gekennzeichnet)" gestrichen. `claimed` in `PROTECTED`
+  (`_listings_guard.py`) aufgenommen; `claimed=true` für `tuerengel-schluesseldienst-24-7-essen`
+  gesetzt (Beanspruchung geprüft, Telefon eindeutig) → „Vom Inhaber bestätigt" live bestätigt.
+  Veraltetes „je Stadt einmal" in `featured-tiers.md` und im Kopfkommentar von `verkauf.py` auf die
+  geltende Regel korrigiert (Stadt-Premium und Top-Platzierung bis zu drei je Stadt). Produktion
+  (main) ausgeliefert, `check_live.py --expect-urls 2821` bestanden; beide Formulare live mit TEST
+  geprüft (je 303 → `?gesendet=1`).
