@@ -322,8 +322,9 @@ const description = `Die Festpreis-Garantie auf ${site.brand} beantragen: die Pr
   .ag-unit { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
 
   /* Zusagen / Checkboxen: volle Breite, großer Klickbereich */
-  .ag-form .check { grid-template-columns: auto 1fr; align-items: start; gap: .7rem; font-weight: 400; min-height: 44px; padding: .5rem 0; cursor: pointer; line-height: 1.5; }
-  .ag-form .check input { width: 1.4rem; height: 1.4rem; min-height: 0; margin-top: .15rem; }
+  /* Checkbox absolut positioniert, Text (inkl. eingebettetem Link) fließt normal inline. */
+  .ag-form .check { display: block; position: relative; padding: .5rem 0 .5rem 2.2rem; font-weight: 400; min-height: 44px; cursor: pointer; line-height: 1.5; }
+  .ag-form .check input { position: absolute; left: 0; top: .6rem; width: 1.4rem; height: 1.4rem; min-height: 0; margin: 0; }
   .ag-dsgvo { font-size: .85rem; line-height: 1.5; margin: 1.1rem 0 .4rem; }
 
   .ag-submit { margin-top: 1.4rem; }
