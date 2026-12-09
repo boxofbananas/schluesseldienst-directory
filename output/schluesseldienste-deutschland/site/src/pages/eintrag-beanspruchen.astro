@@ -76,6 +76,17 @@ const description = `Beanspruchen Sie Ihren kostenlosen Eintrag als ${site.niche
 
       <section class="ag-card card">
         <header class="ag-card-head"><span class="ag-num">1</span><h2>Ihr Betrieb</h2></header>
+        <div class="ag-finder" id="ag-finder" hidden>
+          <label class="ag-finder-field">
+            <span class="cap">Ihr Eintrag im Verzeichnis</span>
+            <input type="text" id="ag-finder-input" autocomplete="off" placeholder="Firmenname oder Stadt eingeben" aria-describedby="ag-finder-help" />
+            <small class="meta" id="ag-finder-help">Tippen Sie Firmenname oder Stadt und wählen Sie Ihren Eintrag, damit wir die Anfrage dem richtigen Eintrag zuordnen.</small>
+          </label>
+          <ul class="ag-finder-list" id="ag-finder-list" role="listbox" hidden></ul>
+          <p class="ag-finder-chosen" id="ag-finder-chosen" hidden>Gewählter Eintrag: <b id="ag-finder-chosen-name"></b> · <button type="button" class="linkish" id="ag-finder-reset">ändern</button></p>
+          <p class="ag-finder-more"><button type="button" class="linkish" id="ag-not-listed">Mein Betrieb ist noch nicht gelistet</button></p>
+          <p class="ag-finder-hint" id="ag-finder-hint" hidden>Kein Problem. Tragen Sie unten Firmenname, Adresse und Website ein; wir prüfen die Angaben und legen Ihren Eintrag an.</p>
+        </div>
         <div class="ag-grid">
           <label class="wide"><span class="cap">Firmenname</span><input name="business" id="business" required /></label>
           <label><span class="cap">Ihr Name</span><input name="name" required /></label>
@@ -117,11 +128,73 @@ const description = `Beanspruchen Sie Ihren kostenlosen Eintrag als ${site.niche
   </div>
 
   <script is:inline>
-    var q = new URLSearchParams(location.search);
-    if (q.get('gesendet') || q.get('sent')) { document.getElementById('claim-form').hidden = true; document.getElementById('claim-sent').hidden = false; }
-    if (q.get('eintrag')) document.getElementById('listing_slug').value = q.get('eintrag');
-    if (q.get('betrieb')) document.getElementById('business').value = q.get('betrieb');
-    if (q.get('stufe')) { document.getElementById('tier').value = q.get('stufe'); document.getElementById('tier-name').textContent = q.get('platz') || q.get('stufe'); document.getElementById('tier-note').hidden = false; }
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var slugEl = document.getElementById('listing_slug');
+      var bizEl = document.getElementById('business');
+      if (q.get('gesendet') || q.get('sent')) { document.getElementById('claim-form').hidden = true; document.getElementById('claim-sent').hidden = false; }
+      if (q.get('eintrag')) slugEl.value = q.get('eintrag');
+      if (q.get('betrieb')) bizEl.value = q.get('betrieb');
+      if (q.get('stufe')) { document.getElementById('tier').value = q.get('stufe'); document.getElementById('tier-name').textContent = q.get('platz') || q.get('stufe'); document.getElementById('tier-note').hidden = false; }
+
+      // Eintrags-Finder: nur anbieten, wenn kein Eintrag mitkam (sonst kennen wir ihn schon).
+      // Durchsucht /search-index.json im Browser, kein externes Skript. Füllt das versteckte
+      // Feld listing_slug (Feldnamen unverändert).
+      var finder = document.getElementById('ag-finder');
+      if (finder && !q.get('eintrag')) {
+        finder.hidden = false;
+        var input = document.getElementById('ag-finder-input');
+        var list = document.getElementById('ag-finder-list');
+        var chosen = document.getElementById('ag-finder-chosen');
+        var chosenName = document.getElementById('ag-finder-chosen-name');
+        var hint = document.getElementById('ag-finder-hint');
+        var data = null, loading = false;
+        var fold = function (s) { return (s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss'); };
+        var slugFromPath = function (p) { var x = (p || '').split('/').filter(Boolean); return x.length ? x[x.length - 1] : ''; };
+        var load = function (cb) {
+          if (data) { cb(); return; }
+          if (loading) return;
+          loading = true;
+          fetch('/search-index.json').then(function (r) { return r.json(); }).then(function (j) { data = (j && j.listings) || []; cb(); }).catch(function () { loading = false; });
+        };
+        var render = function (term) {
+          var f = fold(term);
+          if (f.length < 2) { list.hidden = true; list.innerHTML = ''; return; }
+          var hits = [];
+          for (var i = 0; i < data.length && hits.length < 8; i++) { var it = data[i]; if (fold(it.n).indexOf(f) >= 0 || fold(it.c).indexOf(f) >= 0) hits.push(it); }
+          list.innerHTML = '';
+          if (!hits.length) {
+            var le = document.createElement('li'); le.className = 'ag-finder-empty';
+            le.textContent = 'Kein Eintrag gefunden. Ist Ihr Betrieb noch nicht gelistet? Nutzen Sie den Hinweis darunter.';
+            list.appendChild(le); list.hidden = false; return;
+          }
+          hits.forEach(function (it) {
+            var li = document.createElement('li');
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'ag-finder-opt';
+            var ns = document.createElement('span'); ns.className = 'ag-finder-opt-n'; ns.textContent = it.n;
+            var cs = document.createElement('span'); cs.className = 'ag-finder-opt-c'; cs.textContent = it.c;
+            b.appendChild(ns); b.appendChild(cs);
+            b.addEventListener('click', function () {
+              slugEl.value = slugFromPath(it.p);
+              if (!bizEl.value) bizEl.value = it.n;
+              chosenName.textContent = it.n + ' (' + it.c + ')';
+              chosen.hidden = false; list.hidden = true; input.hidden = true; hint.hidden = true;
+            });
+            li.appendChild(b); list.appendChild(li);
+          });
+          list.hidden = false;
+        };
+        input.addEventListener('input', function () { load(function () { render(input.value); }); });
+        input.addEventListener('focus', function () { load(function () { }); });
+        document.getElementById('ag-finder-reset').addEventListener('click', function () {
+          slugEl.value = ''; chosen.hidden = true; input.hidden = false; input.value = ''; input.focus();
+        });
+        document.getElementById('ag-not-listed').addEventListener('click', function () {
+          slugEl.value = ''; list.hidden = true; list.innerHTML = ''; chosen.hidden = true; input.value = ''; hint.hidden = false;
+          if (bizEl) bizEl.focus();
+        });
+      }
+    })();
   </script>
 </Base>
 
@@ -188,6 +261,23 @@ const description = `Beanspruchen Sie Ihren kostenlosen Eintrag als ${site.niche
   .ag-dsgvo { font-size: .85rem; line-height: 1.5; margin: 0 0 .4rem; }
 
   .ag-submit { margin-top: 1.4rem; }
+
+  /* Eintrags-Finder (nur ohne mitgelieferten Eintrag sichtbar) */
+  .ag-finder { margin-bottom: 1.25rem; padding-bottom: 1.1rem; border-bottom: 1px solid #e4e0d7; }
+  .ag-finder-field { display: grid; gap: .35rem; }
+  .ag-finder-list { list-style: none; margin: .5rem 0 0; padding: 0; border: 1px solid #c3bfb6; border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+  .ag-finder-list li { margin: 0; }
+  .ag-finder-list li + li { border-top: 1px solid #ece9e2; }
+  .ag-finder-opt { display: flex; flex-direction: column; gap: .1rem; width: 100%; text-align: left; background: none; border: 0; padding: .6rem .8rem; cursor: pointer; color: var(--text); font: inherit; }
+  .ag-finder-opt:hover, .ag-finder-opt:focus-visible { background: var(--tint); outline: none; }
+  .ag-finder-opt-n { font-weight: 600; }
+  .ag-finder-opt-c { font-size: .85rem; color: var(--muted); }
+  .ag-finder-empty { padding: .6rem .8rem; color: var(--muted); font-size: .9rem; }
+  .ag-finder-chosen { margin: .6rem 0 0; }
+  .ag-finder-more { margin: .6rem 0 0; }
+  .ag-finder-hint { margin: .5rem 0 0; background: var(--tint); border-left: 4px solid var(--action); border-radius: var(--radius); padding: .7rem .9rem; font-size: .92rem; }
+  .linkish { background: none; border: 0; padding: 0; color: var(--link, #1a5e9a); text-decoration: underline; cursor: pointer; font: inherit; }
+  .linkish:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 
   @media (max-width: 900px) {
     .fg-hero { grid-template-columns: 1fr; gap: 1.75rem; justify-items: start; }
