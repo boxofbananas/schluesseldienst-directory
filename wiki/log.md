@@ -1211,6 +1211,15 @@ Zahlen, was auf Freigabe wartet.
   bestätigten Einträgen (München, Sieben Schwaben, Türengel, SchlüsselBlitz) und an einem
   Kontroll-Eintrag live geprüft.
 
+- **2026-12-09** SEO-Jargon aus sichtbaren Texten entfernt. Im Kasten „Ist das Ihr Betrieb?"
+  der Eintragsseiten „(ohne nofollow)" und „(als bezahlt gekennzeichnet)" gestrichen (Satz sonst
+  gleich). Projektweite Suche nach sichtbarem „nofollow": zusätzlich auf /premium/ und
+  /festpreis-garantie/ bereinigt (Jargon durch Klartext ersetzt: „diesen Link tragen nur Einträge
+  mit Festpreis-Garantie oder einem bezahlten Platz"). Gleiche Änderungen in templates/astro.
+  Die ehrlichen Offenlegungssätze „Plätze sind als bezahlt gekennzeichnet" (FAQ, Stufen, Antrag)
+  bleiben — sie sind kein Jargon, sondern Transparenz. Textgate /premium/ und /festpreis-garantie/
+  bestanden, auf main ausgeliefert, live geprüft (kein sichtbares nofollow mehr).
+
 - **2026-12-09** Eintrags-Finder auf /eintrag-beanspruchen/ erweitert: kombinierte Eingaben.
   Die Eingabe wird in Wörter geteilt; jedes Wort muss im Namen oder in der Stadt vorkommen
   (Umlaute und Groß-/Kleinschreibung egal), sodass „blitz essen" den Eintrag findet. Gebaut,
