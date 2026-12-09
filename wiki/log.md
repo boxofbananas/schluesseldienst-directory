@@ -1230,6 +1230,14 @@ Zahlen, was auf Freigabe wartet.
   „geprüft" einzeln ist erlaubt). Gebaut, nur Vorschau ausgeliefert (--branch vorschau).
   Screenshots Eintragsseite und Stadtkarte München (Desktop und 390 px) geprüft.
 
+- **2026-12-09** Produktion ausgeliefert (main): Abzeichen „Vom Inhaber bestätigt" (grüne Pille,
+  Eintragsseite unter H1 mit Erklärsatz, Stadtkarten klein) jetzt live, zusammen mit der zuvor
+  schon ausgelieferten nofollow-Bereinigung (im Build enthalten). `check_live.py --expect-urls 2822`
+  bestanden. Live geprüft: München-Eintrag trägt die grüne Pille und „Die Angaben wurden vom Inhaber
+  selbst geprüft."; Stadtseite München zeigt das Abzeichen klein auf der Karte; kein sichtbares
+  nofollow auf Eintrag, Stadtseite, /premium/ und /festpreis-garantie/; der Kasten „Ist das Ihr
+  Betrieb?" auf nicht beanspruchten Einträgen ohne die Parenthesen.
+
 - **2026-12-09** Eintrags-Finder auf /eintrag-beanspruchen/ erweitert: kombinierte Eingaben.
   Die Eingabe wird in Wörter geteilt; jedes Wort muss im Namen oder in der Stadt vorkommen
   (Umlaute und Groß-/Kleinschreibung egal), sodass „blitz essen" den Eintrag findet. Gebaut,
