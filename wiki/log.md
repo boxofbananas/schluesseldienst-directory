@@ -1200,3 +1200,8 @@ Zahlen, was auf Freigabe wartet.
   `check_live.py --expect-urls 2822` bestanden, Formular live mit TEST geprüft (303),
   „Vom Inhaber bestätigt" und Telefon live auf der neuen Eintragsseite, Finder-Logik gegen den
   Live-Index geprüft.
+
+- **2026-12-09** Eintrags-Finder auf /eintrag-beanspruchen/ erweitert: kombinierte Eingaben.
+  Die Eingabe wird in Wörter geteilt; jedes Wort muss im Namen oder in der Stadt vorkommen
+  (Umlaute und Groß-/Kleinschreibung egal), sodass „blitz essen" den Eintrag findet. Gebaut,
+  Textgate bestanden, auf main ausgeliefert, Wortlogik gegen den Live-Index geprüft.

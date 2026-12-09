@@ -158,10 +158,15 @@ const description = `Beanspruchen Sie Ihren kostenlosen Eintrag als ${site.niche
           fetch('/search-index.json').then(function (r) { return r.json(); }).then(function (j) { data = (j && j.listings) || []; cb(); }).catch(function () { loading = false; });
         };
         var render = function (term) {
-          var f = fold(term);
-          if (f.length < 2) { list.hidden = true; list.innerHTML = ''; return; }
+          var words = fold(term).split(/\s+/).filter(function (w) { return w; });
+          if (!words.length || fold(term).replace(/\s+/g, '').length < 2) { list.hidden = true; list.innerHTML = ''; return; }
+          // Jedes Wort muss im Namen oder in der Stadt vorkommen ("blitz essen" findet den Eintrag).
           var hits = [];
-          for (var i = 0; i < data.length && hits.length < 8; i++) { var it = data[i]; if (fold(it.n).indexOf(f) >= 0 || fold(it.c).indexOf(f) >= 0) hits.push(it); }
+          for (var i = 0; i < data.length && hits.length < 8; i++) {
+            var it = data[i], n = fold(it.n), c = fold(it.c), ok = true;
+            for (var w = 0; w < words.length; w++) { if (n.indexOf(words[w]) < 0 && c.indexOf(words[w]) < 0) { ok = false; break; } }
+            if (ok) hits.push(it);
+          }
           list.innerHTML = '';
           if (!hits.length) {
             var le = document.createElement('li'); le.className = 'ag-finder-empty';
