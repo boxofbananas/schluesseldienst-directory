@@ -1182,3 +1182,21 @@ Zahlen, was auf Freigabe wartet.
   schluesseldienst-muenchen-mario-pichelmaier-muenchen und
   sieben-schwaben-schluesseldienst-stuttgart; Stuttgart zeigt die Festnetznummer
   +49 711 25278906 und keinen Inhabernamen mehr.
+
+- **2026-12-09** Aufnahmewunsch „SchlüsselBlitz Schlüsseldienst Essen" geprüft und aufgenommen.
+  Prüfung: Impressum auf der eigenen Domain deckt sich mit der Einsendung (Firma, Anschrift
+  Stauderstraße 82 45326 Essen, Inhaber, Telefon, E-Mail-Domain), lokale Adresse in
+  Essen-Altenessen, ausdrücklich kein Callcenter. Kein Google-Profil in der
+  DataForSEO-Business-Listings-Suche auffindbar (Name und Domain je 0 Treffer, rund 2 Cent) —
+  gewertet als Abrufverzug/neuer Betrieb, nicht als Zweifel. Aufgenommen mit neuem
+  `scripts/neuer_eintrag.py` (Muster `add_own_listings.py`, aber owned=false): Daten nur aus
+  Einsendung/Impressum, **ohne Bewertung** (kein Profil), 24-Stunden-Öffnung, Kernleistungen als
+  Merkmale, Nominatim-Koordinaten (exakt), Inhabername nicht öffentlich. `claimed=true` über
+  `beanspruchung.py`. Slug `schluesselblitz-schluesseldienst-essen`, Hauptbuch
+  `neueintrag-hauptbuch.csv`, Sperre `pruefe_kein_verlust`. /eintrag-beanspruchen/ um einen
+  Eintrags-Finder erweitert (Suche nach Name/Stadt aus `search-index.json` im Browser, kein
+  externes Skript, füllt `listing_slug`; Option „noch nicht gelistet" zeigt einen Hinweis;
+  Feldnamen unverändert). Textgate der Seite bestanden. Produktion ausgeliefert (main),
+  `check_live.py --expect-urls 2822` bestanden, Formular live mit TEST geprüft (303),
+  „Vom Inhaber bestätigt" und Telefon live auf der neuen Eintragsseite, Finder-Logik gegen den
+  Live-Index geprüft.
