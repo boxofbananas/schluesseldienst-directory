@@ -156,13 +156,28 @@ const mapSrc = showMap ? `https://www.google.com/maps?q=${l.lat},${l.lng}&output
             <a class="btn side-btn" href={`/festpreis-garantie/antrag/?eintrag=${encodeURIComponent(l.slug)}&betrieb=${encodeURIComponent(l.name)}`}>Festpreis-Garantie beantragen</a>
           </>}
     </div>
-    <div class="side-card claim">
-      <h2>Ist das Ihr Betrieb?</h2>
-      <p>Das Beanspruchen ist kostenlos. Angaben berichtigen, Bilder ergänzen und erfahren, welche Premium-Plätze in {l.city} frei sind.</p>
-      {!hasWebLink && <p>Ein Link von diesem Eintrag auf Ihre Website kommt mit der <a href="/festpreis-garantie/">Festpreis-Garantie</a> (ohne nofollow) oder einem <a href="/premium/">Premium-Platz</a> (als bezahlt gekennzeichnet).</p>}
-      <a class="btn action side-btn" href={claimHref}>Diesen Eintrag beanspruchen</a>
-      <p class="meta"><a href="/premium/">Premium-Platz</a> oben auf der Seite {l.city}.</p>
-    </div>
+    {!l.claimed
+      ? <div class="side-card claim">
+          <h2>Ist das Ihr Betrieb?</h2>
+          <p>Das Beanspruchen ist kostenlos. Angaben berichtigen, Bilder ergänzen und erfahren, welche Premium-Plätze in {l.city} frei sind.</p>
+          {!hasWebLink && <p>Ein Link von diesem Eintrag auf Ihre Website kommt mit der <a href="/festpreis-garantie/">Festpreis-Garantie</a> (ohne nofollow) oder einem <a href="/premium/">Premium-Platz</a> (als bezahlt gekennzeichnet).</p>}
+          <a class="btn action side-btn" href={claimHref}>Diesen Eintrag beanspruchen</a>
+          <p class="meta"><a href="/premium/">Premium-Platz</a> oben auf der Seite {l.city}.</p>
+        </div>
+      : l.garantie
+        ? <div class="side-card claim">
+            <h2>Ihr Eintrag ist bestätigt</h2>
+            <p>Ein Premium-Platz stellt Ihren Betrieb oben auf der Seite {l.city} heraus.</p>
+            <a class="btn action side-btn" href="/premium/">Premium-Plätze ansehen</a>
+          </div>
+        : <div class="side-card claim">
+            <h2>Ihr Eintrag ist bestätigt</h2>
+            <p>So holen Sie mehr heraus:</p>
+            <p>Die <a href="/festpreis-garantie/">Festpreis-Garantie</a> ist kostenlos. Sie hält Ihre Preise für Türöffnung und Anfahrt fest, bevor Kunden anrufen.</p>
+            <a class="btn action side-btn" href={`/festpreis-garantie/antrag/?eintrag=${encodeURIComponent(l.slug)}&betrieb=${encodeURIComponent(l.name)}`}>Festpreis-Garantie beantragen</a>
+            <p>Ein Premium-Platz stellt Ihren Betrieb oben auf der Seite {l.city} heraus.</p>
+            <a class="btn side-btn" href="/premium/">Premium-Plätze ansehen</a>
+          </div>}
     <div class="side-card disclaimer-card">
       <h2>Hinweis</h2>
       <p>{disclaimer}</p>

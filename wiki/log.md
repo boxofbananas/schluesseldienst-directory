@@ -1201,6 +1201,16 @@ Zahlen, was auf Freigabe wartet.
   „Vom Inhaber bestätigt" und Telefon live auf der neuen Eintragsseite, Finder-Logik gegen den
   Live-Index geprüft.
 
+- **2026-12-09** Eintragsseite: Auf bestätigten Einträgen (claimed=true) ersetzt ein Inhaber-Kasten
+  den Beanspruchen-Kasten. Ohne Festpreis-Garantie: „Ihr Eintrag ist bestätigt" mit zwei sachlichen
+  Wegen — Festpreis-Garantie beantragen (kostenlos, Antrag mit vorbelegtem Eintrag) und
+  Premium-Plätze ansehen (/premium/). Mit Garantie: nur der Premium-Hinweis. Nicht beanspruchte
+  Einträge unverändert. Der Beanspruchen-Button verschwindet damit von bestätigten Einträgen.
+  Mein Kasten nutzt nur den freien Programmnamen „Festpreis-Garantie", keine verbotenen Wörter
+  (gegen einen nicht beanspruchten Eintrag gegengeprüft). Auf main ausgeliefert, an den vier
+  bestätigten Einträgen (München, Sieben Schwaben, Türengel, SchlüsselBlitz) und an einem
+  Kontroll-Eintrag live geprüft.
+
 - **2026-12-09** Eintrags-Finder auf /eintrag-beanspruchen/ erweitert: kombinierte Eingaben.
   Die Eingabe wird in Wörter geteilt; jedes Wort muss im Namen oder in der Stadt vorkommen
   (Umlaute und Groß-/Kleinschreibung egal), sodass „blitz essen" den Eintrag findet. Gebaut,
