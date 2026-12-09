@@ -1220,6 +1220,16 @@ Zahlen, was auf Freigabe wartet.
   bleiben — sie sind kein Jargon, sondern Transparenz. Textgate /premium/ und /festpreis-garantie/
   bestanden, auf main ausgeliefert, live geprüft (kein sichtbares nofollow mehr).
 
+- **2026-12-09** „Vom Inhaber bestätigt" als eigenes Abzeichen aufgewertet (claimed=true). Eintragsseite:
+  grüne Pille mit Haken direkt unter dem H1, dazu der Satz „Die Angaben wurden vom Inhaber selbst
+  geprüft." Stadtseiten/Listen (Card.astro): dieselbe Pille klein auf der Karte (nur Haken + Text).
+  Eigenes Grün, bewusst anders als die goldene Festpreis-Garantie (anderes Symbol, keine
+  Qualitätsaussage, keine Verwechslung). Nicht beanspruchte Einträge unverändert, kein
+  „nicht bestätigt". Kein externes Symbol-Paket, kein JavaScript (Inline-SVG-Haken, CSS-Pille).
+  Gleiche Änderungen in templates/astro. Badge-Text gegen die Sperrlisten geprüft (sauber;
+  „geprüft" einzeln ist erlaubt). Gebaut, nur Vorschau ausgeliefert (--branch vorschau).
+  Screenshots Eintragsseite und Stadtkarte München (Desktop und 390 px) geprüft.
+
 - **2026-12-09** Eintrags-Finder auf /eintrag-beanspruchen/ erweitert: kombinierte Eingaben.
   Die Eingabe wird in Wörter geteilt; jedes Wort muss im Namen oder in der Stadt vorkommen
   (Umlaute und Groß-/Kleinschreibung egal), sodass „blitz essen" den Eintrag findet. Gebaut,

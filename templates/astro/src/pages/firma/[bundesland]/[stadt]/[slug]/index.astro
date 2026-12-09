@@ -61,9 +61,14 @@ const mapSrc = showMap ? `https://www.google.com/maps?q=${l.lat},${l.lng}&output
 <Base title={title} description={description} path={l.path} noindex={noindex} schema={schema}>
   <Fragment slot="head">
     <Breadcrumbs site={site} items={[{ name: 'Startseite', href: '/' }, { name: site.niche.title, href: countryPath }, { name: l.regionName, href: regionPath }, { name: l.city, href: city.path }, { name: l.name, href: l.path }]} />
-    {mark && <p class="mark">{mark}{l.claimed ? ' · Vom Inhaber bestätigt' : ''}</p>}
-    {!mark && l.claimed && <p class="mark">Vom Inhaber bestätigt</p>}
+    {mark && <p class="mark">{mark}</p>}
     <h1>{l.name}</h1>
+    {l.claimed && (
+      <p class="owner-verified">
+        <span class="ov-pill"><svg class="ov-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Vom Inhaber bestätigt</span>
+        <span class="ov-note">Die Angaben wurden vom Inhaber selbst geprüft.</span>
+      </p>
+    )}
     <Rating rating={l.rating} reviews={l.reviews} />
     <Garantie listing={l} mode="card" />
     <p class="meta">Eintrag in <a href={city.path}>{l.city}</a>, <a href={regionPath}>{l.regionName}</a></p>

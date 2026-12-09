@@ -12,6 +12,7 @@ const chips = topAttrs(l);
   {mark && <span class="mark">{mark}</span>}
   <h3><a href={l.path}>{l.name}</a></h3>
   <Rating rating={l.rating} reviews={l.reviews} />
+  {l.claimed && <p class="owner-badge"><span class="ov-pill sm"><svg class="ov-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Vom Inhaber bestätigt</span></p>}
   <Garantie listing={l} mode="card" />
   <p class="meta">{l.areaService ? `Im Einsatz in ${l.city}` : `${l.street || l.address}, ${l.city}`}{l.foldedFrom && l.foldedFrom !== l.city ? ` (Sitz in ${l.foldedFrom})` : ''}</p>
   {chips.length > 0 && <ul class="chips">{chips.map((a) => <li>{a.label}</li>)}</ul>}
