@@ -87,10 +87,10 @@ führt **587** Zeilen (Gate-4-Ausschlüsse, breite Kategorien, Grenzorte, Verhal
 
 ## Noch offen (bewusst nicht angefasst)
 
-- **Stripe-Zahlungslinks.** `tiers.premium/bestOf/city.link` stehen weiter auf `STRIPE_LINK_…`.
-  Keine PFLICHT-Sperre (die `/premium/`-Seite baut), aber **Verkauf erst möglich**, wenn du die drei
-  Links in deinem Stripe-Konto anlegst und einträgst. Verkauft wird ohnehin von Hand (Spalte setzen,
-  neu bauen).
+- **Stripe-Zahlungslinks.** `tiers.premium/bestOf/city.link` sind mit echten Live-Payment-Links
+  gefüllt; die `/premium/`-Knöpfe führen direkt dorthin. Buchungen laufen jetzt über den
+  Stripe-Webhook (`functions/api/stripe.ts`, siehe unten). Freischalten bleibt von Hand
+  (`scripts/verkauf.py`).
 - **Anwaltliche Prüfung von Impressum und Datenschutz.** Beide Seiten sind vollständig und
   platzhalterfrei, aber das Wiki ist keine Rechtsberatung; die Endfassung sollte ein Anwalt prüfen.
 - **Welle 2 / Cloudflare-Auslieferung.** Nicht Teil dieses Laufs (Gate 6).
@@ -117,6 +117,30 @@ Schlüsseldienst-Websites) — nur diese drei, danach kommt die Mail:
 Erst danach geht bei jedem Formulareingang innerhalb einer Minute eine Mail mit dem Inhalt der
 Einsendung an deine Adresse. Scheitert der Versand, bleibt die Einsendung in KV und das Formular
 zeigt dem Absender trotzdem „gesendet". Siehe `berichte/2026-11-06-formular-benachrichtigung.md`.
+
+## Was du in Stripe tun musst (für Buchungen bezahlter Plätze)
+
+Der Webhook `functions/api/stripe.ts` ist ausgeliefert. Ohne das Secret `STRIPE_WEBHOOK_SECRET`
+lehnt er **jede** Anfrage mit 400 ab und speichert nichts. Einmalige Schritte in deinem
+Stripe-Konto und im Pages-Projekt:
+
+1. **Produkte/Preise** prüfen: Premium-Eintrag **jährlich wiederkehrend 97 €** (damit die
+   12-Monats-Verlängerung der AGB Teil B gilt), Stadt-Premium **monatlich wiederkehrend 29 €**,
+   Top-Platzierung **Einmalzahlung 250 €** — alle inkl. 19 % USt (Steuer/Invoicing im Konto mit den
+   Herausgeberdaten DOM Holding GmbH einstellen, damit jede Zahlung einen konformen Beleg erzeugt).
+2. **Payment Links** (die drei in `site.json`): je Link ein **Pflicht-Textfeld „Ihr Eintrag
+   (Firmenname und Stadt)"** und als **Success-URL** `https://die-besten-schluesseldienste.de/danke/`.
+3. **Customer Portal** aktivieren (Kündigung der Abos erlauben).
+4. **Webhook-Endpoint** `https://die-besten-schluesseldienste.de/api/stripe` anlegen, Events
+   `checkout.session.completed`, `customer.subscription.deleted`, `customer.subscription.updated`,
+   `invoice.paid`. **Signing-Secret** kopieren und als Pages-Secret setzen:
+   `npx wrangler pages secret put STRIPE_WEBHOOK_SECRET --project-name=schluesseldienste-deutschland`.
+5. **Zuerst im Stripe-Testmodus** gegen Testlinks prüfen (`stripe listen --forward-to
+   https://…/api/stripe`), erst dann live — die Links in `site.json` lösen echte Zahlungen aus.
+
+Dann meldet jede Buchung/Kündigung/Verlängerung in die KV `EINSENDUNGEN` (art
+`buchung`/`kuendigung`/`verlaengerung`) und zugleich per Mail; freigeschaltet wird von Hand
+(`scripts/verkauf.py`).
 
 ## Ansehen
 `preview-site.command` (Mac) / `preview-site.bat` (Windows) in `site/`, nie direkt

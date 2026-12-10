@@ -54,6 +54,8 @@ const schema = [{
 // lädt nichts nach; nicht gezeigt bei Betrieben ohne Anschrift.
 const directions = !l.areaService && l.lat && l.lng ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}` : '';
 const claimHref = `/eintrag-beanspruchen/?eintrag=${encodeURIComponent(l.slug)}&betrieb=${encodeURIComponent(l.name)}`;
+// Premium-Hinweise geben den Eintrag mit; /premium/ hängt daraus client_reference_id an die Stripe-Links.
+const premiumHref = `/premium/?eintrag=${encodeURIComponent(l.slug)}`;
 const disclaimer = site.disclaimer || `${site.brand} ist ein kostenloses Verzeichnis, zusammengestellt aus öffentlichen Quellen. Jeder aufgeführte Betrieb ist selbstständig, ein Eintrag ist keine Empfehlung. Das Schlüsseldienst-Handwerk ist in Deutschland kein zulassungspflichtiges Handwerk; es gibt weder eine Lizenz noch eine Meisterpflicht, die wir prüfen könnten. Lassen Sie sich Festpreis, Anfahrtspauschale und Zuschläge vor Arbeitsbeginn bestätigen.`;
 const mark = l.featured ? 'Premium-Platz' : l.bestOfRank ? `Top-Platzierung in ${l.city}, Platz ${l.bestOfRank}` : l.premium ? 'Premium-Eintrag' : '';
 const showMap = (l.optimized || l.preview) && l.mapLink && l.lat && l.lng;
@@ -165,15 +167,15 @@ const mapSrc = showMap ? `https://www.google.com/maps?q=${l.lat},${l.lng}&output
       ? <div class="side-card claim">
           <h2>Ist das Ihr Betrieb?</h2>
           <p>Das Beanspruchen ist kostenlos. Angaben berichtigen, Bilder ergänzen und erfahren, welche Premium-Plätze in {l.city} frei sind.</p>
-          {!hasWebLink && <p>Ein Link von diesem Eintrag auf Ihre Website kommt mit der <a href="/festpreis-garantie/">Festpreis-Garantie</a> oder einem <a href="/premium/">Premium-Platz</a>.</p>}
+          {!hasWebLink && <p>Ein Link von diesem Eintrag auf Ihre Website kommt mit der <a href="/festpreis-garantie/">Festpreis-Garantie</a> oder einem <a href={premiumHref}>Premium-Platz</a>.</p>}
           <a class="btn action side-btn" href={claimHref}>Diesen Eintrag beanspruchen</a>
-          <p class="meta"><a href="/premium/">Premium-Platz</a> oben auf der Seite {l.city}.</p>
+          <p class="meta"><a href={premiumHref}>Premium-Platz</a> oben auf der Seite {l.city}.</p>
         </div>
       : l.garantie
         ? <div class="side-card claim">
             <h2>Ihr Eintrag ist bestätigt</h2>
             <p>Ein Premium-Platz stellt Ihren Betrieb oben auf der Seite {l.city} heraus.</p>
-            <a class="btn action side-btn" href="/premium/">Premium-Plätze ansehen</a>
+            <a class="btn action side-btn" href={premiumHref}>Premium-Plätze ansehen</a>
           </div>
         : <div class="side-card claim">
             <h2>Ihr Eintrag ist bestätigt</h2>
@@ -181,7 +183,7 @@ const mapSrc = showMap ? `https://www.google.com/maps?q=${l.lat},${l.lng}&output
             <p>Die <a href="/festpreis-garantie/">Festpreis-Garantie</a> ist kostenlos. Sie hält Ihre Preise für Türöffnung und Anfahrt fest, bevor Kunden anrufen.</p>
             <a class="btn action side-btn" href={`/festpreis-garantie/antrag/?eintrag=${encodeURIComponent(l.slug)}&betrieb=${encodeURIComponent(l.name)}`}>Festpreis-Garantie beantragen</a>
             <p>Ein Premium-Platz stellt Ihren Betrieb oben auf der Seite {l.city} heraus.</p>
-            <a class="btn side-btn" href="/premium/">Premium-Plätze ansehen</a>
+            <a class="btn side-btn" href={premiumHref}>Premium-Plätze ansehen</a>
           </div>}
     <div class="side-card disclaimer-card">
       <h2>Hinweis</h2>

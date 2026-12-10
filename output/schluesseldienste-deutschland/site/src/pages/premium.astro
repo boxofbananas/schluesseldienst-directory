@@ -34,7 +34,7 @@ const tiers = [
         </div>
         <p>{x.what}</p>
         {x.link
-          ? <a class="btn action" href={x.link} rel="nofollow noopener">{x.name} buchen</a>
+          ? <a class="btn action js-stripe" href={x.link} rel="nofollow noopener">{x.name} buchen</a>
           : <a class="btn action" href={`/eintrag-beanspruchen/?stufe=${x.key}&platz=${encodeURIComponent(x.name)}`}>Verfügbarkeit anfragen</a>}
       </div>
     ))}
@@ -42,7 +42,7 @@ const tiers = [
   <section class="bleed tinted steps-band">
     <h2>So läuft es ab</h2>
     <ol class="steps">
-      <li><b>1</b><h3>Anfragen oder buchen</h3><p>Platz auswählen und anfragen oder bezahlen. Kein Konto, keine Vertragsbindung.</p></li>
+      <li><b>1</b><h3>Anfragen oder buchen</h3><p>Platz auswählen und anfragen oder bezahlen. Kein Konto nötig. Stadt-Premium monatlich kündbar, Premium-Eintrag läuft 12 Monate.</p></li>
       <li><b>2</b><h3>Stadt nennen</h3><p>Antworten Sie mit Firmenname und Stadt. Wir prüfen, ob der Platz frei ist.</p></li>
       <li><b>3</b><h3>Freischalten</h3><p>Wir aktualisieren das Verzeichnis. Ist in Ihrer Stadt kein Platz dieser Stufe mehr frei, erstatten wir am selben Tag und setzen Sie auf die Warteliste.</p></li>
     </ol>
@@ -61,4 +61,18 @@ const tiers = [
     <div><h2>Unsicher, welcher Platz passt?</h2><p>Nennen Sie uns Ihre Stadt, dann sagen wir Ihnen, was frei ist.</p></div>
     <p><a class="btn" href="/kontakt/">Frage stellen</a> <a href="/eintrag-beanspruchen/">Kostenlosen Eintrag beanspruchen</a></p>
   </aside>
+  <script is:inline>
+    (function () {
+      // Kommt der Besucher von einem Eintrag (?eintrag=<slug>), hängt client_reference_id an jeden
+      // Stripe-Link; Stripe reicht den Wert in die Checkout-Session durch, der Webhook liest ihn.
+      var slug = (new URLSearchParams(location.search).get('eintrag') || '').trim();
+      if (!slug) return;
+      var enc = encodeURIComponent(slug);
+      document.querySelectorAll('a.js-stripe').forEach(function (a) {
+        var href = a.getAttribute('href');
+        if (!href) return;
+        a.setAttribute('href', href + (href.indexOf('?') >= 0 ? '&' : '?') + 'client_reference_id=' + enc);
+      });
+    })();
+  </script>
 </Base>

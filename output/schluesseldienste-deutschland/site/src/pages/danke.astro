@@ -1,18 +1,25 @@
 ---
-// Dankeseite nach der Stripe-Zahlung: bestaetigt den Eingang, kuendigt die Umstellung an.
-// noindex, bewusst nicht im Fussbereich verlinkt (Base.astro verlinkt sie nicht). Spaeteres
-// Ziel der Stripe-Weiterleitung (success_url).
+// Erfolgsseite nach einer Stripe-Zahlung. In Stripe als Success-URL der Payment-Links eintragen
+// (https://die-besten-schluesseldienste.de/danke/). noindex: gehört nicht in die Suche.
 import Base from '../layouts/Base.astro';
 import { loadDirectory } from '../lib/load.mjs';
 const { site } = loadDirectory();
+const title = `Danke für Ihre Buchung | ${site.brand}`;
+const description = 'Ihre Buchung ist eingegangen. Wir schalten den Platz innerhalb eines Werktags frei.';
 ---
-<Base title={`Vielen Dank | ${site.brand}`} description={`Ihre Buchung auf ${site.brand} ist eingegangen. Wir melden uns innerhalb eines Werktags, um Ihren Eintrag umzustellen.`} path="/danke/" noindex={true}>
+<Base title={title} description={description} path="/danke/" noindex={true} headTone="band">
   <Fragment slot="head">
-    <h1>Vielen Dank – Ihre Zahlung ist eingegangen</h1>
+    <div class="hero compact">
+      <h1>Danke für Ihre <span class="hl">Buchung</span></h1>
+      <p class="lede">Wir schalten Ihren Platz innerhalb eines Werktags frei und melden uns per E-Mail.</p>
+    </div>
   </Fragment>
-  <div class="prose">
-    <p>Ihre Buchung ist bei uns angekommen. Sie müssen jetzt nichts weiter tun.</p>
-    <p>Wir melden uns innerhalb eines Werktags per E-Mail bei Ihnen, um den gebuchten Platz freizuschalten und Ihren Eintrag umzustellen. Halten Sie dafür bitte Firmenname und Stadt bereit – damit geht es schneller.</p>
-    <p>Haben Sie vorab eine Frage, schreiben Sie an <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a>.</p>
-  </div>
+  <section class="prose">
+    <p>Ihre Zahlung ist bei unserem Zahlungsdienstleister eingegangen. Den Beleg erhalten Sie direkt
+    von dort per E-Mail. Sobald wir Ihren Platz im Verzeichnis freigeschaltet haben, bestätigen wir
+    das per E-Mail; sollte in Ihrer Stadt kein Platz dieser Stufe mehr frei sein, erstatten wir am
+    selben Tag und setzen Sie auf die Warteliste.</p>
+    <p>Eine Frage? Schreiben Sie uns über die Seite <a href="/kontakt/">Kontakt</a>.</p>
+    <p><a class="btn" href="/">Zurück zum Verzeichnis</a></p>
+  </section>
 </Base>

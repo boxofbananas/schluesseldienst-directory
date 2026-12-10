@@ -1,0 +1,25 @@
+---
+// Erfolgsseite nach einer Stripe-Zahlung. In Stripe als Success-URL der Payment-Links eintragen
+// (https://die-besten-schluesseldienste.de/danke/). noindex: gehört nicht in die Suche.
+import Base from '../layouts/Base.astro';
+import { loadDirectory } from '../lib/load.mjs';
+const { site } = loadDirectory();
+const title = `Danke für Ihre Buchung | ${site.brand}`;
+const description = 'Ihre Buchung ist eingegangen. Wir schalten den Platz innerhalb eines Werktags frei.';
+---
+<Base title={title} description={description} path="/danke/" noindex={true} headTone="band">
+  <Fragment slot="head">
+    <div class="hero compact">
+      <h1>Danke für Ihre <span class="hl">Buchung</span></h1>
+      <p class="lede">Wir schalten Ihren Platz innerhalb eines Werktags frei und melden uns per E-Mail.</p>
+    </div>
+  </Fragment>
+  <section class="prose">
+    <p>Ihre Zahlung ist bei unserem Zahlungsdienstleister eingegangen. Den Beleg erhalten Sie direkt
+    von dort per E-Mail. Sobald wir Ihren Platz im Verzeichnis freigeschaltet haben, bestätigen wir
+    das per E-Mail; sollte in Ihrer Stadt kein Platz dieser Stufe mehr frei sein, erstatten wir am
+    selben Tag und setzen Sie auf die Warteliste.</p>
+    <p>Eine Frage? Schreiben Sie uns über die Seite <a href="/kontakt/">Kontakt</a>.</p>
+    <p><a class="btn" href="/">Zurück zum Verzeichnis</a></p>
+  </section>
+</Base>

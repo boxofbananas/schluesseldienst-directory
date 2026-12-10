@@ -2,7 +2,7 @@
 title: Bezahlte Plätze
 type: framework
 status: current
-updated: 2026-11-05
+updated: 2026-12-10
 ---
 
 # Bezahlte Plätze
@@ -25,6 +25,32 @@ nur Sichtbarkeit ([[siegel-programm]]). Dieser Satz steht auf `/festpreis-garant
 `/premium/`. Ein zahlender Betrieb ohne erfüllte Voraussetzungen bekommt keine Garantie, und
 auch der Garantie-Nachweis zum Einbinden gehört zu keiner Stufe. Die Garantie verändert die
 Reihenfolge nicht: bezahlte Plätze zuerst, dann Bewertung.
+
+## Buchung, Stripe-Webhook und Freischalten
+
+Eine Buchung läuft über **Stripe Payment Links** (`site.json` → `tiers.*.link`), die Knöpfe auf
+`/premium/` führen direkt dorthin. Kommt der Besucher von einem Eintrag
+(`/premium/?eintrag=<slug>`, so verlinken die Inhaber- und Premium-Hinweise auf den
+Eintragsseiten), hängt ein Inline-Skript `client_reference_id=<slug>` an jeden Stripe-Link; Stripe
+reicht den Wert in die Checkout-Session durch. Zusätzlich sollte je Payment Link in Stripe ein
+Pflichtfeld „Ihr Eintrag (Firmenname und Stadt)" stehen, damit auch Direktbesucher zuzuordnen sind.
+
+Nach der Zahlung meldet Stripe an die **Pages Function `functions/api/stripe.ts`** (Endpoint
+`/api/stripe`). Sie prüft die Signatur mit dem Secret `STRIPE_WEBHOOK_SECRET` (ohne Secret: 400,
+nichts gespeichert; keine Kartendaten) und schreibt in dieselbe KV `EINSENDUNGEN` wie die Formulare,
+mit `art`:
+
+| Stripe-Ereignis | `art` | gemeldet |
+|---|---|---|
+| `checkout.session.completed` | `buchung` | Slug (`client_reference_id`), E-Mail, Betrag, Stufe/Abo |
+| `customer.subscription.deleted`, `…updated` mit `cancel_at_period_end` | `kuendigung` | Abo, Kunde, läuft bis |
+| `invoice.paid` | `verlaengerung` | Rechnung, Betrag, Abo |
+
+Der Betreiber holt diese Sätze wie Formular-Einsendungen ab und **schaltet von Hand frei**: die
+Erfolgsseite ist `/danke/` (noindex). Freischalten und Entfernen bleibt der Befehl
+`scripts/verkauf.py` (`--stufe` bzw. `--entfernen`), nie automatisch. Preise/Laufzeiten stehen nur
+in `site.json`/`/premium/` und spiegeln die AGB Teil B (Premium-Eintrag 12 Monate, Stadt-Premium
+monatlich, Top-Platzierung einmalig).
 
 ## Der Garantie-Antrag ist der Verkaufsanlass
 

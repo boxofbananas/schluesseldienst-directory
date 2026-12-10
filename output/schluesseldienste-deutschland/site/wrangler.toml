@@ -35,3 +35,12 @@ NOTIFY_FROM = "formular@die-besten-schluesseldienste.de"
 [[services]]
 binding = "MAILER"
 service = "schluesseldienste-claim-notify"
+
+# Stripe-Webhook (functions/api/stripe.ts): Buchungen bezahlter Plätze. Das Signing-Secret des
+# Stripe-Webhooks steht als Secret, nicht in dieser Datei, und überdauert Deploys:
+#   npx wrangler pages secret put STRIPE_WEBHOOK_SECRET --project-name=schluesseldienste-deutschland
+# FEHLT das Secret, lehnt die Function JEDE Anfrage mit 400 ab und speichert nichts. Der Webhook
+# schreibt in dieselbe KV EINSENDUNGEN (art "buchung"/"kuendigung"/"verlaengerung") und mailt über
+# dasselbe MAILER-Binding. Im Stripe-Dashboard als Endpoint https://<domain>/api/stripe anlegen,
+# Events checkout.session.completed, customer.subscription.deleted, customer.subscription.updated,
+# invoice.paid. Freischalten bleibt der Befehl scripts/verkauf.py.
