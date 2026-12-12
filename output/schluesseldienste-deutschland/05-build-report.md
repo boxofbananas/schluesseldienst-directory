@@ -130,16 +130,27 @@ Stripe-Konto und im Pages-Projekt:
    Herausgeberdaten DOM Holding GmbH einstellen, damit jede Zahlung einen konformen Beleg erzeugt).
 2. **Payment Links** (die drei in `site.json`): je Link ein **Pflicht-Textfeld „Ihr Eintrag
    (Firmenname und Stadt)"** und als **Success-URL** `https://die-besten-schluesseldienste.de/danke/`.
+   Zusätzlich an **jedem Payment-Link und am zugehörigen Preis** die Metadaten **`tier`** setzen:
+   `tier=premium` (Premium-Eintrag), `tier=stadt` (Stadt-Premium), `tier=top` (Top-Platzierung).
+   Daraus benennt die Mail die Stufe; ohne `tier` steht „Stufe unklar" (nur die einmalige
+   Top-Platzierung erkennt der Webhook auch ohne `tier`, Abos hilfsweise am Intervall).
 3. **Customer Portal** aktivieren (Kündigung der Abos erlauben).
 4. **Webhook-Endpoint** `https://die-besten-schluesseldienste.de/api/stripe` anlegen, Events
    `checkout.session.completed`, `customer.subscription.deleted`, `customer.subscription.updated`,
    `invoice.paid`. **Signing-Secret** kopieren und als Pages-Secret setzen:
    `npx wrangler pages secret put STRIPE_WEBHOOK_SECRET --project-name=schluesseldienste-deutschland`.
-5. **Zuerst im Stripe-Testmodus** gegen Testlinks prüfen (`stripe listen --forward-to
+5. **Optional `OWNED_SLUGS`** (kommagetrennt) als Pages-Variable setzen — Slugs der eigenen Betriebe;
+   dann trägt die Buchungs-Mail den Footprint-Hinweis. Ohne sie zieht die Grenze nur `verkauf.py`.
+6. **Zuerst im Stripe-Testmodus** gegen Testlinks prüfen (`stripe listen --forward-to
    https://…/api/stripe`), erst dann live — die Links in `site.json` lösen echte Zahlungen aus.
 
 Dann meldet jede Buchung/Kündigung/Verlängerung in die KV `EINSENDUNGEN` (art
-`buchung`/`kuendigung`/`verlaengerung`) und zugleich per Mail; freigeschaltet wird von Hand
+`buchung`/`kuendigung`/`verlaengerung`) und zugleich per Mail mit klarer Handlungsanweisung
+(Stufe, Stadt, `verkauf.py`-Befehl, Links auf Eintrag/Stadtseite/Zahlung/LeadHawk); die
+**Erstzahlung eines Abos** (`invoice.paid`, `billing_reason=subscription_create`) wird als Teil der
+Buchung **nicht** gesondert gemeldet. Firma, Stadt und die Seiten-URLs holt der Webhook über den
+Slug aus der eigenen `search-index.json`; bei Kündigung/Verlängerung liefert die beim Buchen in KV
+angelegte Zuordnung `submap:<abo-id>` den Slug nach. Freigeschaltet wird von Hand
 (`scripts/verkauf.py`).
 
 ## Ansehen

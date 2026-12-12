@@ -2,7 +2,7 @@
 title: Bezahlte Plätze
 type: framework
 status: current
-updated: 2026-12-10
+updated: 2026-12-12
 ---
 
 # Bezahlte Plätze
@@ -44,7 +44,21 @@ mit `art`:
 |---|---|---|
 | `checkout.session.completed` | `buchung` | Slug (`client_reference_id`), E-Mail, Betrag, Stufe/Abo |
 | `customer.subscription.deleted`, `…updated` mit `cancel_at_period_end` | `kuendigung` | Abo, Kunde, läuft bis |
-| `invoice.paid` | `verlaengerung` | Rechnung, Betrag, Abo |
+| `invoice.paid` (≠ `subscription_create`) | `verlaengerung` | Rechnung, Betrag, Abo |
+
+Die **Erstzahlung** eines Abos (`invoice.paid` mit `billing_reason=subscription_create`) gehört zur
+Buchung und wird **nicht** gesondert gemeldet; `customer.subscription.updated` gilt nur beim Übergang
+auf `cancel_at_period_end` als Kündigung, nicht bei jeder Änderung.
+
+Die **Benachrichtigungsmail** nennt oben die Handlung, dann die Details: Buchung → prüfen ob der
+Platz frei ist (max. 3), `verkauf.py --slug … --stufe …`, Bestätigung in LeadHawk; Kündigung → der
+`--entfernen`-Befehl und das Datum (sofort bzw. zum Periodenende); Verlängerung → nichts zu tun. Die
+**Stufe kommt aus dem Produkt** (`metadata.tier` am Payment-Link/Preis, sonst Spitzname/Intervall,
+sonst `mode`), nie aus dem Betrag. **Firma, Stadt und die Seiten-URLs** holt der Webhook über den Slug
+aus der eigenen `search-index.json`; weil Kündigung/Verlängerung keinen Slug tragen, legt die Buchung
+die Zuordnung `submap:<abo-id>` in KV an. Ist der Slug ein eigener Betrieb (Pages-Variable
+`OWNED_SLUGS`), trägt die Mail den **Footprint-Hinweis**. Fehlt der Slug ganz, sagt die Mail deutlich
+„Eintrag unbekannt – Zuordnung über Firma und Stadt nötig".
 
 Der Betreiber holt diese Sätze wie Formular-Einsendungen ab und **schaltet von Hand frei**: die
 Erfolgsseite ist `/danke/` (noindex). Freischalten und Entfernen bleibt der Befehl

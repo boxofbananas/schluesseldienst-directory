@@ -44,3 +44,15 @@ service = "schluesseldienste-claim-notify"
 # dasselbe MAILER-Binding. Im Stripe-Dashboard als Endpoint https://<domain>/api/stripe anlegen,
 # Events checkout.session.completed, customer.subscription.deleted, customer.subscription.updated,
 # invoice.paid. Freischalten bleibt der Befehl scripts/verkauf.py.
+#
+# STUFE AUS DEM PRODUKT: Damit die Mail "Stadt-Premium" bzw. "Premium-Eintrag" korrekt benennt (statt
+# "Stufe unklar"), an jedem Payment-Link UND am zugehörigen Preis die Metadaten  tier = premium | stadt
+# | top  setzen (Stripe-Dashboard → Payment-Link/Preis → Metadaten). Nur die einmalige Top-Platzierung
+# (mode=payment) erkennt die Function auch ohne tier; Abos (Stadt monatlich, Premium jährlich) brauchen
+# tier oder werden hilfsweise am Intervall erkannt (Monat → Stadt, Jahr → Premium).
+#
+# OWNED_SLUGS (optional, kommagetrennt): Slugs der EIGENEN Betriebe. Ist ein gebuchter Slug dabei,
+# trägt die Mail den Footprint-Hinweis. Fehlt die Variable, entfällt nur der Hinweis; die harte Grenze
+# (höchstens ein eigener Betrieb je Stadt) zieht ohnehin scripts/verkauf.py. Setzen z. B. im Dashboard
+# unter Settings → Variables, oder:
+#   npx wrangler pages secret put OWNED_SLUGS --project-name=schluesseldienste-deutschland
