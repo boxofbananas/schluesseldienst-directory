@@ -1242,3 +1242,33 @@ Zahlen, was auf Freigabe wartet.
   Die Eingabe wird in Wörter geteilt; jedes Wort muss im Namen oder in der Stadt vorkommen
   (Umlaute und Groß-/Kleinschreibung egal), sodass „blitz essen" den Eintrag findet. Gebaut,
   Textgate bestanden, auf main ausgeliefert, Wortlogik gegen den Live-Index geprüft.
+
+- **2026-12-12** `STRIPE_WEBHOOK_SECRET` als Pages-Secret gesetzt (Wert nie ausgegeben) und neu
+  ausgeliefert. Webhook live geprüft: ohne Signatur 400, falsche Signatur 400, gültig signiertes
+  aber nicht behandeltes Ereignis 200 „ignoriert" (nichts gespeichert) — die HMAC-Prüfung greift.
+  Testbuchung des Betreibers (Speyer) kam an.
+
+- **2026-12-12** Beanspruchung KiLiT Hattingen (schluesseldienst-hattingen-kilit-hattingen) bestätigt:
+  Domain kilit.de deckt sich mit der Website im Eintrag (Telefon in der Einsendung ist eine
+  Festnetznummer, im Eintrag steht eine Mobilnummer — nicht geändert, da keine Korrektur gewünscht).
+  Keine Bewertung, Hattingen ohne Garantie/Stadt-Premium. claimed=true über beanspruchung.py.
+  Korrekturen chirurgisch in enriched + Build: Öffnungszeiten Mo–Sa 08:00–18:30 (vorher 07:30),
+  Sonntag geschlossen; Adresse Raabestraße 19, 45525 Hattingen stimmte, keine Änderung; Merkmal
+  notdienst_24h auf falsch, „24-Stunden-Notdienst" aus Beschreibung, Chips, Stadtkarte und der
+  Leistungsseite entfernt (Eintrag steht nicht mehr auf /leistungen/notdienst/), Notdienst nur noch
+  neutral („Verfügbarkeit telefonisch erfragen"). Auf main ausgeliefert, check_live --expect-urls 2823
+  bestanden (claimed hebt die noindex-Sperre des dünnen Eintrags, Sitemap 2822 → 2823). Live geprüft:
+  „Vom Inhaber bestätigt", 08:00–18:30, Sonntag geschlossen, kein 24h.
+
+- **2026-12-12** Stripe-Benachrichtigungsmails in `functions/api/stripe.ts` verbessert: Betreff und
+  Fließtext mit klarer Handlungsanweisung oben (Buchung → Platz prüfen + `verkauf.py --stufe`,
+  Kündigung → `--entfernen` zum Datum/sofort, Verlängerung → nichts zu tun), dann Links auf
+  Eintrag/Stadtseite/Zahlung (Stripe-Dashboard)/LeadHawk. Stufe aus dem Produkt (`metadata.tier`,
+  sonst Spitzname/Intervall/`mode`), nie aus dem Betrag. Firma/Stadt/URLs über den Slug aus der
+  eigenen `search-index.json`; Kündigung/Verlängerung bekommen den Slug aus der beim Buchen
+  angelegten KV-Zuordnung `submap:<abo-id>`. `invoice.paid`/`subscription_create` (Erstzahlung) wird
+  nicht mehr gemeldet. Footprint-Hinweis bei eigenem Betrieb (optionale Pages-Variable `OWNED_SLUGS`),
+  deutliche Meldung bei fehlendem Slug. Reine Mail-Funktionen lokal gegen sieben Fälle getestet; live
+  mit einem signierten `invoice.paid`/`subscription_create` geprüft → 200 „ignoriert (Erstzahlung)",
+  nichts gespeichert; ohne Signatur weiter 400. Doku in wrangler.toml, Build-Report und
+  [[monetization-slots]].
