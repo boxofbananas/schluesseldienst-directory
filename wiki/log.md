@@ -1292,3 +1292,13 @@ Zahlen, was auf Freigabe wartet.
   Spitze der Stadtseite. Danach zurückgesetzt (verkauf.py --entfernen --kein-deploy, Build-CSV
   bytegleich wie vorher, Hauptbuch auf Snapshot + eine TEST-Zeile, Vorschau zurückgesetzt), KV-Satz als
   Probe markiert. Kein main-Deploy im Test.
+
+- **2026-12-13** Premium-Band (`FeaturedBand.astro`): Restplätze dezenter. Ohne Verkauf bleibt die große
+  „Dieser Platz ist frei"-Karte als Haupt-Anreiz; **sobald mindestens ein Platz verkauft ist**, steht
+  statt einer zweiten leeren Karte nur noch eine kleine Zeile „Noch N Premium-Plätze frei – buchen ab
+  <Preis>" (`.band-free`). In Build **und** `templates/astro` gespiegelt. Gegen die Vorschau getestet
+  (Speyer, Stufe stadt): mit Verkauf eine Merz-Premium-Karte + die dezente Zeile, ohne Verkauf
+  unverändert (Desktop + 390 px). Danach zurückgesetzt, Build-CSV bytegleich, Produktion unberührt.
+  Greift auf main beim nächsten Produktions-Build (nächster Verkauf). Außerdem Worker-Secret `NOTIFY_TO`
+  (domholdinggmbh@gmail.com, verifizierte Zieladresse) für den notify-worker gesetzt, Worker neu
+  ausgeliefert — damit fehlt für den `/notify`-Mailweg nur noch die Worker-Route im Dashboard.

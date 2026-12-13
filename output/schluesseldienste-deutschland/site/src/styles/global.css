@@ -331,6 +331,11 @@ fieldset.sr-only { min-inline-size: 0; min-width: 0; max-width: 1px; contain: st
 .featured-band .biz-card { color: var(--text); text-align: left; }
 .featured-band .band-foot { margin: 2.25rem 0 0; color: #fff; opacity: .9; }
 .featured-band .band-foot a { color: var(--gold); font-weight: 400; }
+/* Dezente Restplatz-Zeile: erscheint erst, wenn mindestens ein Premium-Platz verkauft ist
+   (statt einer zweiten großen "Dieser Platz ist frei"-Karte). */
+.featured-band .band-free { margin: 1.75rem 0 0; font-size: .95rem; color: rgba(255, 255, 255, .78); }
+.featured-band .band-free a { color: var(--gold); font-weight: 500; text-decoration: none; }
+.featured-band .band-free a:hover { text-decoration: underline; }
 
 /* A sold featured slot: warm frame, badge, its own top band. Pushes nothing around, the grid stays the same. */
 .biz-card.featured { position: relative; overflow: visible; box-shadow: 0 0 0 3px var(--gold), 0 10px 30px rgba(0, 0, 0, .25); }

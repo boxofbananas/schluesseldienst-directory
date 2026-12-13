@@ -12,6 +12,10 @@ const vatNote = site.tiers?.vatNote;
 const heading = title || `Premium-Plätze: ${site.niche.plural} in ${place}`;
 const excerpt = (t, n = 28) => { const w = (t || '').split(/\s+/); return w.length > n ? w.slice(0, n).join(' ') + '…' : w.join(' '); };
 const shown = items.slice(0, slots);
+const frei = slots - shown.length;
+// Ohne Verkauf (shown.length === 0): große "Dieser Platz ist frei"-Karte als Haupt-Anreiz.
+// Sobald mindestens ein Platz verkauft ist, nur noch eine dezente Zeile für die Restplätze.
+const freiZeile = frei === 1 ? 'Noch ein Premium-Platz frei' : `Noch ${frei} Premium-Plätze frei`;
 ---
 <section class="bleed featured-band">
   <h2>{heading}</h2>
@@ -29,7 +33,7 @@ const shown = items.slice(0, slots);
         </div>
       </article>
     ))}
-    {shown.length < slots && (
+    {shown.length === 0 && (
       <a class="biz-card featured open-slot" href="/premium/">
         <span class="top"><span><b class="badge">Premium</b>{place}</span><span class="rt"><Star /> Ihre Bewertung</span></span>
         <span class="body">
@@ -41,6 +45,9 @@ const shown = items.slice(0, slots);
       </a>
     )}
   </div>
+  {shown.length > 0 && frei > 0 && (
+    <p class="band-free"><a href="/premium/">{freiZeile} – buchen{price ? ` ab ${price}` : ''}</a></p>
+  )}
   <p class="band-foot"><a href="/premium/">Was ein Premium-Platz kostet</a>{price ? ` · ab ${price}` : ''}{price && vatNote ? ` · ${vatNote}` : ''}</p>
   <!-- /copy:skip -->
 </section>
