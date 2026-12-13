@@ -11,6 +11,13 @@
 //   - optionale Variable  OWNED_SLUGS  (kommagetrennt): Slugs der EIGENEN Betriebe. Ist ein gebuchter
 //     Slug dabei, trägt die Mail den Footprint-Hinweis. Fehlt die Variable, entfällt nur der Hinweis;
 //     die harte Grenze (höchstens ein eigener Betrieb je Stadt) zieht ohnehin scripts/verkauf.py.
+//   - optionales Secret  STRIPE_API_KEY  (eingeschränkt, customers:read): nur um bei Kündigung/Änderung
+//     die Kontakt-E-Mail (und den Namen als Firma-Rückfall) des Stripe-Kunden zu holen. Fehlt es,
+//     bleibt die E-Mail bei Kündigungen leer (für NEUE Buchungen deckt die submap-Zuordnung sie ab).
+//
+// Kündigung/Änderung trägt dieselben Kernfelder wie eine Buchung: email, eintrag_slug, firma, stadt,
+// stufe (eintrag_slug/firma/stadt/stufe über submap:<abo-id>, email über submap bzw. Stripe-Kunde).
+// Fehlt die Zuordnung ganz, steht zuordnung="unbekannt" im Datensatz, damit LeadHawk das anzeigt.
 //
 // Ereignisse → KV-art:
 //   checkout.session.completed                              → "buchung"
@@ -38,6 +45,10 @@ interface Env {
   NOTIFY_FROM?: string;
   NOTIFY_TO?: string;
   OWNED_SLUGS?: string;
+  // Eingeschränkter Stripe-Schlüssel mit LESEzugriff auf Kunden (customers:read), als Pages-Secret.
+  // Nur dafür: bei Kündigung/Änderung die Kontakt-E-Mail (und den Namen als Firma-Rückfall) des
+  // Stripe-Kunden holen, damit LeadHawk einen Kontakt hat. Fehlt er, bleibt die E-Mail leer.
+  STRIPE_API_KEY?: string;
 }
 
 const TOLERANZ = 300; // Sekunden: Signatur-Zeitstempel darf höchstens 5 min abweichen (Replay-Schutz)
@@ -140,6 +151,21 @@ export function stufeAus(obj: any, art: string): string {
   if (art === "buchung" && String(obj?.mode || "") === "payment") return "top"; // einmalig = Top-Platzierung
 
   return "";
+}
+
+// Stripe-Kunde holen – NUR E-Mail und Name – um einer Kündigung eine Kontaktadresse zu geben.
+// Best effort: ohne Schlüssel oder bei Fehler null, nie werfen. Keine Kartendaten.
+async function holeKunde(apiKey: string, kundeId: string): Promise<{ email: string; name: string } | null> {
+  if (!apiKey || !kundeId) return null;
+  try {
+    const r = await fetch(`https://api.stripe.com/v1/customers/${encodeURIComponent(kundeId)}`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!r.ok) return null;
+    const j: any = await r.json();
+    if (j?.deleted) return null;
+    return { email: s(j?.email), name: s(j?.name) };
+  } catch { return null; }
 }
 
 interface Eintrag { slug: string; firma: string; stadt: string; path: string; stadtPath: string; }
@@ -335,14 +361,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
   else if (art === "kuendigung") { aboId = s(obj.id); }
   else if (art === "verlaengerung") { aboId = s(obj.subscription); }
 
-  let mapFirma = "", mapStadt = "", mapPath = "", mapStadtPath = "", mapStufe = "";
+  let mapFirma = "", mapStadt = "", mapPath = "", mapStadtPath = "", mapStufe = "", mapEmail = "";
   if (!slug && aboId) {
     try {
       const m = await env.EINSENDUNGEN.get("submap:" + aboId);
       if (m) {
         const j = JSON.parse(m);
         slug = s(j.slug); mapFirma = s(j.firma); mapStadt = s(j.stadt);
-        mapPath = s(j.path); mapStadtPath = s(j.stadtPath); mapStufe = s(j.stufe);
+        mapPath = s(j.path); mapStadtPath = s(j.stadtPath); mapStufe = s(j.stufe); mapEmail = s(j.email);
       }
     } catch { /* ignoriert: ohne Zuordnung bleibt der Slug leer, die Mail sagt "Eintrag unbekannt" */ }
   }
@@ -395,6 +421,23 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
   if (eintrag?.firma) daten.firma = eintrag.firma;
   if (eintrag?.stadt) daten.stadt = eintrag.stadt;
   if (stufeKey) daten.stufe = STUFEN[stufeKey].name;
+
+  // Kündigung/Änderung soll dieselben Kernfelder wie eine Buchung tragen (email, eintrag_slug, firma,
+  // stadt, stufe), damit LeadHawk Kontakt UND Entfernen-Knopf hat. eintrag_slug/firma/stadt/stufe
+  // stehen schon (über submap:<abo-id>). Es fehlt die E-Mail: zuerst aus der Zuordnung, sonst über den
+  // Stripe-Kunden (Name dient als Firma-Rückfall). Fehlt die Zuordnung ganz, markiert zuordnung das.
+  if (art === "kuendigung") {
+    if (!daten.email && mapEmail) daten.email = mapEmail;
+    if ((!daten.email || !daten.firma) && env.STRIPE_API_KEY) {
+      const k = await holeKunde(env.STRIPE_API_KEY, s(obj.customer));
+      if (k) {
+        if (!daten.email && k.email) daten.email = k.email;
+        if (!daten.firma && k.name) daten.firma = k.name;
+      }
+    }
+    if (!slug) daten.zuordnung = "unbekannt";
+  }
+
   const key = `${art}:${zeitstempel(now)}:${zufall()}`;
   const satz = { art, eingegangen: new Date(now).toISOString(), stripe_event: typ, betreff, felder: daten };
 
@@ -411,6 +454,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
     const map = JSON.stringify({
       slug, firma: eintrag?.firma || "", stadt: eintrag?.stadt || "",
       path: eintrag?.path || "", stadtPath: eintrag?.stadtPath || "", stufe: stufeKey,
+      email: daten.email || "", // damit eine spätere Kündigung auch ohne STRIPE_API_KEY eine Adresse hat
     });
     try { await env.EINSENDUNGEN.put("submap:" + aboId, map, { expirationTtl: ABO_TTL }); } catch { /* best effort */ }
   }

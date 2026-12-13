@@ -1338,3 +1338,15 @@ Zahlen, was auf Freigabe wartet.
   Healthchecks, Mails mit `Auto-Submitted`- oder `List-Id`-Header. Logs enthalten nie Adressen oder
   Inhalte. KV-Binding `EINSENDUNGEN` + `postal-mime` ergänzt, Worker ausgeliefert. Der Betreiber stellt
   die Email-Routing-Regel für info@ auf „An einen Worker senden" → `schluesseldienste-claim-notify`.
+
+- **2026-12-13** `functions/api/stripe.ts`: Kündigungs- und Änderungsereignisse
+  (`customer.subscription.deleted`/`.updated`) tragen jetzt dieselben Kernfelder in KV wie Buchungen —
+  `email, eintrag_slug, firma, stadt, stufe`. `eintrag_slug/firma/stadt/stufe` kommen über
+  `submap:<abo-id>`; die **E-Mail** zuerst aus der Zuordnung (submap trägt sie jetzt mit) und sonst über
+  den **Stripe-Kunden** (`holeKunde`, braucht Pages-Secret `STRIPE_API_KEY`, eingeschränkt auf
+  customers:read; der Kundenname dient als Firma-Rückfall). Fehlt die Zuordnung ganz, steht
+  `zuordnung="unbekannt"` im Datensatz, damit LeadHawk das anzeigt. Hintergrund: ohne Adresse und Slug
+  kann LeadHawk eine echte Kündigung nicht bearbeiten (kein Kontakt, kein Entfernen-Knopf). Gebaut,
+  stripe.ts bundelt sauber, auf main ausgeliefert, `check_live.py --expect-urls 2823` bestanden,
+  Webhook ohne Signatur weiterhin 400. Offen beim Betreiber: `STRIPE_API_KEY` als Pages-Secret setzen,
+  damit bei Kündigungen bestehender Abos die E-Mail nachgeladen wird (neue Buchungen deckt die submap).
