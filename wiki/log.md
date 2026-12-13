@@ -1311,3 +1311,18 @@ Zahlen, was auf Freigabe wartet.
   Auf main ausgeliefert (vom Betreiber freigegeben), live geprüft: ohne/falsches Secret → 401, korrektes
   Secret → 200, Testmail „TEST: Freigabe-Meldeweg" versandt; Startseite 200, `/api/stripe` ohne Signatur
   400, Formular 303. `secrets/notify-url.txt` → `/api/notify`. Die Worker-Route kann gelöscht werden.
+
+- **2026-12-13** Korrektur Eintrag `schluesselfix-koeln` (Köln). Betrieb meldete neue Anschrift, eigener
+  Betrieb statt Vermittler. Impressum von schluesselfix.de abgerufen (eigener User-Agent): Inhaberin
+  Öznur Ayan, **Helmholtzstraße 49, 50825 Köln**, Telefon +49 1515 0059459 — Anschrift und Telefon
+  stimmen mit der Meldung bzw. der CSV überein. Startseite bestätigt zusätzlich „Eigener Betrieb, keine
+  Vermittlung" und „Wir führen die Arbeit selbst aus". In `03-listings-enriched.csv` gesetzt: `address`
+  (Vogelsanger Str. 197/c, 50825 Ehrenfeld → Helmholtzstraße 49, 50825 Köln), `street`, `website`
+  (→ https://www.schluesselfix.de/) und `description_enriched` neu geschrieben (eigener Schlüsseldienst
+  für Köln und angrenzende Städte, führt Einsätze selbst aus, ohne Vermittlung; keine Quellenangabe,
+  keine Rechtswörter, Ban-Listen und lint_copy sauber). **Koordinaten unverändert** (keine verlässliche
+  Quelle für die neue Anschrift). `claimed` NICHT gesetzt (Korrektur, keine Beanspruchung). Build-CSV
+  über `apply_exclusions.py` neu erzeugt (operative Spalten erhalten, schluesselfix ohne operative
+  Werte); Ergebnis in Original-Spaltenreihenfolge geschrieben, damit der Commit ein Ein-Zeilen-Diff
+  bleibt. Gebaut, auf main ausgeliefert (freigegeben), `check_live.py --expect-urls 2823` bestanden,
+  Eintrags- und Kölner Stadtseite zeigen live die neue Anschrift. `kontakt.py` eingetragen (email).
