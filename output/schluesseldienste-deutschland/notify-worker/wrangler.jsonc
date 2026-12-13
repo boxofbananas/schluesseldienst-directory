@@ -28,5 +28,9 @@
   //     npx wrangler secret put NOTIFY_TO   (im Ordner notify-worker/)
   // send_email ohne destination_address: Email Routing lässt den Versand ohnehin nur an
   // verifizierte Zieladressen des Kontos zu.
-  "send_email": [{ "name": "EMAIL" }]
+  "send_email": [{ "name": "EMAIL" }],
+  // KV für den email()-Handler: eingehende Mails an info@ werden (nach Weiterleitung an die
+  // Routing-Zieladresse) als email:<zeit>:<zufall> in EINSENDUNGEN abgelegt, damit LeadHawk sie
+  // wie Formular-Einsendungen abholt. Gleiche Namespace-ID wie Pages/Worker.
+  "kv_namespaces": [{ "binding": "EINSENDUNGEN", "id": "31cfe34f7c08485c8708c642f0fc7781" }]
 }

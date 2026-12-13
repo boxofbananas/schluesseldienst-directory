@@ -21,11 +21,25 @@
 //      (Empfänger für /notify, Daniels verifizierte Adresse — NICHT im Repo). NOTIFY_FROM als vars.
 
 import { EmailMessage } from "cloudflare:email";
+import PostalMime from "postal-mime";
+
+// Minimal-Typen, damit kein @cloudflare/workers-types nötig ist (esbuild löscht Typen ohnehin).
+interface KVNamespace {
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+}
+interface EingehendeMail {
+  readonly from: string;
+  readonly to: string;
+  readonly headers: Headers;
+  readonly raw: ReadableStream<Uint8Array>;
+  forward(to: string, headers?: Headers): Promise<void>;
+}
 
 interface Env {
   EMAIL: { send(message: EmailMessage): Promise<void> };
+  EINSENDUNGEN?: KVNamespace;      // KV-Namespace für Formular- und E-Mail-Einsendungen
   NOTIFY_FROM?: string;
-  NOTIFY_TO?: string;              // Secret: verifizierte Zieladresse des Betreibers (für /notify)
+  NOTIFY_TO?: string;              // Secret: verifizierte Zieladresse des Betreibers (für /notify UND Mail-Weiterleitung)
   NOTIFY_SHARED_SECRET?: string;   // Secret: schützt den öffentlichen /notify-Endpunkt
 }
 
@@ -36,6 +50,45 @@ function sicherGleich(a: string, b: string): boolean {
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
+}
+
+function zufall(): string {
+  const a = "abcdefghijklmnopqrstuvwxyz0123456789";
+  let s = "";
+  for (const b of crypto.getRandomValues(new Uint8Array(4))) s += a[b % a.length];
+  return s;
+}
+
+// true = nur weiterleiten, NICHT in KV ablegen (eigene Domain, Bounce/Daemon, Stripe, Healthchecks,
+// automatische Mails und Listen-Mails). Entscheidet allein über die Ablage, nie über die Weiterleitung.
+function nurWeiterleiten(from: string, h: Headers): boolean {
+  const f = (from || "").toLowerCase().trim();
+  if (f === "" || f === "<>") return true;                                  // leerer Bounce-Absender
+  const domain = f.split("@").pop() || "";
+  const local = f.split("@")[0] || "";
+  if (domain === "die-besten-schluesseldienste.de") return true;            // formular@, redaktion@, …
+  if (local === "mailer-daemon" || local === "postmaster") return true;
+  if (domain === "stripe.com" || domain.endsWith(".stripe.com")) return true;
+  if (domain.includes("healthchecks")) return true;                         // healthchecks.io
+  const auto = (h.get("auto-submitted") || "").toLowerCase().trim();
+  if (auto !== "" && auto !== "no") return true;                            // automatische Mails
+  if (h.get("list-id")) return true;                                        // Listen-/Newsletter-Mails
+  return false;
+}
+
+function alsText(parsed: any): string {
+  let t = parsed?.text || "";
+  if (!t && parsed?.html) {
+    t = String(parsed.html)
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+  return String(t).slice(0, 50 * 1024);
 }
 
 function rawMime(from: string, to: string, betreff: string, text: string): string {
@@ -85,6 +138,42 @@ export default {
     } catch (e) {
       console.error("notify: EMAIL.send failed: " + (e as Error).message);
       return new Response("Versand fehlgeschlagen: " + (e as Error).message, { status: 502 });
+    }
+  },
+
+  // Eingehende Mails an info@die-besten-schluesseldienste.de (Email-Routing-Regel -> dieser Worker).
+  // Reihenfolge ist entscheidend: ZUERST an die bestätigte Routing-Zieladresse weiterleiten, damit
+  // der Betreiber die Mail immer bekommt; DANACH – nie blockierend – die Mail in KV ablegen, damit
+  // LeadHawk sie wie eine Formular-Einsendung abholt. Logs enthalten nie Adressen oder Inhalte.
+  async email(message: EingehendeMail, env: Env): Promise<void> {
+    // 1. Immer zuerst weiterleiten (verifizierte Zieladresse = NOTIFY_TO).
+    try {
+      if (env.NOTIFY_TO) await message.forward(env.NOTIFY_TO);
+    } catch (e) {
+      console.error("email: Weiterleitung fehlgeschlagen: " + (e as Error).message);
+    }
+
+    // 2. Ablegen in KV – Fehler nur als console.error, nie die Weiterleitung/den Handler stören.
+    try {
+      if (!env.EINSENDUNGEN) return;
+      if (nurWeiterleiten(message.from, message.headers)) return;
+
+      const parsed: any = await new PostalMime().parse(message.raw);  // Anhänge werden nicht gelesen
+      const refs = parsed?.references;
+      const wert = {
+        from_name: (parsed?.from?.name || "").slice(0, 200),
+        from_email: parsed?.from?.address || message.from || "",
+        to: message.to || "",
+        subject: (parsed?.subject || "").slice(0, 500),
+        text: alsText(parsed),
+        date: parsed?.date || message.headers.get("date") || "",
+        message_id: parsed?.messageId || message.headers.get("message-id") || "",
+        references: (Array.isArray(refs) ? refs.join(" ") : (refs || message.headers.get("references") || "")),
+      };
+      const key = "email:" + new Date().toISOString().slice(0, 19).replace(/:/g, "-") + ":" + zufall();
+      await env.EINSENDUNGEN.put(key, JSON.stringify(wert), { expirationTtl: 90 * 24 * 3600 });
+    } catch (e) {
+      console.error("email: KV-Ablage fehlgeschlagen: " + (e as Error).message);
     }
   },
 };

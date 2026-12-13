@@ -1326,3 +1326,15 @@ Zahlen, was auf Freigabe wartet.
   Werte); Ergebnis in Original-Spaltenreihenfolge geschrieben, damit der Commit ein Ein-Zeilen-Diff
   bleibt. Gebaut, auf main ausgeliefert (freigegeben), `check_live.py --expect-urls 2823` bestanden,
   Eintrags- und Kölner Stadtseite zeigen live die neue Anschrift. `kontakt.py` eingetragen (email).
+
+- **2026-12-13** notify-worker um einen `email()`-Handler erweitert: eingehende Mails an info@ landen
+  automatisch in KV `EINSENDUNGEN`, damit LeadHawk sie wie Formular-Einsendungen abholt. Ablauf:
+  (1) **immer zuerst** `message.forward()` an die verifizierte Routing-Zieladresse (`NOTIFY_TO`,
+  Gmail) — der Betreiber bekommt die Mail in jedem Fall; (2) danach mit `postal-mime` lesen und als
+  `email:<zeit>:<zufall>` ablegen (Felder: from_name, from_email, to, subject, text als Klartext bzw.
+  HTML→Text, max. 50 kB, date, message_id, references; Anhänge weggelassen; TTL 90 Tage wie die
+  Formular-Einsendungen). KV-Fehler nur `console.error`, nie blockierend. **Nicht abgelegt** (nur
+  weitergeleitet): eigene Domain, leerer Bounce-Absender, mailer-daemon/postmaster, Stripe,
+  Healthchecks, Mails mit `Auto-Submitted`- oder `List-Id`-Header. Logs enthalten nie Adressen oder
+  Inhalte. KV-Binding `EINSENDUNGEN` + `postal-mime` ergänzt, Worker ausgeliefert. Der Betreiber stellt
+  die Email-Routing-Regel für info@ auf „An einen Worker senden" → `schluesseldienste-claim-notify`.
