@@ -60,11 +60,19 @@ die Zuordnung `submap:<abo-id>` in KV an. Ist der Slug ein eigener Betrieb (Page
 `OWNED_SLUGS`), trägt die Mail den **Footprint-Hinweis**. Fehlt der Slug ganz, sagt die Mail deutlich
 „Eintrag unbekannt – Zuordnung über Firma und Stadt nötig".
 
-Der Betreiber holt diese Sätze wie Formular-Einsendungen ab und **schaltet von Hand frei**: die
-Erfolgsseite ist `/danke/` (noindex). Freischalten und Entfernen bleibt der Befehl
-`scripts/verkauf.py` (`--stufe` bzw. `--entfernen`), nie automatisch. Preise/Laufzeiten stehen nur
-in `site.json`/`/premium/` und spiegeln die AGB Teil B (Premium-Eintrag 12 Monate, Stadt-Premium
-monatlich, Top-Platzierung einmalig).
+Der Betreiber holt diese Sätze wie Formular-Einsendungen ab. **Freischalten bleibt sein Klick**, nicht
+automatisch: die Erfolgsseite ist `/danke/` (noindex), freigeschaltet wird mit `scripts/verkauf.py`
+(`--stufe` bzw. `--entfernen`). Preise/Laufzeiten stehen nur in `site.json`/`/premium/` und spiegeln die
+AGB Teil B (Premium-Eintrag 12 Monate, Stadt-Premium monatlich, Top-Platzierung einmalig).
+
+**Freigabe aus LeadHawk (Automatik mit Handbremse).** Klickt der Betreiber in LeadHawk „Freigeben",
+schreibt LeadHawk `freigabe:<buchungs-KV-schlüssel>` (`{aktion, slug, stufe, zeit}`) in dieselbe KV.
+`scripts/freigabe_worker.py` (systemd-Timer alle 5 Min) führt dann `verkauf.py` aus — **mit allen
+Sperren** (Platz frei/max. 3, Footprint, eindeutiger Slug; bei Abbruch wird nichts erzwungen) —, baut,
+liefert aus, prüft live und schreibt `ergebnis:<buchungs-KV-schlüssel>` zurück. Der Klick bleibt die
+Entscheidung; der Worker nimmt nur die Handarbeit ab. Idempotent (jeder Schlüssel wird nach dem Lauf als
+`verarbeitet` markiert), ein `flock` gegen parallele Läufe, `--probe` testet gegen die Vorschau ohne
+main-Deploy. Fehler nie still: `/notify`-Mail + `fehler:`-KV-Satz + Log ([[refresh-and-upkeep]]).
 
 ## Der Garantie-Antrag ist der Verkaufsanlass
 

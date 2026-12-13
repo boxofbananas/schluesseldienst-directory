@@ -45,3 +45,7 @@ output/*/impressum-cache.json
 output/*/kontakt-export*.csv
 # Regenerierbarer MX-Zwischenspeicher des Versand-Exports (Domain -> Mail-Server ja/nein)
 output/*/versand-mx-cache.json
+
+# Freigabe-Worker (scripts/freigabe_worker.py): Sperrdatei und Worker-Abhängigkeiten
+output/*/freigabe.lock
+output/*/notify-worker/node_modules/

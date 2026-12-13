@@ -1272,3 +1272,23 @@ Zahlen, was auf Freigabe wartet.
   mit einem signierten `invoice.paid`/`subscription_create` geprüft → 200 „ignoriert (Erstzahlung)",
   nichts gespeichert; ohne Signatur weiter 400. Doku in wrangler.toml, Build-Report und
   [[monetization-slots]].
+
+- **2026-12-13** Freischalten per Freigabe aus LeadHawk gebaut (`scripts/freigabe_worker.py` +
+  systemd-Timer `freigabe.{service,timer}`, alle 5 Min, installiert und aktiviert). Vertragsformat mit
+  LeadHawk: `freigabe:<key>` {aktion, slug, stufe, zeit} → Worker führt `verkauf.py` mit allen Sperren
+  aus, baut, liefert auf main aus, prüft live, schreibt `ergebnis:<key>` {status, grund, eintrag_url,
+  live_geprueft, zeit, probe} zurück und markiert die Freigabe als verarbeitet (idempotent, flock gegen
+  parallele Läufe). KV-Zugriff über eigenen Token (*Workers KV Storage: Edit*, IP-Filter auf den
+  Server), Tokens nie ausgegeben/redigiert, eigene User-Agent-Kennung (Standard-urllib → 403).
+  OWNED_SLUGS (21 eigene Betriebe) als Pages-Secret gesetzt → Footprint-Hinweis in der Buchungs-Mail.
+  Meldeweg Option 2: notify-worker um `/notify` erweitert (öffentlicher Pfad nur `/_freigabe-notify`,
+  Shared-Secret `NOTIFY_SHARED_SECRET`; interner Service-Binding-Pfad unverändert). Offen für den
+  Betreiber: Worker-Route `/_freigabe-notify` im Dashboard anlegen (Deploy-Token darf keine Routen
+  schreiben) und Worker-Secret `NOTIFY_TO` setzen; bis dahin melden KV+Log.
+  **End-to-End-Test (Produktion unberührt):** Probe-Freigabe `merz-schluesseldienst-speyer-speyer`
+  Stufe stadt → `--probe` gegen die Vorschau: verkauf.py --kein-deploy, Deploy auf --branch vorschau,
+  live_geprueft=true (merz erscheint im Premium-Band der Stadtseite Speyer). Screenshots vorher/nachher
+  (Desktop + 390 px) belegen: der Betrieb wandert als eigene Premium-Karte mit Beschreibung an die
+  Spitze der Stadtseite. Danach zurückgesetzt (verkauf.py --entfernen --kein-deploy, Build-CSV
+  bytegleich wie vorher, Hauptbuch auf Snapshot + eine TEST-Zeile, Vorschau zurückgesetzt), KV-Satz als
+  Probe markiert. Kein main-Deploy im Test.

@@ -576,6 +576,51 @@ python3 scripts/impressum.py --stand                 # nur Zahlen
 die versandfertige CSV; das Geschlecht berechnet der Export selbst aus `impressum-cache.json` und den
 Vornamen-Listen in `_geschlecht.py` (siehe „Nach dem Start: das Kontaktbuch", Abschnitt Anrede).
 
+### Nach dem Start: Freischalten per Freigabe (LeadHawk → KV → verkauf.py)
+
+`scripts/freigabe_worker.py` schaltet bezahlte Plätze frei, wenn der Betreiber in LeadHawk auf
+„Freigeben" klickt — über die KV `EINSENDUNGEN`, nie automatisch ohne diesen Klick. **Vertragsformat
+mit LeadHawk** (verbindlich): LeadHawk schreibt `freigabe:<buchungs-KV-schlüssel>` mit
+`{aktion: freischalten|entfernen, slug, stufe: premium|stadt|top, zeit}`; der Worker schreibt zurück
+`ergebnis:<buchungs-KV-schlüssel>` mit `{status: erledigt|abgelehnt, grund, eintrag_url,
+live_geprueft, zeit, probe}`.
+
+Ein systemd-User-Timer (`scripts/systemd/freigabe.{service,timer}`, **alle 5 Minuten**) liest offene
+`freigabe:`-Schlüssel, führt `scripts/verkauf.py` aus (**mit allen Sperren**: Platz frei/max. 3,
+Footprint, eindeutiger Slug; bei Abbruch wird **nichts erzwungen**), baut, liefert auf main aus, prüft
+live und schreibt `ergebnis:` zurück. Danach wird der `freigabe:`-Schlüssel als `verarbeitet` markiert
+(**idempotent**, nie doppelt). Ein `flock` (`output/<slug>/freigabe.lock`) verhindert parallele Läufe;
+die Queue wird streng sequentiell geleert (nie zwei Deployments gleichzeitig). Installieren:
+`install -m644 scripts/systemd/freigabe.* ~/.config/systemd/user/ && systemctl --user daemon-reload &&
+systemctl --user enable --now freigabe.timer`. Log: gitignorierte `output/<slug>/freigabe.log`.
+
+```
+python3 scripts/freigabe_worker.py                      # Produktionslauf (vom Timer benutzt)
+python3 scripts/freigabe_worker.py --liste              # offene/erledigte Freigaben zeigen
+python3 scripts/freigabe_worker.py --probe --nur <key>  # Trockenlauf gegen die VORSCHAU (kein main-Deploy):
+#   verkauf.py --kein-deploy, Deploy auf --branch vorschau, Live-Prüfung gegen die Vorschau, ergebnis mit probe=true
+```
+
+**Probe-Schlüssel** (im `freigabe:`-Satz `probe: true`) werden vom **Produktionslauf übersprungen** und
+nur mit `--probe` verarbeitet — so trennt der Testlauf (Speyer) die Produktion sauber ab.
+
+**Token und Meldeweg.** Der Worker liest die KV über die Cloudflare-REST-API mit einem eigenen Token
+(*Workers KV Storage: Edit*, IP-Filter auf den Server) aus
+`~/.openclaw/secrets/die-besten-schluesseldienste/kv-schreiben.txt`; zum Ausliefern den Deploy-Token aus
+`cloudflare.txt`. **Tokens werden nie ausgegeben** und in Ausgaben redigiert. Fehler gehen **nie still**:
+über `/notify` (Mail, siehe unten) **und** einen `fehler:`-KV-Satz **und** das Log. Jede urllib-Anfrage
+trägt eine eigene `User-Agent`-Kennung (die Standardkennung blockt Cloudflare mit 403).
+
+**Meldeweg `/notify`** (Betriebsfehler per Mail) läuft über den notify-worker
+(`output/<slug>/notify-worker/`): öffentlicher Pfad **nur** `/_freigabe-notify`, geschützt durch das
+Shared-Secret `NOTIFY_SHARED_SECRET` (von Claude erzeugt, in
+`secrets/notify-shared-secret.txt` und als Worker-Secret). Zwei **einmalige** Schritte des Betreibers,
+bis die Mail greift (bis dahin melden KV+Log): (1) im Cloudflare-Dashboard die **Worker-Route**
+`die-besten-schluesseldienste.de/_freigabe-notify` → Worker `schluesseldienste-claim-notify` anlegen (der
+Deploy-Token darf keine Routen schreiben); (2) das Worker-Secret **`NOTIFY_TO`** (die verifizierte
+Empfängeradresse) setzen: im Ordner `notify-worker/` `npx wrangler secret put NOTIFY_TO`. Der interne
+Mail-Pfad der Formulare/Buchungen (Service-Binding, Host `mailer.internal`) bleibt davon unberührt.
+
 ### Pflege
 
 [[refresh-and-upkeep]]: keine Zugänge für Betriebe, jede Beanspruchung und jeder

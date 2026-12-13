@@ -1,0 +1,16 @@
+[Unit]
+Description=Freigaben aus LeadHawk abarbeiten (verkauf.py): bezahlte Plaetze freischalten/entfernen
+Documentation=file:/home/dan/directory/blueprint/scripts/freigabe_worker.py
+
+# Alle 5 Minuten von freigabe.timer gestartet. Liest offene freigabe:-Schluessel aus der KV
+# EINSENDUNGEN, fuehrt scripts/verkauf.py aus (mit allen Sperren; bei Abbruch wird nichts erzwungen),
+# baut, liefert auf main aus, prueft live, schreibt ergebnis: zurueck. Ein flock im Skript verhindert
+# parallele Laeufe. Fehler gehen ueber /notify (Mail) + fehler:-KV-Satz + dieses Log. Probe-Schluessel
+# (probe:true) werden im Produktionslauf uebersprungen. Pfade sind maschinenspezifisch.
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/dan/directory/blueprint
+ExecStart=/bin/sh -c '{ echo "=== $(date -Iseconds) freigabe_worker ==="; /usr/bin/python3 scripts/freigabe_worker.py; echo; } >> output/schluesseldienste-deutschland/freigabe.log 2>&1'
+Nice=10
+IOSchedulingClass=idle

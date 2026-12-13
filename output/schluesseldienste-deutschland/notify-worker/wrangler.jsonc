@@ -12,10 +12,21 @@
   "name": "schluesseldienste-claim-notify",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-06",
-  // Kein öffentliches Ziel: der Worker ist nur über das Service-Binding MAILER erreichbar, nicht
-  // über workers.dev und keine Route. So ist der Sende-Endpunkt von außen nicht aufrufbar.
+  // Öffentlicher Zugang für /notify: EIN unauffälliger Routen-Pfad /_freigabe-notify auf der eigenen
+  // Domain. Dieser Deploy-Token darf keine Worker-Routes schreiben, darum legt Daniel die Route EINMAL
+  // im Dashboard an: Workers & Pages -> dieser Worker -> Triggers/Routes -> Add route
+  //   Route:  die-besten-schluesseldienste.de/_freigabe-notify     Worker: schluesseldienste-claim-notify
+  // (Alternativ eine workers.dev-Subdomain registrieren und "workers_dev": true setzen.) Bis dahin
+  // meldet der Server Fehler über KV+Log; sobald die Route steht, zusätzlich per Mail. Der interne Pfad
+  // (Service-Binding MAILER, Host "mailer.internal") ist davon unabhängig und unverändert.
   "workers_dev": false,
+  // Absender des /notify-Pfads (der interne Pfad bekommt from/to von der Pages-Function).
+  "vars": { "NOTIFY_FROM": "formular@die-besten-schluesseldienste.de" },
+  // Secrets (im Terminal gesetzt, nicht im Repo):
+  //   NOTIFY_SHARED_SECRET  schützt /notify  (hier von Claude erzeugt, in secrets/notify-shared-secret.txt)
+  //   NOTIFY_TO             Empfänger für /notify (Daniels verifizierte Adresse) — setzt Daniel selbst:
+  //     npx wrangler secret put NOTIFY_TO   (im Ordner notify-worker/)
   // send_email ohne destination_address: Email Routing lässt den Versand ohnehin nur an
-  // verifizierte Zieladressen des Kontos zu. Empfänger reicht die Pages-Function mit.
+  // verifizierte Zieladressen des Kontos zu.
   "send_email": [{ "name": "EMAIL" }]
 }
