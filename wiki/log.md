@@ -1350,3 +1350,11 @@ Zahlen, was auf Freigabe wartet.
   stripe.ts bundelt sauber, auf main ausgeliefert, `check_live.py --expect-urls 2823` bestanden,
   Webhook ohne Signatur weiterhin 400. Offen beim Betreiber: `STRIPE_API_KEY` als Pages-Secret setzen,
   damit bei Kündigungen bestehender Abos die E-Mail nachgeladen wird (neue Buchungen deckt die submap).
+
+- **2026-12-13** `email()`-Handler end-to-end bestätigt: Testmail von einer **fremden** Adresse an info@
+  erzeugt einen KV-`email:`-Schlüssel mit gefüllten Feldern (from_name, from_email, to, subject, text,
+  date, message_id; references leer = kein Reply). Routing-Regel info@ steht auf „An einen Worker senden"
+  → `schluesseldienste-claim-notify`. Hinweis: Testmails **vom Weiterleitungsziel selbst**
+  (eigenes Gmail an info@, das wieder an dasselbe Gmail geht) behandelt Cloudflare als Schleife
+  („Missing email"), Gmail blendet sie aus → keine Ablage; betrifft nur diese Absender=Ziel-Konstellation,
+  keine echten Betriebsmails.
