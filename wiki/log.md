@@ -1302,3 +1302,12 @@ Zahlen, was auf Freigabe wartet.
   Greift auf main beim nächsten Produktions-Build (nächster Verkauf). Außerdem Worker-Secret `NOTIFY_TO`
   (domholdinggmbh@gmail.com, verifizierte Zieladresse) für den notify-worker gesetzt, Worker neu
   ausgeliefert — damit fehlt für den `/notify`-Mailweg nur noch die Worker-Route im Dashboard.
+
+- **2026-12-13** Meldeweg `/notify` auf eine **Pages-Function `/api/notify`** umgestellt. Die zuvor
+  angelegte Worker-Route `die-besten-schluesseldienste.de/_freigabe-notify` trug nicht: Cloudflare Pages
+  bedient die Custom-Domain und übernimmt keine Worker-Route auf demselben Hostnamen (jede Anfrage →
+  Pages-404/405, Worker nie erreicht). `site/functions/api/notify.ts` prüft `x-notify-secret` gegen das
+  Pages-Secret `NOTIFY_SHARED_SECRET` und sendet wie `claim.ts` über das `MAILER`-Binding an `NOTIFY_TO`.
+  Auf main ausgeliefert (vom Betreiber freigegeben), live geprüft: ohne/falsches Secret → 401, korrektes
+  Secret → 200, Testmail „TEST: Freigabe-Meldeweg" versandt; Startseite 200, `/api/stripe` ohne Signatur
+  400, Formular 303. `secrets/notify-url.txt` → `/api/notify`. Die Worker-Route kann gelöscht werden.

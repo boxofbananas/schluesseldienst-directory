@@ -611,15 +611,16 @@ nur mit `--probe` verarbeitet — so trennt der Testlauf (Speyer) die Produktion
 über `/notify` (Mail, siehe unten) **und** einen `fehler:`-KV-Satz **und** das Log. Jede urllib-Anfrage
 trägt eine eigene `User-Agent`-Kennung (die Standardkennung blockt Cloudflare mit 403).
 
-**Meldeweg `/notify`** (Betriebsfehler per Mail) läuft über den notify-worker
-(`output/<slug>/notify-worker/`): öffentlicher Pfad **nur** `/_freigabe-notify`, geschützt durch das
-Shared-Secret `NOTIFY_SHARED_SECRET` (von Claude erzeugt, in
-`secrets/notify-shared-secret.txt` und als Worker-Secret). Zwei **einmalige** Schritte des Betreibers,
-bis die Mail greift (bis dahin melden KV+Log): (1) im Cloudflare-Dashboard die **Worker-Route**
-`die-besten-schluesseldienste.de/_freigabe-notify` → Worker `schluesseldienste-claim-notify` anlegen (der
-Deploy-Token darf keine Routen schreiben); (2) das Worker-Secret **`NOTIFY_TO`** (die verifizierte
-Empfängeradresse) setzen: im Ordner `notify-worker/` `npx wrangler secret put NOTIFY_TO`. Der interne
-Mail-Pfad der Formulare/Buchungen (Service-Binding, Host `mailer.internal`) bleibt davon unberührt.
+**Meldeweg `/notify`** (Betriebsfehler per Mail) ist die **Pages-Function `/api/notify`**
+(`site/functions/api/notify.ts`), **nicht** eine Worker-Route: Cloudflare Pages bedient die Domain und
+übernimmt keine Worker-Route auf demselben Hostnamen (empirisch bestätigt, [[cloudflare-konto-grenzen]]).
+Die Function prüft den Header `x-notify-secret` gegen das Pages-Secret `NOTIFY_SHARED_SECRET` (von Claude
+erzeugt, in `secrets/notify-shared-secret.txt`) und sendet wie das Beanspruchen-Formular über das
+Service-Binding `MAILER` (notify-worker, Email Routing) an `NOTIFY_TO` (bereits Pages-Variable). Kein
+Dashboard-Schritt des Betreibers nötig; `scripts/freigabe_worker.py` liest den Endpunkt aus
+`secrets/notify-url.txt` (`https://die-besten-schluesseldienste.de/api/notify`). Der notify-worker bleibt
+für den internen Formular-/Buchungs-Mailpfad (Host `mailer.internal`) zuständig; seine frühere
+öffentliche `/_freigabe-notify`-Variante und die Worker-Route sind damit überflüssig.
 
 ### Pflege
 
