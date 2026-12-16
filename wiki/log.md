@@ -1358,3 +1358,13 @@ Zahlen, was auf Freigabe wartet.
   (eigenes Gmail an info@, das wieder an dasselbe Gmail geht) behandelt Cloudflare als Schleife
   („Missing email"), Gmail blendet sie aus → keine Ablage; betrifft nur diese Absender=Ziel-Konstellation,
   keine echten Betriebsmails.
+
+- **2026-12-16** Korrektur `schluesselfix-koeln` (Inhaberwunsch): „Schlüssel nachmachen" und
+  „Tresoröffnung" werden nicht angeboten. In `03-listings-enriched.csv` die beiden Merkmale
+  `schluessel_nachmachen` und `tresoroeffnung` auf `false` gesetzt (negative Angabe, nicht „keine
+  Angabe"), nur diese zwei Zellen. Beschreibung unverändert (erwähnt keine der beiden Leistungen).
+  Build-`listings.csv` über `apply_exclusions.py` (gegen eine Kopie der Build-CSV, Guard bestanden)
+  neu erzeugt und in der Original-Spaltenreihenfolge zurückgeschrieben → Diff genau zwei Zellen einer
+  Zeile. Eintragsseite zeigt beide Leistungen nicht mehr (0×), Anschrift weiter Helmholtzstraße 49.
+  `/leistungen/tresoroeffnung/` 345 → 344; „Schlüssel nachmachen" hat keine eigene Leistungsseite.
+  Gebaut, auf main ausgeliefert, `check_live --expect-urls 2823` bestanden, live gegengeprüft.
