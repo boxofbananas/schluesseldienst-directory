@@ -249,6 +249,15 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
                + ", ".join(fehlend) + ".")
     if ganzzahl(werte["garantie_tag"]) <= 0:
         fehler("Der Grundpreis (--tag) muss größer als 0 sein.")
+    # Zweite Sicherung zur Regel „angezeigte Garantie nie unter dem echten Preis": das Nachtfenster
+    # 0–7 Uhr gilt auch am Wochenende, der angezeigte Nachtpreis (Grundpreis + Nacht-Zuschlag) darf nie
+    # unter dem Wochenend-/Abendpreis (Grundpreis + Abend-Zuschlag) liegen. Darum Nacht ≥ Abend.
+    if ganzzahl(werte["garantie_zuschlag_nacht"]) < ganzzahl(werte["garantie_zuschlag_abend"]):
+        fehler(f"Der Nacht-Zuschlag (--nacht {werte['garantie_zuschlag_nacht']} €) ist kleiner als der "
+               f"Abend-/Wochenend-Zuschlag (--abend {werte['garantie_zuschlag_abend']} €). Das Nachtfenster "
+               f"0–7 Uhr gilt auch am Wochenende; der angezeigte Nachtpreis läge sonst unter dem "
+               f"Wochenendpreis. Setze --nacht mindestens auf {werte['garantie_zuschlag_abend']}. "
+               f"Es wurde nichts geschrieben.")
 
     # Voraussetzung 7 (seit 2026-12-17): entweder die Siegel-Seite jetzt (--siegel-url, Siegel schon
     # eingebunden) ODER eine Frist (--frist-siegel, Standard 14 Tage) — dann wird die Garantie jetzt

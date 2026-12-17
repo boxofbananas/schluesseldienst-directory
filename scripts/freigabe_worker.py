@@ -408,6 +408,13 @@ def verarbeite_garantie(key, probe, nur_dieser):
             grund = "unvollständige Preise: " + ", ".join("--" + k for k in fehlend)
         elif not preise["tag"].isdigit() or int(preise["tag"]) <= 0:
             grund = "Grundpreis (tag) fehlt oder ist 0"
+        elif preise["abend"].isdigit() and preise["nacht"].isdigit() and int(preise["nacht"]) < int(preise["abend"]):
+            # Zweite Sicherung zur Regel „angezeigte Garantie nie unter dem echten Preis": das
+            # Nachtfenster 0–7 Uhr gilt auch am Wochenende, der angezeigte Nachtpreis darf nie unter
+            # dem Wochenend-/Abendpreis liegen. (Die Vorprüfung schlägt nacht=max(nacht,abend) vor.)
+            grund = (f"Nacht-Zuschlag ({preise['nacht']} €) ist kleiner als der Abend-/Wochenend-Zuschlag "
+                     f"({preise['abend']} €); der angezeigte Nachtpreis läge am Wochenende unter dem "
+                     f"Wochenendpreis. Nacht-Zuschlag muss ≥ Abend-Zuschlag sein.")
 
     eintrag_url, live, siegel, auszug = "", False, "", ""
     if grund:

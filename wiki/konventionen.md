@@ -163,8 +163,8 @@ Zwei Stufen, beide sichtbar im Eintrag:
 Die sieben Voraussetzungen, die auf `/festpreis-garantie/` veröffentlicht stehen müssen (sonst
 ist die Garantie angreifbar):
 - vollständiges Impressum auf der eigenen Website
-- eine Telefonnummer, unter der der Betrieb erreichbar ist und bei der Prüfung tatsächlich
-  abgehoben hat; die Nummer wird vor der Erteilung angerufen
+- eine Telefonnummer, unter der der Betrieb erreichbar ist und die zum Betrieb gehört; sie wird
+  automatisch geprüft (kein Pflicht-Anruf mehr vor der Erteilung), bei Rückfragen melden wir uns
 - die Preise verbindlich genannt: der Grundpreis der Türöffnung (werktags 7–20 Uhr), die beiden
   benannten Zuschläge (abends/Wochenende/Feiertag sowie nachts 0–7 Uhr, nicht kumulativ) und die
   Anfahrt; und – für die abgeschlossene Tür – die beiden Materialpreise (Standardzylinder,
@@ -180,12 +180,14 @@ ist die Garantie angreifbar):
   als die genannten, Rechnung mit vollständiger Firmenanschrift, zerstörungsfreie Öffnung als
   Standard
 - das Garantie-Siegel (der verlinkte Garantie-Nachweis, der auf die Eintragsseite führt)
-  sichtbar auf der eigenen Website eingebunden; ohne eingebundenes Siegel keine Erteilung, und
-  wird es später entfernt, gilt die Voraussetzung als nicht mehr erfüllt und die Garantie wird
-  nach einem Hinweis entzogen. Spalte `garantie_siegel_url` hält die Seite fest, auf der das
-  Siegel steht; `scripts/siegel_pruefen.py` sieht regelmäßig nach, ob der Link dort noch steht
-  (es meldet nur, entzieht nichts). Die bereits vor dieser Regel mit Garantie geführten eigenen
-  Betriebe sind ausgenommen und tragen `garantie_siegel_url` nicht nach.
+  sichtbar auf der eigenen Website eingebunden; die Garantie wird nach der schriftlichen
+  Bestätigung der Preise erteilt, das Siegel muss danach innerhalb von 14 Tagen eingebunden sein.
+  Bleibt es nach 14 Tagen aus, erinnern wir; bleibt es nach 21 Tagen aus oder wird es später
+  entfernt, schlagen wir den Entzug vor und entziehen die Garantie nach einem Hinweis (nie
+  automatisch). Spalte `garantie_siegel_url` hält die Seite fest, auf der das Siegel steht,
+  `garantie_siegel_frist` die Frist; `scripts/siegel_pruefen.py` sieht regelmäßig nach, ob der
+  Link dort steht (es meldet nur, entzieht nichts). Die bereits vor dieser Regel mit Garantie
+  geführten eigenen Betriebe sind ausgenommen und tragen `garantie_siegel_url` nicht nach.
 
 Auf `/festpreis-garantie/` steht außerdem ausdrücklich: Grundlage sind Selbstauskunft und
 Prüfung von Unterlagen und Website, **kein** Test vor Ort; die Garantie gibt der Betrieb. Sie

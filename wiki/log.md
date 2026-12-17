@@ -1404,3 +1404,15 @@ Zahlen, was auf Freigabe wartet.
   sonst nach Frist `siegel:<slug>=offen|erinnerung|entzug_vorschlag`, nie selbst entzogen; Timer jetzt täglich.
   wiki/konventionen.md und AGB NICHT geändert — zwei Widersprüche zu konventionen.md nur gemeldet
   (Z. 166–167 Pflicht-Anruf; Z. 182–185 „ohne eingebundenes Siegel keine Erteilung").
+
+- 2026-12-17 — Festpreis-Garantie, Nachtrag. (a) `garantie_vorpruefung.py`: Preisvorschlag übernimmt
+  nicht mehr blind die Formularwerte — Regel „angezeigte Garantie nie unter dem echten Preis" wird
+  angewandt: `nacht_vorschlag = max(nacht, abend)` (Nachtfenster 0–7 Uhr gilt auch am Wochenende). Weicht
+  der Vorschlag vom Formular ab, wird die konkrete Rückfrage automatisch vorangestellt; fehlende
+  Zylinderpreise bleiben leer (Pflichtfrage). Schnell-Rein-Satz `garantie-pruefung:` neu geschrieben
+  (nacht 40 → 50). (b) `freigabe_worker.py` lehnt `garantie-freigabe` mit nacht < abend ab (Grund genannt);
+  `garantie.py --erteilen` bricht bei nacht < abend ab (zweite Sicherung). (c) konventionen.md: die beiden
+  freigegebenen Stellen an die neuen Regeln angepasst (Z. 166–167 kein Pflicht-Anruf; Z. 182–185 Erteilung
+  nach schriftlicher Preisbestätigung, Siegel binnen 14 Tagen, Erinnerung nach 14, Entzugsvorschlag nach 21,
+  nie automatisch), sonst nichts geändert. (d) systemd-Timer installiert und aktiviert: garantie-vorpruefung
+  (alle 5 Min), siegel-pruefen auf täglich umgestellt.
