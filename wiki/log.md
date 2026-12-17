@@ -1368,3 +1368,17 @@ Zahlen, was auf Freigabe wartet.
   Zeile. Eintragsseite zeigt beide Leistungen nicht mehr (0×), Anschrift weiter Helmholtzstraße 49.
   `/leistungen/tresoroeffnung/` 345 → 344; „Schlüssel nachmachen" hat keine eigene Leistungsseite.
   Gebaut, auf main ausgeliefert, `check_live --expect-urls 2823` bestanden, live gegengeprüft.
+
+- **2026-12-17** Erster Festpreis-Garantie-Antrag (`schluesseldienst-schnell-rein-muelheim-an-der-ruhr`,
+  Schlüsseldienst Schnell-Rein, Mülheim a. d. Ruhr). **Nicht erteilt** — nur geprüft und vorbereitet.
+  Voraussetzungen soweit lesbar erfüllt: Telefon Eintrag = Antrag (`+4917631132265`), 122 Bewertungen
+  Schnitt 5,0 (≥4,0), Impressum bestätigt Firma/Anschrift (Bottenbruch 103, 45475 Mülheim)/Inhaberin
+  Rezarta Islami, Anrufannahme direkt am Betrieb (kein Callcenter), Serviceversprechen unterschrieben,
+  Gewerbeanmeldung. Offen: Anruf vor Erteilung, Material-/Zylinderpreise (Betrieb muss 50 €/5 €
+  bestätigen), Nacht-Zuschlag (Entwurf 40 € zu niedrig → 50 €, sonst läge die Garantie unter dem
+  Wochenend-/Feiertagspreis 129 €), Grundpreis-Zeitfenster (79 € ab 07:00 werktags), Abgrenzung
+  „abgeschlossene Tür ab 149 €", Siegel-Einbindung (Voraussetzung 7). Korrekturwunsch umgesetzt:
+  Merkmal `autoschluessel` → `false` und „Auto-" aus der Beschreibung gestrichen (keine andere Angabe),
+  Build-CSV über `apply_exclusions.py` in Original-Spaltenreihenfolge → Diff genau eine Zeile (zwei
+  Zellen). Eintragsseite ohne Autoschlüssel/„Auto-", Anschrift unverändert, `/leistungen/autoschluessel/`
+  844 → 843. Gebaut, auf main ausgeliefert, `check_live --expect-urls 2823` bestanden, live gegengeprüft.
