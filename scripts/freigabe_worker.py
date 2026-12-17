@@ -221,24 +221,33 @@ def preview_deploy():
     return branch_url_aus(r.stdout + r.stderr), out
 
 
+def notify_mail(betreff, text):
+    """Schickt eine Betriebs-Fehlermail über die Pages-Function /api/notify (falls eingerichtet).
+    Wiederverwendbar (auch von siegel_pruefen.py). Gibt True bei HTTP-Erfolg, sonst False; nie ein
+    Fehler, der den Aufrufer stoppt. Secret/Token werden nie ausgegeben (redact)."""
+    url, ss = _read(NOTIFY_URL_FILE), _read(SS_FILE)
+    if not (url and ss):
+        log("  /notify nicht eingerichtet (notify-url.txt/Secret fehlt) — nur KV+Log")
+        return False
+    try:
+        req = urllib.request.Request(url, method="POST",
+                                     data=json.dumps({"betreff": betreff, "text": text}).encode(),
+                                     headers={"Content-Type": "application/json", "x-notify-secret": ss, "User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            log(f"  Meldung an /notify: HTTP {r.status}")
+            return True
+    except Exception as e:
+        log(f"  /notify fehlgeschlagen: {redact(str(e))}")
+        return False
+
+
 def notify_fehler(buchungskey, slug, aktion, grund, auszug):
     """Fehler nie still: Mail über /notify (falls eingerichtet) + fehler:-KV-Satz + Log."""
     betreff = f"Freigabe fehlgeschlagen: {aktion} {slug or '(ohne Slug)'}"
     text = (f"Freigabe konnte nicht ausgeführt werden.\n\n"
             f"Buchungs-Schlüssel: {buchungskey}\nAktion: {aktion}\nSlug: {slug}\n"
             f"Grund: {grund}\n\nAuszug:\n{auszug[-1500:]}\n")
-    url, ss = _read(NOTIFY_URL_FILE), _read(SS_FILE)
-    if url and ss:
-        try:
-            req = urllib.request.Request(url, method="POST",
-                                         data=json.dumps({"betreff": betreff, "text": text}).encode(),
-                                         headers={"Content-Type": "application/json", "x-notify-secret": ss, "User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                log(f"  Meldung an /notify: HTTP {r.status}")
-        except Exception as e:
-            log(f"  /notify fehlgeschlagen: {redact(str(e))}")
-    else:
-        log("  /notify nicht eingerichtet (notify-url.txt/Secret fehlt) — nur KV+Log")
+    notify_mail(betreff, text)
     try:
         kv_put(f"fehler:{jetzt()}:{buchungskey}",
                json.dumps({"buchungskey": buchungskey, "slug": slug, "aktion": aktion,

@@ -50,15 +50,20 @@ from verkauf import (truthy, ganzzahl, fehler, finde_verzeichnis, lade_csv,
                      baue, liefere_aus, pruefe_live, sitemap_zahl)
 from impressum import hole  # höflicher Abruf mit generischem User-Agent
 from garantie import siegel_embed, begleittext_erinnerung, _eintrag_via_node, siegel_anrede
-# KV (siegel:<slug>) teilt sich das Skript mit dem Freigabe-Worker; ohne Token bleibt es stumm.
+# KV (siegel:<slug>), Cloudflare-Deploy-Token und die Fehlermail teilt sich das Skript mit dem
+# Freigabe-Worker: CF_TOKEN aus cloudflare.txt (nie ausgegeben), notify_mail -> Pages-Function
+# /api/notify. Ohne Token bleibt die KV stumm und es wird nicht ausgeliefert.
 try:
-    from freigabe_worker import kv_put, jetzt, redact as redact_safe
+    from freigabe_worker import kv_put, jetzt, redact as redact_safe, CF_TOKEN, notify_mail
 except Exception:  # pragma: no cover
     kv_put = None
+    CF_TOKEN = ""
     def jetzt():
         return dt.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
     def redact_safe(s):
         return s or ""
+    def notify_mail(betreff, text):
+        return False
 
 REPO = os.path.dirname(HIER)
 GARANTIE_PY = os.path.join(HIER, "garantie.py")
@@ -395,10 +400,31 @@ def main():
         return
 
     projekt = os.path.basename(verzeichnis)
+    # Deploy-Token wie beim Freigabe-Worker aus cloudflare.txt in die Umgebung legen, damit wrangler
+    # (von verkauf.liefere_aus aufgerufen) ihn findet — auch im systemd-Timer ohne Login-Shell.
+    if CF_TOKEN:
+        os.environ.setdefault("CLOUDFLARE_API_TOKEN", CF_TOKEN)
+    if not os.environ.get("CLOUDFLARE_API_TOKEN"):
+        grund = "Kein CLOUDFLARE_API_TOKEN (cloudflare.txt) — Auslieferung nicht möglich."
+        print("FEHLER:", grund)
+        notify_mail("Siegel-Prüfung: Auslieferung nicht möglich",
+                    f"{grund}\n\nGeänderte Link-Sichtbarkeit bei: {', '.join(geaendert)}\n")
+        sys.exit(1)
     print("\nBaue, liefere aus und prüfe live (genau einmal) ...")
-    baue(verzeichnis)
-    liefere_aus(verzeichnis, projekt)
-    pruefe_live(verzeichnis, domain, sitemap_zahl(verzeichnis))
+    try:
+        baue(verzeichnis)
+        liefere_aus(verzeichnis, projekt)
+        pruefe_live(verzeichnis, domain, sitemap_zahl(verzeichnis))
+    except SystemExit as e:
+        # verkauf.baue/liefere_aus/pruefe_live rufen bei Fehler fehler() -> sys.exit(1). Nie still:
+        # Fehlermail über /api/notify (wie der Freigabe-Worker), dann weiterreichen.
+        notify_mail("Siegel-Prüfung fehlgeschlagen (Build/Deploy/Live-Prüfung)",
+                    "Der tägliche siegel_pruefen.py-Lauf konnte den Neubau nach einer Änderung der "
+                    "Link-Sichtbarkeit nicht abschließen.\n\n"
+                    f"Betroffene Betriebe: {', '.join(geaendert)}\n\n"
+                    "Der Snapshot wurde NICHT fortgeschrieben; der nächste Lauf versucht es erneut. "
+                    "Details im Log output/<slug>/siegel-pruefen.log.")
+        raise
     with open(stand_pfad, "w", encoding="utf-8") as f:
         json.dump(neu_map, f, ensure_ascii=False, indent=0, sort_keys=True)
     print(f"Fertig. Snapshot fortgeschrieben ({stand_pfad}).")

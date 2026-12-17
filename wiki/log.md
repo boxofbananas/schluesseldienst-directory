@@ -1493,3 +1493,13 @@ Zahlen, was auf Freigabe wartet.
   unerreichbar:2 → da, :3 → weg (10/10). Python-Spiegel paritätisch (8/8). Gebaut, auf main ausgeliefert,
   check_live 2823 bestanden, Live-Links bei Köln/Schnell-Rein vorhanden. siegel-programm.md, konventionen.md
   und CLAUDE.md an den Garantie-/Siegel-Stellen angepasst.
+
+- 2026-12-18 — siegel_pruefen.py im systemd-Timer mit Cloudflare-Token ausgestattet: liest den
+  Deploy-Token jetzt selbst aus cloudflare.txt (wie freigabe_worker, CF_TOKEN) und legt ihn für
+  wrangler in die Umgebung — der Einmal-Deploy bei Sichtbarkeitsänderung funktioniert damit auch im
+  Timer ohne Login-Shell (Service-Unit unverändert). Scheitert Build/Deploy/check_live, kommt eine
+  Fehlermail über /api/notify (neue wiederverwendbare notify_mail() in freigabe_worker, von
+  notify_fehler mitbenutzt); Snapshot wird dann NICHT fortgeschrieben, der nächste Lauf wiederholt.
+  Echter Lauf über `systemctl --user start siegel-pruefen.service`: 20 Garantie-Betriebe (2 mit Frist,
+  18 Altbestand), Erstlauf → Snapshot leer → einmal gebaut/ausgeliefert, check_live 2823 bestanden,
+  siegel-link-stand.json geschrieben (gitignoriert).
