@@ -241,9 +241,13 @@ Festpreis-Garantie" und über `/festpreis-garantie/`.
 
 Das Garantie-Siegel wird als **zentral ausgeliefertes Bild** weitergegeben (wie bei ProvenExpert),
 nicht mehr als Inline-HTML: der Betrieb bindet eine feste Adresse `/siegel/<slug>.webp` (mit
-PNG-Rückfall `/siegel/<slug>.png`) als verlinktes Bild ein, das Verzeichnis entscheidet beim Ausliefern,
-ob das gültige oder das graue Siegel kommt. So wirkt ein Entzug (Wechsel auf die graue Variante „nicht
-mehr gültig“) spätestens am Folgetag auch auf dem eingebundenen Siegel. Das Bild trägt **keinen Preis
+PNG-Rückfall `/siegel/<slug>.png`) als verlinktes Bild ein, das Verzeichnis entscheidet beim Ausliefern
+die Variante: erteilte Garantie → gültig (farbig); **echter Entzug** (ein „entzogen“ im
+`garantie-hauptbuch.csv`) → grau „nicht mehr gültig“; nie eine Garantie gehabt → neutraler Platzhalter
+„in Prüfung“ (ohne Gültigkeitsaussage). So zeigt niemand versehentlich „nicht mehr gültig“, und ein
+Wechsel wirkt schnell: das Siegel wird nur **1 Stunde** zwischengespeichert (`public/_headers`,
+`/siegel/*`), und nach jedem Erteilen/Ändern/Entziehen leert `garantie.py` zusätzlich den
+Cloudflare-Cache der beiden Siegel-URLs (sofern das Token die Berechtigung „Zone → Cache Purge“ trägt). Das Bild trägt **keinen Preis
 und keinen Firmennamen**, nur Marke, Prüfjahr und Domain; die Schrift ist in Pfade umgewandelt (keine
 externe Schrift). Vorlagen und Jahreswechsel: `templates/siegel/` samt Generator und README; den
 Einbaucode gibt `scripts/garantie.py --siegel [--form rund|quer]` aus. Das Siegel ist kostenlos und

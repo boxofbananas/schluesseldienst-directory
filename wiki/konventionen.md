@@ -230,8 +230,9 @@ Siegel auf der Website des Betriebs: ein **zentral ausgeliefertes Bild** `/siege
 (mit PNG-Rückfall `/siegel/<slug>.png`), als verlinktes Bild eingebunden
 (`<a href="<eintragsseite>"><picture><source srcset="…/siegel/<slug>.webp"><img src="…/siegel/<slug>.png"></picture></a>`). Das Bild trägt **keinen Preis
 und keinen Firmennamen**, nur Marke, Prüfjahr und Domain. Es wird je Betrieb zentral entschieden:
-erteilte Garantie → gültiges Siegel, ohne Garantie oder nach Entzug → graue Variante „nicht mehr
-gültig“ an derselben Adresse. `scripts/garantie.py --siegel [--form rund|quer]` gibt den Einbaucode
+erteilte Garantie → gültiges Siegel; **echter Entzug** (ein „entzogen“ im `garantie-hauptbuch.csv`)
+→ graue Variante „nicht mehr gültig“; wer nie eine Garantie hatte → neutraler Platzhalter „in
+Prüfung“ (ohne Gültigkeitsaussage) — alles an derselben Adresse. `scripts/garantie.py --siegel [--form rund|quer]` gibt den Einbaucode
 aus. Die Vorlagen liegen in `templates/siegel/` (Schrift in Pfade, kein Preis).
 
 **Reserviert, nicht gebaut: Stufe „Preisschutz“.** Erstattung der Differenz bis 100 € durch

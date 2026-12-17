@@ -73,8 +73,88 @@ from kontakt import lade_ansprechpartner, lade_impressum_texte
 
 import datetime as dt
 import json
+import re
+import urllib.request
+import urllib.error
 
 csv.field_size_limit(10**9)
+
+# ---------- Cloudflare-Cache leeren (Siegel-URLs) ----------
+# Nach jedem Erteilen/Ändern/Entziehen leeren wir die beiden Siegel-URLs des Betriebs im
+# Cloudflare-Cache, damit der Wechsel (farbig/grau/Platzhalter) sofort auf fremden Seiten wirkt und
+# nicht erst nach Ablauf der kurzen Cache-Laufzeit (1 Stunde, public/_headers). Nicht fatal: schlägt
+# der Purge fehl (z. B. Token ohne „Cache Purge"), greift weiterhin die kurze Laufzeit.
+SECRETS_DIR = os.path.expanduser("~/.openclaw/secrets/die-besten-schluesseldienste")
+CF_API = "https://api.cloudflare.com/client/v4"
+CF_UA = "freigabe-worker/1.0"   # die Standard-urllib-Kennung blockt Cloudflare mit 403
+
+
+def _lies_secret(name):
+    try:
+        return open(os.path.join(SECRETS_DIR, name), encoding="utf-8").read()
+    except OSError:
+        return ""
+
+
+def _purge_token():
+    # Bevorzugt ein eigenes Cache-Purge-Token (cache-purge.txt), sonst env, sonst das Deploy-Token.
+    for quelle in (_lies_secret("cache-purge.txt"),
+                   os.environ.get("CLOUDFLARE_PURGE_TOKEN", ""),
+                   os.environ.get("CLOUDFLARE_API_TOKEN", ""),
+                   _lies_secret("cloudflare.txt")):
+        m = re.search(r"cfat_[A-Za-z0-9]+|[A-Za-z0-9_-]{40,}", quelle or "")
+        if m:
+            return m.group(0)
+    return ""
+
+
+def _cf_json(url, token, daten=None):
+    kopf = {"Authorization": f"Bearer {token}", "User-Agent": CF_UA, "Content-Type": "application/json"}
+    roh = json.dumps(daten).encode() if daten is not None else None
+    req = urllib.request.Request(url, data=roh, headers=kopf, method="POST" if daten is not None else "GET")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode())
+        except Exception:
+            return {"success": False, "errors": [{"code": e.code, "message": str(e)}]}
+    except Exception as e:
+        return {"success": False, "errors": [{"code": 0, "message": str(e)}]}
+
+
+def siegel_cache_leeren(a, domain, slug):
+    if getattr(a, "kein_bauen", False) or getattr(a, "kein_deploy", False):
+        return   # nichts ausgeliefert -> nichts zu leeren
+    if not domain or not slug:
+        return
+    token = _purge_token()
+    urls = [f"https://{domain}/siegel/{slug}.webp", f"https://{domain}/siegel/{slug}.png"]
+    if not token:
+        print("  Hinweis: kein Cloudflare-Token für Cache-Purge gefunden — es greift die kurze "
+              "Cache-Laufzeit (1 Stunde).")
+        return
+    z = _cf_json(f"{CF_API}/zones?name={domain}", token)
+    zonen = z.get("result") or []
+    if not z.get("success") or not zonen:
+        _purge_fehler(z)
+        return
+    zone = zonen[0]["id"]
+    r = _cf_json(f"{CF_API}/zones/{zone}/purge_cache", token, {"files": urls})
+    if r.get("success"):
+        print("  Cloudflare-Cache geleert: Siegel webp + png.")
+    else:
+        _purge_fehler(r)
+
+
+def _purge_fehler(antwort):
+    codes = [str(e.get("code")) for e in (antwort.get("errors") or [])]
+    print("  WARNUNG: Cloudflare-Cache konnte NICHT geleert werden "
+          f"(Fehler {', '.join(codes) or '?'}). Es greift nur die kurze Cache-Laufzeit (1 Stunde). "
+          "Fehlende Berechtigung des Tokens: »Zone → Cache Purge« (Zone "
+          "die-besten-schluesseldienste.de). Lege ein Token mit dieser Berechtigung in "
+          "~/.openclaw/secrets/die-besten-schluesseldienste/cache-purge.txt ab.")
 
 # Die Garantie-Spalten in der Reihenfolge des Datenlayers. NUR diese schreibt das Skript.
 # Modell seit 2026-12-17: Der Betrieb nennt seine Türöffnungspreise in SEINEN eigenen Zeitfenstern
@@ -339,6 +419,7 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
     print(f"\nErteilt: Festpreis-Garantie {jahr} an {ziel['name']} in {stadt}. "
           f"Türöffnung ab {tag} € ({len(stufen)} Zeitfenster). Im Hauptbuch festgehalten.{frist_text}")
     neu_bauen_ausliefern(a, verzeichnis, domain, projekt)
+    siegel_cache_leeren(a, domain, ziel["slug"])
 
 
 def cmd_aendern(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, projekt):
@@ -382,6 +463,7 @@ def cmd_aendern(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pro
     haenge_hauptbuch(hb_pfad, _hb_zeile("geaendert", ziel, ganzzahl(ziel.get(G_JAHR)), a.notiz))
     print(f"Geändert bei {ziel['name']} in {stadt}:\n  " + "\n  ".join(geaendert))
     neu_bauen_ausliefern(a, verzeichnis, domain, projekt)
+    siegel_cache_leeren(a, domain, ziel["slug"])
 
 
 def cmd_entziehen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, projekt):
@@ -403,6 +485,7 @@ def cmd_entziehen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, p
     print(f"Entzogen: Festpreis-Garantie bei {ziel['name']} in {stadt}. "
           f"Alle Garantie-Spalten geleert, im Hauptbuch festgehalten.")
     neu_bauen_ausliefern(a, verzeichnis, domain, projekt)
+    siegel_cache_leeren(a, domain, ziel["slug"])
 
 
 def _eintrag_via_node(verzeichnis, slug):
@@ -485,11 +568,12 @@ def cmd_siegel(a, rows, verzeichnis, domain, brand):
     Begleittext an den Betrieb (Sie-Form, Absender „Die Redaktion von <domain>").
 
     Das Siegel kommt zentral unter https://<domain>/siegel/<slug>.webp (mit PNG-Rückfall
-    /siegel/<slug>.png): ist die Garantie erteilt, das gültige Siegel, sonst und nach Entzug die
-    graue Variante. Der Einbaucode kann schon vor der Erteilung an den Betrieb gegeben werden
-    (Henne-Ei: das Siegel muss auf der Website stehen, bevor --erteilen die --siegel-url verlangt);
-    bis zur Erteilung zeigt die Adresse das graue Siegel. Kein Preis, kein Firmenname im Bild.
-    Es wird nichts geschrieben.
+    /siegel/<slug>.png) in drei Zuständen: ist die Garantie erteilt, das gültige (farbige) Siegel;
+    nach einem echten Entzug die graue Variante „nicht mehr gültig"; hatte der Betrieb nie eine
+    Garantie, der neutrale Platzhalter „in Prüfung" (ohne Gültigkeitsaussage). Der Einbaucode kann
+    schon vor der Erteilung an den Betrieb gegeben werden (Henne-Ei: das Siegel muss auf der Website
+    stehen, bevor --erteilen die --siegel-url verlangt); bis zur Erteilung zeigt die Adresse den
+    neutralen Platzhalter. Kein Preis, kein Firmenname im Bild. Es wird nichts geschrieben.
     """
     ziel, teil = finde_zeile(rows, a.slug)
     if ziel is None:
@@ -508,9 +592,10 @@ def cmd_siegel(a, rows, verzeichnis, domain, brand):
     print(f"Bild (zentral ausgeliefert): {webp}  (Rückfall {png})")
     print(f"Verlinkt auf die Eintragsseite: {url}")
     if not erteilt:
-        print("Hinweis: Garantie noch nicht erteilt — diese Adresse zeigt bis zur Erteilung das graue "
-              "Siegel „nicht mehr gültig“. Der Betrieb kann das Bild schon einbinden; nach "
-              "--erteilen und Neubau erscheint dort automatisch das gültige Siegel.")
+        print("Hinweis: Garantie noch nicht erteilt — diese Adresse zeigt bis zur Erteilung den "
+              "neutralen Platzhalter „in Prüfung“ (keine Gültigkeitsaussage, kein „nicht mehr "
+              "gültig“). Der Betrieb kann das Bild schon einbinden; nach --erteilen und Neubau "
+              "erscheint dort automatisch das gültige Siegel.")
     print("\nEinbaucode (zum Einbinden auf der eigenen Website):\n")
     print(embed)
     print("\n— — — Begleittext an den Betrieb (Sie-Form, zum Kopieren) — — —\n")

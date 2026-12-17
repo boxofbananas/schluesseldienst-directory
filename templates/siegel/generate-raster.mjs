@@ -37,7 +37,15 @@ const PNG_LIMIT = 80 * 1024;
 const WEBP_QUALITIES = [88, 84, 80, 76, 72, 68, 64, 60];
 const PNG_QUALITIES = [90, 80, 70, 60, 50, 40, 32];
 
-const font = opentype.loadSync(robotoWoff);
+// opentype.js: ältere Versionen haben loadSync, neuere nur noch parse(ArrayBuffer). Beides bedienen.
+function ladeFont(p) {
+  const b = fs.readFileSync(p);
+  if (typeof opentype.parse === 'function') {
+    return opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  }
+  return opentype.loadSync(p);
+}
+const font = ladeFont(robotoWoff);
 
 // Höchste Qualität aus der Liste, die unter das Limit passt; sonst die kleinste (mit Warnung).
 async function unterGrenze(mach, limit, qualities, was) {
@@ -51,9 +59,10 @@ async function unterGrenze(mach, limit, qualities, was) {
   return letzte;
 }
 
-// Schräges Band „nicht mehr gültig" als SVG mit Roboto-Pfaden, über die Grafik gelegt.
-function bandSvg() {
-  const text = 'nicht mehr gültig';
+// Schräges Band als SVG mit Roboto-Pfaden, über die Grafik gelegt. Text und Bandfarbe je Variante:
+// rot „nicht mehr gültig" (Entzug), neutrales Schiefergrau „in Prüfung" (Platzhalter, keine
+// Gültigkeitsaussage).
+function bandSvg(text = 'nicht mehr gültig', fill = '#b22a1c') {
   const fsz = 56;
   const p = font.getPath(text, 0, 0, fsz);
   const bb = p.getBoundingBox();
@@ -67,7 +76,7 @@ function bandSvg() {
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">` +
     `<g transform="translate(${SIZE / 2},${SIZE / 2}) rotate(${angle})">` +
-    `<rect x="${-bandW / 2}" y="${-bandH / 2}" width="${bandW}" height="${bandH}" rx="6" fill="#b22a1c" fill-opacity="0.93"/>` +
+    `<rect x="${-bandW / 2}" y="${-bandH / 2}" width="${bandW}" height="${bandH}" rx="6" fill="${fill}" fill-opacity="0.93"/>` +
     `<g transform="translate(${tx.toFixed(1)},${ty.toFixed(1)})" fill="#ffffff"><path d="${p.toPathData(1)}"/></g>` +
     `</g></svg>`
   );
@@ -79,11 +88,19 @@ async function run() {
   // Gültig: Original auf 640 skaliert, transparent.
   const gueltigBuf = await sharp(vorlage).resize(SIZE, SIZE, quadrat).toBuffer();
 
-  // Ungültig: entsättigt (saturation 0 behält den Alphakanal), aufgehellt, Band darüber.
+  // Ungültig (nur nach echtem Entzug): entsättigt, aufgehellt, rotes Band „nicht mehr gültig".
   const ungueltigBuf = await sharp(vorlage)
     .resize(SIZE, SIZE, quadrat)
     .modulate({ saturation: 0, brightness: 1.14 })
-    .composite([{ input: bandSvg(), top: 0, left: 0 }])
+    .composite([{ input: bandSvg('nicht mehr gültig', '#b22a1c'), top: 0, left: 0 }])
+    .toBuffer();
+
+  // Platzhalter (Betrieb hatte nie eine Garantie): entsättigt, leicht aufgehellt, neutrales
+  // schiefergraues Band „in Prüfung" — ohne jede Gültigkeits- oder Ungültigkeitsaussage.
+  const platzhalterBuf = await sharp(vorlage)
+    .resize(SIZE, SIZE, quadrat)
+    .modulate({ saturation: 0, brightness: 1.08 })
+    .composite([{ input: bandSvg('in Prüfung', '#5a6b7b'), top: 0, left: 0 }])
     .toBuffer();
 
   const schreiben = async (buf, name) => {
@@ -103,6 +120,7 @@ async function run() {
 
   await schreiben(gueltigBuf, 'siegel');
   await schreiben(ungueltigBuf, 'ungueltig');
+  await schreiben(platzhalterBuf, 'platzhalter');
 }
 
 run().catch((e) => { console.error('FEHLER', e.message); process.exit(1); });

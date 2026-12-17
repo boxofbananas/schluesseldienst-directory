@@ -12,10 +12,11 @@ https://:version.:project.pages.dev/*
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Das zentral ausgelieferte Garantie-Siegel darf einen Tag zwischengespeichert werden; so wirkt ein
-# Entzug (Wechsel auf die graue Variante) spätestens am Folgetag auf eingebundenen fremden Seiten.
+# Das zentral ausgelieferte Garantie-Siegel wird nur kurz zwischengespeichert (1 Stunde), damit ein
+# Wechsel (Erteilung -> farbig, Entzug -> grau) schnell auf eingebundenen fremden Seiten wirkt. Nach
+# jedem Erteilen/Ändern/Entziehen leert garantie.py zusätzlich den Cloudflare-Cache dieser URLs.
 /siegel/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=3600
 
 /*
   X-Content-Type-Options: nosniff

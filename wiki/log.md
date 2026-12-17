@@ -1456,3 +1456,21 @@ Zahlen, was auf Freigabe wartet.
   „Anfahrt im Preis enthalten", Kölner Stadtkarte „Türöffnung ab 94 €", Website-Link (schluesselfix.de)
   sichtbar, Siegel webp/png HTTP 200 farbig/gültig. kontakt.py eintragen (email, „Garantie erteilt, Preise
   per Mail").
+
+- 2026-12-17 — Siegel-Auslieferung verbessert. (1) Cache: `/siegel/*` von 1 Tag auf **1 Stunde**
+  (`public/_headers`) gesenkt; `garantie.py` leert nach jedem Erteilen/Ändern/Entziehen zusätzlich den
+  Cloudflare-Cache der beiden Siegel-URLs des Betriebs (Zone-Lookup + purge_cache, nicht fatal).
+  **Der Deploy-Token darf das NICHT** (Fehler 10000): fehlende Berechtigung »Zone → Cache Purge«;
+  bis ein Token mit dieser Berechtigung in `secrets/.../cache-purge.txt` liegt, greift nur die kurze
+  Laufzeit. **Zusätzlich** überschreibt eine Zone-Einstellung „Browser Cache TTL = 4 Stunden" das
+  `_headers`-max-age (Origin liefert 14400 statt 3600); um ≤1 h wirklich durchzusetzen, muss der
+  Betreiber im Cloudflare-Dashboard (Caching → Configuration) Browser Cache TTL auf „Respect Existing
+  Headers" bzw. 1 Stunde stellen (Token darf Zone-Settings auch nicht lesen/ändern). (2) Grau nur nach
+  echtem Entzug: neue Siegel-Variante **Platzhalter** „in Prüfung" (neutral, ohne Gültigkeitsaussage);
+  Betriebe ohne je erteilte Garantie zeigen jetzt diesen Platzhalter statt „nicht mehr gültig". Grau
+  („nicht mehr gültig") nur noch, wenn im `garantie-hauptbuch.csv` ein „entzogen" steht
+  (`entzogeneSlugs()` in load.mjs, gelesen von den Siegel-Endpunkten). `garantie.py --siegel` (Vorschau)
+  nennt vor der Erteilung den Platzhalter statt des grauen Siegels. Generator um die Platzhalter-Variante
+  erweitert (parametrisiertes Band, opentype.js-Abwärtskompatibilität). Gebaut, drei Zustände lokal
+  verifiziert (Köln/Schnell-Rein = farbig, Entzug-Testfall = grau, Normaleintrag = Platzhalter), auf main
+  ausgeliefert, check_live 2823 bestanden; Origin liefert für Köln und Schnell-Rein farbig (md5 = siegel.*).

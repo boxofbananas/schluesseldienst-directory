@@ -96,6 +96,27 @@ export function parseCsv(text) {
   });
 }
 
+// Slugs mit einem echten Entzug im Garantie-Hauptbuch (aktion = "entzogen"). Nur diese bekommen am
+// Siegel-Endpunkt die graue Fassung „nicht mehr gültig"; wer nie eine Garantie hatte, erhält den
+// neutralen Platzhalter. Das Hauptbuch liegt neben dem Build-Ordner (../garantie-hauptbuch.csv);
+// mit GARANTIE_HAUPTBUCH überschreibbar, fehlt es (frisches Projekt), ist die Menge leer.
+let _entzogenCache;
+export function entzogeneSlugs() {
+  if (_entzogenCache) return _entzogenCache;
+  const pfad = process.env.GARANTIE_HAUPTBUCH || path.resolve(process.cwd(), '..', 'garantie-hauptbuch.csv');
+  const set = new Set();
+  try {
+    const rows = parseCsv(fs.readFileSync(pfad, 'utf8'));
+    for (const r of rows) {
+      if ((r.aktion || '').trim() === 'entzogen' && (r.eintrag_slug || '').trim()) {
+        set.add(r.eintrag_slug.trim());
+      }
+    }
+  } catch { /* kein Hauptbuch -> keine Entzüge */ }
+  _entzogenCache = set;
+  return set;
+}
+
 // Umlaute und ß werden umgeschrieben, BEVOR die Sonderzeichen fallen: sonst wird aus "Nürnberg"
 // `n-rnberg` (wiki/konventionen.md). Gilt für Städte, Bundesländer, Firmennamen und Leistungen.
 // Euro-Betrag aus der CSV: "89", "89 €", "89,00" -> 89; leer oder unlesbar -> null.
