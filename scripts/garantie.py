@@ -171,6 +171,7 @@ G_ZYL = "garantie_zylinder"
 G_ZYL5 = "garantie_zylinder_5mm"
 G_SIEGEL = "garantie_siegel_url"
 G_FRIST = "garantie_siegel_frist"   # ISO-Datum: bis dahin muss das Siegel eingebunden sein (Frist-Weg)
+G_STATUS = "garantie_siegel_status"  # letzte Siegel-Prüfung: gefunden | fehlt | unerreichbar:<n> (siegel_pruefen.py)
 # Stillgelegte Zuschlagspalten (altes festes Fenster-Modell). Neue Erteilungen leeren sie; der
 # Altbestand trägt sie noch, der Datenlayer ignoriert sie, sobald garantie_stufen gesetzt ist.
 G_LEGACY = ["garantie_zuschlag_abend", "garantie_zuschlag_nacht"]
@@ -181,7 +182,7 @@ EINZEL = [
     ("zylinder", G_ZYL, "Standardzylinder (Material)"),
     ("zylinder5mm", G_ZYL5, "Aufschlag je 5 mm Mehrlänge"),
 ]
-GARANTIE_SPALTEN = [G_FLAG, G_JAHR, G_TAG, G_STUFEN, G_ABG, G_ANFAHRT, G_ZYL, G_ZYL5] + G_LEGACY + [G_SIEGEL, G_FRIST]
+GARANTIE_SPALTEN = [G_FLAG, G_JAHR, G_TAG, G_STUFEN, G_ABG, G_ANFAHRT, G_ZYL, G_ZYL5] + G_LEGACY + [G_SIEGEL, G_FRIST, G_STATUS]
 
 HB_FELDER = ["datum", "aktion", "eintrag_slug", "jahr",
              "tag", "stufen", "anfahrt", "abgeschlossen", "zylinder", "zylinder_5mm", "notiz"]
@@ -466,6 +467,34 @@ def cmd_aendern(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pro
     siegel_cache_leeren(a, domain, ziel["slug"])
 
 
+_STATUS_RE = re.compile(r"^(gefunden|fehlt|unerreichbar:\d+)$")
+
+
+def cmd_siegel_status(a, rows, felder, csv_pfad, verzeichnis, domain, projekt):
+    """Setzt garantie_siegel_status (gefunden | fehlt | unerreichbar:<n>) über die Sperre — der
+    einzige erlaubte Weg, diese Spalte zu schreiben (siegel_pruefen.py ruft es täglich auf). Schreibt
+    NICHT ins Hauptbuch (kein Erteilen/Ändern/Entziehen, nur ein Prüfbefund) und baut nur, wenn nicht
+    --kein-bauen/--kein-deploy gesetzt ist; siegel_pruefen.py setzt --kein-bauen und baut selbst einmal
+    am Ende, wenn sich für irgendeinen Betrieb die Link-Sichtbarkeit ändert."""
+    wert = (a.siegel_status or "").strip()
+    if not _STATUS_RE.match(wert):
+        fehler("--siegel-status erwartet »gefunden«, »fehlt« oder »unerreichbar:<n>« (n = Tage in Folge).")
+    ziel, teil = finde_zeile(rows, a.slug)
+    if ziel is None:
+        _zeige_treffer(a.slug, teil)
+    if not truthy(ziel.get(G_FLAG)):
+        fehler(f"{ziel.get('name', a.slug)} hat keine Festpreis-Garantie — ein Siegel-Status ergibt keinen Sinn.")
+    alt = (ziel.get(G_STATUS) or "").strip()
+    if alt == wert:
+        print(f"{ziel['name']}: Siegel-Status unverändert ({wert}). Nichts geschrieben.")
+        return
+    ziel[G_STATUS] = wert
+    pruefe_kein_verlust(rows, csv_pfad, erlaubt={ziel["slug"]: {G_STATUS}}, etikett=csv_pfad)
+    schreibe_csv(csv_pfad, felder, rows)
+    print(f"Siegel-Status bei {ziel['name']}: {alt or '—'} → {wert}.")
+    neu_bauen_ausliefern(a, verzeichnis, domain, projekt)
+
+
 def cmd_entziehen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, projekt):
     ziel, teil = finde_zeile(rows, a.slug)
     if ziel is None:
@@ -633,6 +662,9 @@ def main():
     ap.add_argument("--siegel-url", dest="siegel_url",
                     help="Seite, auf der das Garantie-Siegel eingebunden ist (http/https). "
                          "Beim --erteilen entweder dies ODER --frist-siegel (Voraussetzung 7), bei --aendern optional.")
+    ap.add_argument("--siegel-status", dest="siegel_status",
+                    help="setzt garantie_siegel_status (gefunden | fehlt | unerreichbar:<n>) über die "
+                         "Sperre; von siegel_pruefen.py benutzt, meist mit --kein-bauen")
     ap.add_argument("--frist-siegel", dest="frist_siegel", nargs="?", const=14, type=int, default=None,
                     metavar="TAGE",
                     help="Erteilen ohne --siegel-url: Garantie jetzt erteilen, Siegel binnen TAGE (Standard 14) "
@@ -649,9 +681,9 @@ def main():
     ap.add_argument("--kein-bauen", dest="kein_bauen", action="store_true", help="nur CSV/Hauptbuch, nicht bauen (Test)")
     a = ap.parse_args()
 
-    aktionen = [a.erteilen, a.aendern, a.entziehen, a.liste, a.siegel]
+    aktionen = [a.erteilen, a.aendern, a.entziehen, a.liste, a.siegel, bool(a.siegel_status)]
     if sum(bool(x) for x in aktionen) != 1:
-        ap.error("genau eine Aktion wählen: --erteilen, --aendern, --entziehen, --liste oder --siegel")
+        ap.error("genau eine Aktion wählen: --erteilen, --aendern, --entziehen, --liste, --siegel oder --siegel-status")
     if a.liste and a.slug:
         ap.error("--liste steht für sich allein")
 
@@ -681,6 +713,9 @@ def main():
         ap.error("--slug ist nötig für --erteilen, --aendern, --entziehen und --siegel")
     if a.siegel:
         cmd_siegel(a, rows, verzeichnis, domain, brand)
+        return
+    if a.siegel_status:
+        cmd_siegel_status(a, rows, felder, csv_pfad, verzeichnis, domain, projekt)
         return
     if a.erteilen:
         cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, projekt)

@@ -1474,3 +1474,22 @@ Zahlen, was auf Freigabe wartet.
   erweitert (parametrisiertes Band, opentype.js-Abwärtskompatibilität). Gebaut, drei Zustände lokal
   verifiziert (Köln/Schnell-Rein = farbig, Entzug-Testfall = grau, Normaleintrag = Platzhalter), auf main
   ausgeliefert, check_live 2823 bestanden; Origin liefert für Köln und Schnell-Rein farbig (md5 = siegel.*).
+
+- 2026-12-18 — Neue Regel (freigegeben): Der Website-Link eines Garantie-Betriebs OHNE bezahlten Platz
+  hängt am eingebundenen Siegel. (1) Neue geschützte Spalte `garantie_siegel_status`
+  (gefunden | fehlt | unerreichbar:<n>), nur über `garantie.py --siegel-status` durch die Sperre
+  gesetzt; in PROTECTED aufgenommen. (2) Datenlayer `load.mjs` → `garantieLinkSichtbar`: Link sichtbar,
+  solange Schonfrist (`garantie_siegel_frist`, 14 Tage) läuft ODER Status `gefunden`; pausiert bei
+  abgelaufener Frist ohne Siegel oder `fehlt`, bei `unerreichbar:<n>` erst ab n≥3; Altbestand (ohne
+  URL/Frist) und `link_follow` ausgenommen, bezahlte Plätze behalten den Link. `websiteRel` entsprechend
+  umgestellt. (3) `siegel_pruefen.py`: setzt den Status täglich per `garantie.py --siegel-status`
+  (Tage-in-Folge-Zähler bei unerreichbar), spiegelt die Sichtbarkeitsregel (`link_sichtbar_*`), schreibt
+  `link_sichtbar` in KV `siegel:<slug>`, und baut/liefert/prüft GENAU EINMAL, wenn sich die Sichtbarkeit
+  für mindestens einen Betrieb ändert (Snapshot `output/<slug>/siegel-link-stand.json`, gitignoriert);
+  Timer-Lauf jetzt als „baut bei Änderung" dokumentiert (täglich). (4) `/festpreis-garantie/`: Satz
+  ergänzt, dass der Garantie-Link am Siegel hängt und nach 14 Tagen ohne Siegel pausiert; lint BESTANDEN
+  (--erlaube-rechtswoerter). (5) Getestet mit CSV-Kopie: Frist abgelaufen ohne Siegel → Link weg; Siegel
+  gefunden → da; Altbestand/Premium unverändert; Schnell-Rein und Schlüsselfix (Frist läuft) → da;
+  unerreichbar:2 → da, :3 → weg (10/10). Python-Spiegel paritätisch (8/8). Gebaut, auf main ausgeliefert,
+  check_live 2823 bestanden, Live-Links bei Köln/Schnell-Rein vorhanden. siegel-programm.md, konventionen.md
+  und CLAUDE.md an den Garantie-/Siegel-Stellen angepasst.

@@ -117,6 +117,29 @@ export function entzogeneSlugs() {
   return set;
 }
 
+// Der Website-Link eines Garantie-Betriebs hängt am eingebundenen Siegel (seit 2026-12-18,
+// wiki/framework/siegel-programm.md). Sichtbar, solange die Schonfrist (garantie_siegel_frist,
+// 14 Tage) läuft ODER die letzte Prüfung (garantie_siegel_status) „gefunden" ergab; „unerreichbar:<n>"
+// erst ab n≥3 Tagen in Folge aus; „fehlt" (früher gefunden, jetzt weg) sofort aus. Altbestand eigener
+// Betriebe (weder Siegel-URL noch Frist) ist ausgenommen. Dieselbe Regel steht in
+// scripts/siegel_pruefen.py (link_sichtbar) — beide müssen übereinstimmen.
+const HEUTE_ISO = new Date().toISOString().slice(0, 10);
+export function garantieLinkSichtbar(r, geprueft, heute = HEUTE_ISO) {
+  if (!geprueft) return false;
+  const url = (r.garantie_siegel_url || '').trim();
+  const frist = (r.garantie_siegel_frist || '').trim();
+  if (!url && !frist) return true;                 // Altbestand eigener Betriebe: ausgenommen
+  const status = (r.garantie_siegel_status || '').trim();
+  const fristAktiv = Boolean(frist) && heute < frist;   // Schonfrist läuft (ISO-Datumsvergleich)
+  if (status === 'fehlt') return false;            // früher gefunden, jetzt weg -> sofort aus
+  if (status === 'gefunden') return true;
+  if (status.startsWith('unerreichbar')) {
+    const n = parseInt(status.split(':')[1] || '0', 10) || 0;
+    return n < 3 || fristAktiv;                    // „Seite nicht erreichbar" erst ab 3 Tagen in Folge aus
+  }
+  return fristAktiv;                               // leer/unbekannt: nur während der Schonfrist
+}
+
 // Umlaute und ß werden umgeschrieben, BEVOR die Sonderzeichen fallen: sonst wird aus "Nürnberg"
 // `n-rnberg` (wiki/konventionen.md). Gilt für Städte, Bundesländer, Firmennamen und Leistungen.
 // Euro-Betrag aus der CSV: "89", "89 €", "89,00" -> 89; leer oder unlesbar -> null.
@@ -454,12 +477,17 @@ export function loadDirectory() {
     const geprueftJahr = (r.geprueft_jahr || '').trim();
     const garantie = geprueft ? { jahr: geprueftJahr, tag: garantieTag, stufen: garantieStufen, anfahrt: garantieAnfahrt, abgeschlossen: garantieAbgeschlossen, zylinder: garantieZylinder, zylinder5mm: garantieZylinder5mm } : null;
     // Website- und Profil-Links auf der ganzen Site (wiki/konventionen.md, footprint-rules.md):
-    // geprueft ODER link_follow -> gefolgter Link ohne nofollow und ohne sponsored; bezahlter Platz
-    // (premium/featured/best_of_rank) ohne beides -> rel="sponsored noopener"; alle uebrigen -> gar
-    // kein Link (leerer websiteRel, die Seite zeigt dann weder Website- noch Profil-Link). owned
-    // wird nicht gelesen.
+    // link_follow ODER (geprueft UND Siegel-Link sichtbar) -> gefolgter Link ohne nofollow/sponsored;
+    // bezahlter Platz (premium/featured/best_of_rank) ohne beides -> rel="sponsored noopener"; alle
+    // uebrigen -> gar kein Link (leerer websiteRel). Der Garantie-Link haengt seit 2026-12-18 am
+    // eingebundenen Siegel (garantieLinkSichtbar); ein bezahlter Platz behaelt seinen Link auch dann,
+    // wenn das Siegel pausiert. owned wird nicht gelesen.
     const paidPlace = premium || Boolean(featured) || bestOfRank > 0;
-    const websiteRel = (geprueft || linkFollow) ? 'noopener' : (paidPlace ? 'sponsored noopener' : '');
+    const siegelLinkSichtbar = garantieLinkSichtbar(r, geprueft);
+    const websiteRel = linkFollow ? 'noopener'
+      : (geprueft && siegelLinkSichtbar) ? 'noopener'
+      : paidPlace ? 'sponsored noopener'
+      : '';
     return {
       name: sanitizeGlyphs(r.name), slug, city, citySlug, regionName: region.name, regionSlug: region.slug,
       regionCode: region.code, stateCode: region.code, postalCode: r.postal_code,

@@ -49,3 +49,6 @@ output/*/versand-mx-cache.json
 # Freigabe-Worker (scripts/freigabe_worker.py): Sperrdatei und Worker-Abhängigkeiten
 output/*/freigabe.lock
 output/*/notify-worker/node_modules/
+
+# Siegel-Link-Snapshot (regenerierbarer Zustand des letzten Deploys)
+output/*/siegel-link-stand.json

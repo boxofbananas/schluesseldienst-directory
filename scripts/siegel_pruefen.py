@@ -19,9 +19,15 @@ Fehlt bei einem Betrieb der Link oder das Bild, gibt das Skript zusätzlich eine
 Hinweistext an den Betrieb aus (Sie-Form, Absender „Die Redaktion von <domain>") samt dem
 vollständigen Siegel-Code zum erneuten Einbinden — ohne Link-/SEO-Wörter.
 
-Es MELDET NUR. Es entzieht keine Garantie, schreibt listings.csv nicht, baut und liefert nichts aus.
-Ein entferntes Siegel ist ein Entzugsgrund nach Hinweis (siegel-programm.md, Abschnitt Entzug) —
-der Entzug selbst läuft von Hand über scripts/garantie.py --entziehen.
+Es ENTZIEHT keine Garantie (der Entzug läuft von Hand über scripts/garantie.py --entziehen; ein
+entferntes Siegel ist ein Entzugsgrund NACH Hinweis). Es schreibt listings.csv nie direkt, sondern
+setzt die geschützte Spalte `garantie_siegel_status` (gefunden | fehlt | unerreichbar:<n>) über
+scripts/garantie.py --siegel-status (durch die Sperre). Daran hängt seit 2026-12-18 die Sichtbarkeit
+des Website-Links eines Garantie-Betriebs OHNE bezahlten Platz (wiki/framework/siegel-programm.md):
+Link sichtbar, solange die Schonfrist (garantie_siegel_frist, 14 Tage) läuft oder das Siegel zuletzt
+gefunden wurde; „unerreichbar" erst ab 3 Tagen in Folge, „fehlt" sofort. Ändert sich dadurch für
+mindestens einen Betrieb die Link-Sichtbarkeit (auch nur durch Fristablauf), baut das Skript danach
+GENAU EINMAL, liefert aus und prüft live; sonst nicht. Es läuft täglich per systemd-User-Timer.
 
 Die vor der Siegel-Regel geführten eigenen Betriebe tragen keine `garantie_siegel_url`; sie sind
 ausgenommen und werden als „ohne Siegel-URL (Ausnahme/Altbestand)" nur gezählt, nicht abgerufen.
@@ -40,7 +46,8 @@ if HIER not in sys.path:
 import subprocess
 import urllib.parse
 
-from verkauf import truthy, fehler, finde_verzeichnis, lade_csv
+from verkauf import (truthy, ganzzahl, fehler, finde_verzeichnis, lade_csv,
+                     baue, liefere_aus, pruefe_live, sitemap_zahl)
 from impressum import hole  # höflicher Abruf mit generischem User-Agent
 from garantie import siegel_embed, begleittext_erinnerung, _eintrag_via_node, siegel_anrede
 # KV (siegel:<slug>) teilt sich das Skript mit dem Freigabe-Worker; ohne Token bleibt es stumm.
@@ -59,6 +66,7 @@ G_FLAG = "geprueft"
 G_JAHR = "geprueft_jahr"
 G_SIEGEL = "garantie_siegel_url"
 G_FRIST = "garantie_siegel_frist"
+G_STATUS = "garantie_siegel_status"
 
 
 def _hinweis_block(verzeichnis, domain, row, jahr):
@@ -160,6 +168,56 @@ def setze_siegel_url(slug, seite):
     return r.returncode == 0, (r.stdout + r.stderr)
 
 
+def setze_status(slug, wert):
+    """Setzt garantie_siegel_status per garantie.py --siegel-status OHNE Neubau (einziger erlaubter
+    Weg, die Spalte zu schreiben — über die Sperre, nicht direkt in die CSV)."""
+    r = subprocess.run([sys.executable, GARANTIE_PY, "--slug", slug, "--siegel-status", wert, "--kein-bauen"],
+                       cwd=REPO, capture_output=True, text=True)
+    return r.returncode == 0, (r.stdout + r.stderr)
+
+
+def naechster_unerreichbar(alt_status):
+    """Zählt den Tage-in-Folge-Zähler hoch: 'unerreichbar:<n>' -> 'unerreichbar:<n+1>', sonst
+    'unerreichbar:1'. So wird erst ab 3 Tagen in Folge ausgeblendet (load.mjs)."""
+    m = re.match(r"^unerreichbar:(\d+)$", (alt_status or "").strip())
+    n = int(m.group(1)) + 1 if m else 1
+    return f"unerreichbar:{n}"
+
+
+def link_sichtbar_garantie(row, status, heute_iso):
+    """DIESELBE Regel wie garantieLinkSichtbar() in site/src/lib/load.mjs (beide müssen übereinstimmen):
+    Der Garantie-Link ist sichtbar, solange die Schonfrist läuft oder das Siegel zuletzt gefunden wurde;
+    'unerreichbar:<n>' erst ab n>=3 aus, 'fehlt' sofort aus, Altbestand (ohne URL und Frist) ausgenommen."""
+    url = (row.get(G_SIEGEL) or "").strip()
+    frist = (row.get(G_FRIST) or "").strip()
+    if not url and not frist:
+        return True
+    frist_aktiv = bool(frist) and heute_iso < frist
+    status = (status or "").strip()
+    if status == "fehlt":
+        return False
+    if status == "gefunden":
+        return True
+    if status.startswith("unerreichbar"):
+        try:
+            n = int(status.split(":")[1])
+        except (IndexError, ValueError):
+            n = 0
+        return n < 3 or frist_aktiv
+    return frist_aktiv
+
+
+def link_sichtbar_voll(row, status, heute_iso):
+    """Ob der Website-Link insgesamt sichtbar ist (für KV link_sichtbar und den Snapshot): link_follow
+    oder ein sichtbarer Garantie-Link oder ein bezahlter Platz. Spiegelt websiteRel in load.mjs."""
+    if truthy(row.get("link_follow")):
+        return True
+    if truthy(row.get(G_FLAG)) and link_sichtbar_garantie(row, status, heute_iso):
+        return True
+    paid = truthy(row.get("premium")) or bool((row.get("featured") or "").strip()) or ganzzahl(row.get("best_of_rank")) > 0
+    return bool(paid)
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Festpreis-Garantie: Siegel-Einbindung auf den Websites prüfen (nur melden).\n"
@@ -175,6 +233,8 @@ def main():
                     help="die Frist-Betriebe (ohne Siegel-URL, mit Frist) NICHT auf der Website suchen")
     ap.add_argument("--max-crawl", dest="max_crawl", type=int, default=20,
                     help="höchstens so viele Abrufe je Betrieb beim Durchsuchen der Website (Vorgabe 20)")
+    ap.add_argument("--kein-bauen", dest="kein_bauen", action="store_true",
+                    help="am Ende NICHT bauen/ausliefern, auch wenn sich die Link-Sichtbarkeit ändert (Test)")
     ap.add_argument("--verzeichnis", help="Build-Verzeichnis (Vorgabe: einziges unter output/*/site/)")
     a = ap.parse_args()
 
@@ -195,6 +255,12 @@ def main():
     mit_url = [r for r in garantie if (r.get(G_SIEGEL) or "").strip()]
     ohne_url = [r for r in garantie if not (r.get(G_SIEGEL) or "").strip()]
 
+    heute_iso = dt.date.today().isoformat()
+    # Effektiver Siegel-Status je Betrieb NACH diesem Lauf (Ausgang: der gespeicherte Spaltenwert).
+    # Daraus leiten wir die Link-Sichtbarkeit ab; ändert sie sich für irgendeinen Betrieb (auch nur
+    # durch Fristablauf), bauen wir am Ende genau einmal.
+    status_neu = {r.get("slug", ""): (r.get(G_STATUS) or "").strip() for r in garantie}
+
     print(f"Festpreis-Garantie gesamt: {len(garantie)}  |  mit Siegel-URL: {len(mit_url)}  |  "
           f"ohne Siegel-URL (Ausnahme/Altbestand): {len(ohne_url)}")
     # ---- 1) Betriebe MIT gesetzter Siegel-URL: genau diese Seite prüfen (Link + Bild) ----
@@ -206,26 +272,36 @@ def main():
         for r in ziel:
             slug = r.get("slug", "")
             url = (r.get(G_SIEGEL) or "").strip()
+            alt_status = (r.get(G_STATUS) or "").strip()
             roh, final = hole(url, a.pause)
             if roh is None:
-                status = "SEITE NICHT ERREICHBAR"
+                neu = naechster_unerreichbar(alt_status)   # Zähler Tage-in-Folge hoch
+                status = f"SEITE NICHT ERREICHBAR ({neu.split(':')[1]}. Tag)"
                 unerreichbar += 1
-                kv_siegel(slug, "unerreichbar", seite=url)
             else:
                 hat_link, hat_bild = siegel_marker(roh, domain, slug)
                 if hat_link and hat_bild:
+                    neu = "gefunden"
                     status = "Siegel gefunden"
                     gefunden += 1
-                    kv_siegel(slug, "gefunden", seite=url)
                 else:
                     fehlend = " + ".join(
                         ([] if hat_link else ["LINK"]) + ([] if hat_bild else ["BILD"]))
+                    neu = "fehlt"
                     status = f"{fehlend} FEHLT"
                     fehlt += 1
-                    kv_siegel(slug, "fehlt", seite=url)
+            # Status über die Sperre setzen (nur wenn geändert), in-memory für den Snapshot übernehmen.
+            if neu != alt_status:
+                ok, ausg = setze_status(slug, neu)
+                if not ok:
+                    print(f"  (Status-Spalte für {slug} nicht gesetzt: {redact_safe(ausg)[-200:]})")
+            r[G_STATUS] = neu
+            status_neu[slug] = neu
+            sichtbar = link_sichtbar_voll(r, neu, heute_iso)
+            kv_siegel(slug, neu.split(":")[0], seite=url, link_sichtbar=sichtbar)
             if a.nur_fehler and status == "Siegel gefunden":
                 continue
-            print(f"  {status:<22} {slug:<40} {url}")
+            print(f"  {status:<30} {slug:<40} Link {'sichtbar' if sichtbar else 'PAUSIERT'}")
             # Bei unvollständiger Einbindung (Link oder Bild fehlt, Seite war aber erreichbar) den
             # fertigen Hinweistext samt Siegel-Code mit ausgeben, damit der Betrieb ihn direkt bekommt.
             if roh is not None and not (hat_link and hat_bild):
@@ -259,16 +335,23 @@ def main():
                 found, seite, bild, abrufe = crawl_siegel(website, domain, slug, a.max_crawl, a.pause)
             if found:
                 ok, ausgabe = setze_siegel_url(slug, seite)
+                r[G_SIEGEL] = seite
+                ok2, _ = setze_status(slug, "gefunden")   # ab jetzt zählt die Prüfung, nicht mehr die Frist
+                r[G_STATUS] = "gefunden"
+                status_neu[slug] = "gefunden"
                 vermerk = "garantie_siegel_url gesetzt" if ok else "SETZEN FEHLGESCHLAGEN (von Hand prüfen)"
-                kv_siegel(slug, "gefunden", seite=seite, hat_bild=bild)
+                sichtbar = link_sichtbar_voll(r, "gefunden", heute_iso)
+                kv_siegel(slug, "gefunden", seite=seite, hat_bild=bild, link_sichtbar=sichtbar)
                 print(f"  SIEGEL GEFUNDEN  {slug:<40} {seite}")
                 print(f"      {vermerk}" + ("" if bild else "; Hinweis: Link da, Bild noch nicht erkannt")
                       + f" ({abrufe} Abrufe)")
                 if not ok:
                     print("      " + redact_safe(ausgabe)[-400:])
             else:
-                # Noch kein Siegel gefunden: Frist-Status in KV, nie selbst entziehen.
-                kv_siegel(slug, fstatus, frist=frist, abrufe=abrufe,
+                # Noch kein Siegel gefunden: Sichtbarkeit hängt an der Schonfrist. Frist-Status in KV,
+                # nie selbst entziehen.
+                sichtbar = link_sichtbar_voll(r, status_neu.get(slug, ""), heute_iso)
+                kv_siegel(slug, fstatus, frist=frist, abrufe=abrufe, link_sichtbar=sichtbar,
                           website=website or "", gecrawlt=bool(website and not a.kein_crawl))
                 label = {"offen": "Frist läuft", "erinnerung": "FRIST ERREICHT → Erinnerung",
                          "entzug_vorschlag": "FRIST+7 → Entzug VORGESCHLAGEN (nie automatisch)"}[fstatus]
@@ -283,6 +366,42 @@ def main():
         print(f"\n{len(alt_rows)} Betrieb(e) ohne Siegel-URL und ohne Frist (Ausnahme/Altbestand, ausgenommen):")
         for r in alt_rows:
             print(f"  — {r.get('slug')}")
+
+    # ---- 3) Hat sich für irgendeinen Betrieb die Link-Sichtbarkeit geändert? Dann GENAU EINMAL
+    #         bauen, ausliefern, prüfen. Sonst kein Neubau. Vollläufe nur (kein --slug/--limit). ----
+    if a.slug or a.limit:
+        print("\n(Teillauf mit --slug/--limit: kein Neubau, kein Snapshot-Vergleich.)")
+        return
+
+    neu_map = {r.get("slug", ""): link_sichtbar_voll(r, status_neu.get(r.get("slug", ""), ""), heute_iso)
+               for r in garantie}
+    stand_pfad = os.path.join(verzeichnis, "siegel-link-stand.json")
+    try:
+        alt_map = json.load(open(stand_pfad, encoding="utf-8"))
+    except Exception:
+        alt_map = {}
+
+    geaendert = sorted(s for s in set(neu_map) | set(alt_map)
+                       if neu_map.get(s) != alt_map.get(s))
+    if not geaendert:
+        print("\nLink-Sichtbarkeit unverändert — kein Neubau.")
+        return
+
+    print(f"\nLink-Sichtbarkeit geändert bei {len(geaendert)} Betrieb(en):")
+    for s in geaendert:
+        print(f"  {s}: {alt_map.get(s)} → {neu_map.get(s)}")
+    if a.kein_bauen:
+        print("--kein-bauen gesetzt: NICHT gebaut/ausgeliefert, Snapshot NICHT fortgeschrieben.")
+        return
+
+    projekt = os.path.basename(verzeichnis)
+    print("\nBaue, liefere aus und prüfe live (genau einmal) ...")
+    baue(verzeichnis)
+    liefere_aus(verzeichnis, projekt)
+    pruefe_live(verzeichnis, domain, sitemap_zahl(verzeichnis))
+    with open(stand_pfad, "w", encoding="utf-8") as f:
+        json.dump(neu_map, f, ensure_ascii=False, indent=0, sort_keys=True)
+    print(f"Fertig. Snapshot fortgeschrieben ({stand_pfad}).")
 
 
 if __name__ == "__main__":

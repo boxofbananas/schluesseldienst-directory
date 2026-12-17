@@ -57,8 +57,9 @@ verzeichnis-blueprint/
 │                      make_city_packets.py, check_city_copy.py, lint_copy.py (5),
 │                      run_batches.py (Stapelläufer für 3 und 5), check_live.py (6),
 │                      make_local_preview.py (wahlweise). Rückweg für Anträge: verkauf.py,
-│                      garantie.py (erteilen/ändern/entziehen), siegel_pruefen.py (Siegel-Einbindung
-│                      prüfen, nur Meldung), kontakt.py (Kontaktbuch & Versand-Export),
+│                      garantie.py (erteilen/ändern/entziehen/--siegel-status), siegel_pruefen.py (Siegel-Einbindung
+│                      prüfen, garantie_siegel_status setzen, Link daran koppeln, bei Änderung einmal bauen),
+│                      kontakt.py (Kontaktbuch & Versand-Export),
 │                      impressum.py (Ansprechpartner aus dem Impressum).
 │                      Nach dem Start: mail_worker.py,
 │                      mail_inbox.py, make_worker_listings.py. Die Anweisungsdateien sind
@@ -368,7 +369,7 @@ Erweiterungsstufen und dem Termin der 30-Tage-Prüfung.
 Verkaufter Platz, bestätigter Eintrag, neu erteilte oder entzogene Festpreis-Garantie
 (`geprueft`, `geprueft_jahr`, `garantie_stufen` (Türöffnungspreise), `garantie_tag` (abgeleitet),
 `garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`
-und `garantie_siegel_url`/`garantie_siegel_frist` setzen oder leeren), geänderte
+und `garantie_siegel_url`/`garantie_siegel_frist`/`garantie_siegel_status` setzen oder leeren), geänderte
 Garantiepreise, neue Stadt: CSV ändern, Gate 5 erneut laufen lassen, erneut ausliefern. **Nie eine erzeugte Seite von Hand bearbeiten.**
 
 Für einen **verkauften oder gekündigten Platz** ist das ein Befehl, nicht Handarbeit an der CSV.
@@ -415,12 +416,21 @@ Dieselben Testschalter `--kein-deploy`/`--kein-bauen` wie bei `verkauf.py`, mit 
 Schlussmeldung. `--help` ist maßgeblich. Die vor der Siegel-Regel (2026-12-02) geführten eigenen
 Betriebe sind ausgenommen und tragen `garantie_siegel_url` nicht nach; die Pflicht gilt nur für
 neue Erteilungen. `scripts/siegel_pruefen.py` ruft je Garantie-Betrieb mit gesetzter
-`garantie_siegel_url` diese Seite ab und meldet, ob dort **beides** steht: der Link auf die
-Eintragsseite und ein Siegelbild aus `/siegel/` (**nur Meldung, kein Entzug**); ein entferntes Siegel
-ist ein Entzugsgrund nach Hinweis ([[siegel-programm]]). `--siegel` zeigt den Einbaucode auch **vor**
-der Erteilung (Vorschau); die Adresse zeigt bis zur Erteilung das graue Siegel, der Betrieb kann das
-Bild also schon einbinden, bevor `--erteilen` die `--siegel-url` verlangt.
-`scripts/siegel_pruefen.py` läuft zudem **wöchentlich** per systemd-User-Timer (Units in
+`garantie_siegel_url` diese Seite ab und prüft, ob dort **beides** steht: der Link auf die
+Eintragsseite und ein Siegelbild aus `/siegel/`. Das Ergebnis schreibt es in die **geschützte Spalte
+`garantie_siegel_status`** (`gefunden` | `fehlt` | `unerreichbar:<n>`) — **nur** über
+`scripts/garantie.py --siegel-status` (durch die Sperre, nie direkt in die CSV). **Daran hängt seit
+2026-12-18 der Website-Link** eines Garantie-Betriebs ohne bezahlten Platz: sichtbar, solange die
+Schonfrist (`garantie_siegel_frist`, 14 Tage) läuft oder zuletzt `gefunden`; pausiert bei
+abgelaufener Frist ohne Siegel oder `fehlt`, bei `unerreichbar` erst ab 3 Tagen in Folge. Ausnahmen:
+Altbestand (ohne URL/Frist) und `link_follow`; bezahlte Plätze behalten den Link. Die Garantie selbst
+bleibt; der **Entzug** läuft weiter nur von Hand (ein entferntes Siegel ist ein Entzugsgrund nach
+Hinweis, [[siegel-programm]]). Ändert sich durch die Prüfung (oder durch Fristablauf) für mindestens
+einen Betrieb die Link-Sichtbarkeit, baut `siegel_pruefen.py` danach **genau einmal**, liefert aus und
+prüft live; sonst kein Neubau. `--siegel` zeigt den Einbaucode auch **vor** der Erteilung (Vorschau);
+die Adresse zeigt bis zur Erteilung den neutralen Platzhalter „in Prüfung", der Betrieb kann das Bild
+also schon einbinden, bevor `--erteilen` die `--siegel-url` verlangt.
+`scripts/siegel_pruefen.py` läuft **täglich** per systemd-User-Timer (Units in
 `scripts/systemd/`, installiert nach `~/.config/systemd/user/`, Ergebnis nur in die gitignorierte
 `output/<slug>/siegel-pruefen.log`). Einrichten: `install -m644 scripts/systemd/siegel-pruefen.*
 ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now
@@ -430,7 +440,7 @@ siegel-pruefen.timer` (Pfade in den Units sind maschinenspezifisch).
 **alleinige Wahrheit** für die operativen Spalten: `geprueft`, `geprueft_jahr`, die
 `garantie_*`-Preisspalten (`garantie_stufen`, `garantie_tag`, `garantie_anfahrt`,
 `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`), `garantie_siegel_url`,
-`garantie_siegel_frist`, `featured`, `featured_cities`, `featured_seit`,
+`garantie_siegel_frist`, `garantie_siegel_status`, `featured`, `featured_cities`, `featured_seit`,
 `premium`, `best_of_rank` und das reservierte `preisschutz`. Dorthin — und nur dorthin — schreiben
 `verkauf.py` (Plätze) und `garantie.py` (Festpreis-Garantie). `03-listings-enriched.csv` bleibt die Wahrheit
 für die **beschreibenden** Spalten (Beschreibung, Merkmale, Bewertungen, Scrape-Felder) und

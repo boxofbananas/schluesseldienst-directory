@@ -71,7 +71,7 @@ defekte Tür bleibt der „vor Arbeitsbeginn beziffert"-Fall des Serviceversprec
 
 | Stufe | Preis | Was sie bedeutet | Spalten in der CSV |
 |---|---|---|---|
-| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Türöffnungspreise in eigenen Zeitfenstern und die Anfahrt verbindlich genannt (abgeschlossene Tür und Material freiwillig), das Serviceversprechen unterschrieben; das Garantie-Siegel wird innerhalb von 14 Tagen nach der Erteilung eingebunden (Frist, keine Vorbedingung mehr) | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_stufen`, `garantie_tag`, `garantie_anfahrt`, `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url`, `garantie_siegel_frist` |
+| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Türöffnungspreise in eigenen Zeitfenstern und die Anfahrt verbindlich genannt (abgeschlossene Tür und Material freiwillig), das Serviceversprechen unterschrieben; das Garantie-Siegel wird innerhalb von 14 Tagen nach der Erteilung eingebunden (Frist, keine Vorbedingung mehr) | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_stufen`, `garantie_tag`, `garantie_anfahrt`, `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url`, `garantie_siegel_frist`, `garantie_siegel_status` |
 | **Premium / Top-Platzierung** (Premium-Eintrag, Stadt-Premium, Top-Platzierung) | kostenpflichtig, siehe `templates/featured-tiers.md` | bessere Platzierung, Fotos, Website- und Profil-Link als bezahlt gekennzeichnet (`rel="sponsored"`) | `premium`, `featured`, `best_of_rank` |
 
 **Die Garantie ist nicht kaufbar. Bezahlt wird nur Sichtbarkeit.** Dieser Satz steht wörtlich
@@ -253,6 +253,30 @@ externe Schrift). Vorlagen und Jahreswechsel: `templates/siegel/` samt Generator
 Einbaucode gibt `scripts/garantie.py --siegel [--form rund|quer]` aus. Das Siegel ist kostenlos und
 gehört zu keiner Stufe ([[authority-and-links]]). `scripts/siegel_pruefen.py` prüft je Garantie-Betrieb,
 ob auf der Siegel-Seite **beides** steht: der Link auf die Eintragsseite und ein Bild aus `/siegel/`.
+
+## Der Website-Link hängt am eingebundenen Siegel (seit 2026-12-18)
+
+Für Garantie-Betriebe **ohne bezahlten Platz** ist der Website-Link an das eingebundene Siegel
+gekoppelt (`load.mjs` → `garantieLinkSichtbar`, Regel auch in `siegel_pruefen.py` → `link_sichtbar`,
+beide müssen übereinstimmen):
+
+- **Sichtbar**, solange die Schonfrist (`garantie_siegel_frist`, 14 Tage) läuft **oder** die letzte
+  Prüfung `garantie_siegel_status` = `gefunden` ergab.
+- **Pausiert**, wenn die Frist ohne gefundenes Siegel abgelaufen ist **oder** ein früher gefundenes
+  Siegel fehlt (`fehlt`). Bei „Seite nicht erreichbar" (`unerreichbar:<n>`) erst **nach drei Tagen in
+  Folge** (n ≥ 3), nicht sofort.
+- **Ausnahmen unverändert:** Altbestand eigener Betriebe (weder Siegel-URL noch Frist) und
+  `link_follow` behalten den Link; **bezahlte Plätze** behalten ihren Link unabhängig vom Siegel.
+- Die **Garantie selbst** (Preise, Siegel-Bild, Platzierung) bleibt bestehen; nur der Link pausiert.
+  Der **Entzug** läuft weiter nur von Hand ([[refresh-and-upkeep]]).
+
+Die geschützte Spalte `garantie_siegel_status` (`gefunden` | `fehlt` | `unerreichbar:<n>`) setzt
+`siegel_pruefen.py` täglich über `scripts/garantie.py --siegel-status` — **nie** am Guard vorbei.
+Ändert sich dadurch für mindestens einen Betrieb die Link-Sichtbarkeit (auch nur durch Fristablauf),
+baut `siegel_pruefen.py` danach **genau einmal**, liefert aus und prüft live; sonst kein Neubau. Den
+letzten ausgelieferten Stand hält die gitignorierte `output/<slug>/siegel-link-stand.json`. In der KV
+trägt `siegel:<slug>` zusätzlich `link_sichtbar` (true/false), damit LeadHawk es in der Erinnerung
+nennen kann.
 
 ## Reserviert, nicht gebaut: Stufe „Preisschutz"
 
