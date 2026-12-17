@@ -7,6 +7,7 @@
 /services/* /leistungen/:splat 301
 /auszeichnung/merz-sicherheit-einbruchschutz-schliessanlagen-schluesseldienst-mannheim/ /firma/baden-wuerttemberg/mannheim/merz-sicherheit-einbruchschutz-schliessanlagen-schluesseldienst-mannheim/ 301
 /auszeichnung/schluesseldienst-schnell-rein-muelheim-an-der-ruhr/ /firma/nordrhein-westfalen/muelheim-an-der-ruhr/schluesseldienst-schnell-rein-muelheim-an-der-ruhr/ 301
+/auszeichnung/schluesselfix-koeln/ /firma/nordrhein-westfalen/koeln/schluesselfix-koeln/ 301
 /auszeichnung/heidelberg-schluesseldienst-heidelberg/ /firma/baden-wuerttemberg/heidelberg/heidelberg-schluesseldienst-heidelberg/ 301
 /auszeichnung/mein-schluesseldienst-hockenheim-hockenheim/ /firma/baden-wuerttemberg/hockenheim/mein-schluesseldienst-hockenheim-hockenheim/ 301
 /auszeichnung/kurpfalz-schluesseldienst-wiesloch-wiesloch/ /firma/baden-wuerttemberg/wiesloch/kurpfalz-schluesseldienst-wiesloch-wiesloch/ 301
@@ -28,6 +29,8 @@
 /badge/merz-sicherheit-einbruchschutz-schliessanlagen-schluesseldienst-mannheim.svg /siegel/merz-sicherheit-einbruchschutz-schliessanlagen-schluesseldienst-mannheim.png 301
 /auszeichnung/schluesseldienst-schnell-rein-muelheim-an-der-ruhr.svg /siegel/schluesseldienst-schnell-rein-muelheim-an-der-ruhr.png 301
 /badge/schluesseldienst-schnell-rein-muelheim-an-der-ruhr.svg /siegel/schluesseldienst-schnell-rein-muelheim-an-der-ruhr.png 301
+/auszeichnung/schluesselfix-koeln.svg /siegel/schluesselfix-koeln.png 301
+/badge/schluesselfix-koeln.svg /siegel/schluesselfix-koeln.png 301
 /auszeichnung/heidelberg-schluesseldienst-heidelberg.svg /siegel/heidelberg-schluesseldienst-heidelberg.png 301
 /badge/heidelberg-schluesseldienst-heidelberg.svg /siegel/heidelberg-schluesseldienst-heidelberg.png 301
 /auszeichnung/mein-schluesseldienst-hockenheim-hockenheim.svg /siegel/mein-schluesseldienst-hockenheim-hockenheim.png 301

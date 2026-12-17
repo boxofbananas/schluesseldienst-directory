@@ -1447,3 +1447,12 @@ Zahlen, was auf Freigabe wartet.
   bis 2026-12-31. Gebaut, auf main ausgeliefert, check_live 2823 bestanden. Live gegengeprüft: Eintragsseite,
   Mülheimer Stadtkarte „Türöffnung ab 79 €", Siegel /siegel/<slug>.webp + .png (HTTP 200, farbig/gültig, 10,5 %
   Farbanteil). Glückwunschmail als Text an den Betreiber ausgegeben (LeadHawk-Versand).
+
+- 2026-12-17 — Schlüsselfix Köln (schluesselfix-koeln) Festpreis-Garantie 2026 ERTEILT (Preise per Mail,
+  Zusage „nicht mehr als den genannten Festpreis", Impressum am 13.12. geprüft): Türöffnung Mo–Fr 6–22 Uhr
+  (außer Feiertage) 94 €, Nachts/Wochenende/Feiertage 169 €, Anfahrt 0 €; Fräseinsatz (30 €, nur nach
+  Zustimmung) NICHT als Feld — fällt unter „Sonderfälle vor Arbeitsbeginn beziffert"; Siegel-Frist bis
+  2026-12-31. Gebaut, auf main ausgeliefert, check_live 2823 bestanden. Live gegengeprüft: beide Preise +
+  „Anfahrt im Preis enthalten", Kölner Stadtkarte „Türöffnung ab 94 €", Website-Link (schluesselfix.de)
+  sichtbar, Siegel webp/png HTTP 200 farbig/gültig. kontakt.py eintragen (email, „Garantie erteilt, Preise
+  per Mail").
