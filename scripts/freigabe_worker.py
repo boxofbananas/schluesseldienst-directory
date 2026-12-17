@@ -23,6 +23,14 @@ Sperren: ein flock gegen parallele Läufe; die Queue wird streng sequentiell gel
 verkauf.py/Deployments gleichzeitig). Fehler gehen über /notify (Mail) UND als fehler:-KV-Satz UND
 ins Log — nie still. Tokens werden nie ausgegeben und in Ausgaben redigiert.
 
+Zweiter Auftragstyp (seit 2026-12-17): Festpreis-Garantie freischalten. LeadHawk schreibt
+  garantie-freigabe:<antrags-key>  mit {slug, tag, abend, nacht, anfahrt, zylinder, zylinder5mm,
+    [jahr], [siegel_url], [frist_siegel=14], [probe], zeit}
+Der Worker führt  garantie.py --erteilen … --frist-siegel 14 --bestaetigt  aus (baut, liefert aus,
+check_live), prüft die Garantie live und schreibt  ergebnis:<antrags-key>  mit
+    {status, grund, eintrag_url, live_geprueft, siegel_code, zeit, probe}
+(siegel_code = HTML-Schnipsel aus garantie.py --siegel). --probe wie bei den Plätzen (Vorschau).
+
   python3 scripts/freigabe_worker.py                      # Produktionslauf (vom Timer benutzt)
   python3 scripts/freigabe_worker.py --probe --nur <key>  # Trockenlauf gegen die Vorschau
   python3 scripts/freigabe_worker.py --liste              # offene/erledigte Freigaben zeigen
@@ -35,6 +43,7 @@ REPO = os.path.dirname(HIER)
 SLUG = "schluesseldienste-deutschland"
 SITE = os.path.join(REPO, "output", SLUG, "site")
 VERKAUF = os.path.join(HIER, "verkauf.py")
+GARANTIE = os.path.join(HIER, "garantie.py")
 NS_ID = "31cfe34f7c08485c8708c642f0fc7781"
 DOMAIN = "die-besten-schluesseldienste.de"
 PREVIEW_FALLBACK = f"https://vorschau.{SLUG}.pages.dev"
@@ -334,7 +343,136 @@ def verarbeite(key, probe, nur_dieser):
         notify_fehler(buchungskey, slug, aktion, grund, auszug)
 
 
+def siegel_code(slug):
+    """HTML-Schnipsel (verlinktes <picture>) aus garantie.py --siegel; '' wenn nicht ermittelbar."""
+    try:
+        r = subprocess.run([sys.executable, GARANTIE, "--slug", slug, "--siegel"],
+                           cwd=REPO, capture_output=True, text=True, env=deploy_env(), timeout=200)
+    except Exception:
+        return ""
+    m = re.search(r'<a href="https://[^"]+"><picture>.*?</picture></a>', r.stdout, re.S)
+    return m.group(0) if m else ""
+
+
+def live_garantie(base, slug):
+    """Gibt (eintrag_url, bool): zeigt die Eintragsseite jetzt die aktive Festpreis-Garantie?"""
+    info = lookup(base, slug)
+    if not info:
+        return "", False
+    url = base + info["path"]
+    code, html = hole(url)
+    if code != 200:
+        return url, False
+    return url, ("Festpreis-Garantie" in html and "Noch keine Festpreis-Garantie" not in html)
+
+
+def verarbeite_garantie(key, probe, nur_dieser):
+    antragkey = key[len("garantie-freigabe:"):]
+    roh = kv_get(key)
+    if roh is None:
+        log(f"  {key}: nicht lesbar, übersprungen")
+        return
+    try:
+        fr = json.loads(roh)
+    except Exception:
+        log(f"  {key}: ungültiges JSON, übersprungen")
+        return
+
+    # Idempotenz / Trennung Probe vs. Produktion — wie bei den Plätzen
+    erg_roh = kv_get("ergebnis:" + antragkey)
+    erg = json.loads(erg_roh) if erg_roh else None
+    if not probe:
+        if fr.get("probe") is True:
+            log(f"  {key}: Probe-Schlüssel, im Produktionslauf übersprungen")
+            return
+        if fr.get("verarbeitet"):
+            log(f"  {key}: bereits verarbeitet, übersprungen")
+            return
+        if erg and erg.get("probe") is not True:
+            log(f"  {key}: ergebnis: liegt schon vor, übersprungen")
+            return
+
+    slug = str(fr.get("slug") or "")
+    felder = ("tag", "abend", "nacht", "anfahrt", "zylinder", "zylinder5mm")
+    preise = {k: re.sub(r"[^\d]", "", str(fr.get(k) if fr.get(k) is not None else "")) for k in felder}
+    # anfahrt darf 0 sein; die 0 aus dem Satz erhalten
+    if str(fr.get("anfahrt")).strip() == "0":
+        preise["anfahrt"] = "0"
+
+    grund = ""
+    if not slug:
+        grund = "kein Slug"
+    else:
+        fehlend = [k for k in felder if preise[k] == "" and not (k == "anfahrt" and str(fr.get("anfahrt")).strip() == "0")]
+        if fehlend:
+            grund = "unvollständige Preise: " + ", ".join("--" + k for k in fehlend)
+        elif not preise["tag"].isdigit() or int(preise["tag"]) <= 0:
+            grund = "Grundpreis (tag) fehlt oder ist 0"
+
+    eintrag_url, live, siegel, auszug = "", False, "", ""
+    if grund:
+        status = "abgelehnt"
+        log(f"  {key}: abgelehnt — {grund}")
+    else:
+        args = [sys.executable, GARANTIE, "--slug", slug, "--erteilen",
+                "--tag", preise["tag"], "--abend", preise["abend"], "--nacht", preise["nacht"],
+                "--anfahrt", preise["anfahrt"] or "0", "--zylinder", preise["zylinder"],
+                "--zylinder5mm", preise["zylinder5mm"], "--bestaetigt"]
+        if fr.get("siegel_url"):
+            args += ["--siegel-url", str(fr["siegel_url"])]
+        else:
+            args += ["--frist-siegel", str(int(fr.get("frist_siegel") or 14))]
+        if fr.get("jahr"):
+            args += ["--jahr", str(int(fr["jahr"]))]
+        if probe:
+            args += ["--kein-deploy"]
+        log(f"  {key}: Garantie erteilen {slug} ({'PROBE/Vorschau' if probe else 'Produktion'}) …")
+        r = subprocess.run(args, cwd=REPO, capture_output=True, text=True, env=deploy_env())
+        auszug = redact(r.stdout + r.stderr)
+        if r.returncode != 0:
+            m = re.search(r"(ABBRUCH|FEHLER):.*", auszug)
+            grund = (m.group(0) if m else f"garantie.py exit {r.returncode}")
+            status = "abgelehnt"
+            log(f"  {key}: abgelehnt — {grund}")
+        elif probe:
+            base, dout = preview_deploy()
+            if base is None:
+                grund, status, auszug = "Vorschau-Deploy fehlgeschlagen", "abgelehnt", dout
+                log(f"  {key}: {grund}")
+            else:
+                eintrag_url, live = live_garantie(base, slug)
+                siegel = siegel_code(slug)
+                status = "erledigt"
+                log(f"  {key}: erledigt (Vorschau {base}), live_geprueft={live}")
+        else:
+            # garantie.py --erteilen hat selbst gebaut, auf main ausgeliefert und check_live geführt.
+            eintrag_url, live = live_garantie(f"https://{DOMAIN}", slug)
+            siegel = siegel_code(slug)
+            status = "erledigt"
+            log(f"  {key}: erledigt (Produktion), live_geprueft={live}")
+
+    satz = {"status": status, "grund": grund, "eintrag_url": eintrag_url,
+            "live_geprueft": live, "siegel_code": siegel, "zeit": jetzt(), "probe": bool(probe)}
+    kv_put("ergebnis:" + antragkey, json.dumps(satz, ensure_ascii=False))
+
+    fr2 = dict(fr)
+    fr2["probe_verarbeitet" if probe else "verarbeitet"] = jetzt()
+    fr2["ergebnis_status"] = status
+    kv_put(key, json.dumps(fr2, ensure_ascii=False))
+
+    if status != "erledigt":
+        notify_fehler(antragkey, slug, "garantie-erteilen", grund, auszug)
+
+
 def liste():
+    for key in sorted(kv_list("garantie-freigabe:")):
+        ak = key[len("garantie-freigabe:"):]
+        fr = json.loads(kv_get(key) or "{}")
+        erg = kv_get("ergebnis:" + ak)
+        es = json.loads(erg).get("status") if erg else "—"
+        log(f"{key}\n  garantie-erteilen {fr.get('slug')} tag={fr.get('tag')} "
+            f"probe={fr.get('probe', False)} verarbeitet={fr.get('verarbeitet') or fr.get('probe_verarbeitet') or '—'} "
+            f"ergebnis={es}")
     for key in sorted(kv_list("freigabe:")):
         bk = key[len("freigabe:"):]
         fr = json.loads(kv_get(key) or "{}")
@@ -370,19 +508,26 @@ def main():
 
     try:
         if a.nur:
-            keys = ["freigabe:" + a.nur]
+            # --nur <key>: den passenden Auftrag finden (Platz oder Garantie)
+            keys = [pre + a.nur for pre in ("garantie-freigabe:", "freigabe:") if kv_get(pre + a.nur) is not None]
+            if not keys:
+                keys = ["freigabe:" + a.nur]
         else:
-            keys = sorted(kv_list("freigabe:"))
+            keys = sorted(kv_list("garantie-freigabe:")) + sorted(kv_list("freigabe:"))
         if not keys:
             log("Keine offenen Freigaben.")
             return
         log(f"{len(keys)} Freigabe-Schlüssel, Modus={'PROBE' if a.probe else 'Produktion'}.")
         for key in keys:
             try:
-                verarbeite(key, a.probe, a.nur)
+                if key.startswith("garantie-freigabe:"):
+                    verarbeite_garantie(key, a.probe, a.nur)
+                else:
+                    verarbeite(key, a.probe, a.nur)
             except Exception as e:
                 log(f"  {key}: FEHLER {redact(str(e))}")
-                notify_fehler(key[len('freigabe:'):], "", "", redact(str(e)), "")
+                pre = "garantie-freigabe:" if key.startswith("garantie-freigabe:") else "freigabe:"
+                notify_fehler(key[len(pre):], "", "", redact(str(e)), "")
     finally:
         fcntl.flock(lf, fcntl.LOCK_UN)
         lf.close()

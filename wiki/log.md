@@ -1382,3 +1382,25 @@ Zahlen, was auf Freigabe wartet.
   Build-CSV über `apply_exclusions.py` in Original-Spaltenreihenfolge → Diff genau eine Zeile (zwei
   Zellen). Eintragsseite ohne Autoschlüssel/„Auto-", Anschrift unverändert, `/leistungen/autoschluessel/`
   844 → 843. Gebaut, auf main ausgeliefert, `check_live --expect-urls 2823` bestanden, live gegengeprüft.
+
+- 2026-12-17 — Festpreis-Garantie automatisiert (freigegebene Regeln A+B aus siegel-programm.md).
+  **Regel A** (Voraussetzung 7 neu): Garantie wird nach Bestätigung der Preise erteilt, Siegel danach
+  innerhalb von 14 Tagen eingebunden; nach 14 Tagen Erinnerung, nach 21 Tagen Entzug vorgeschlagen
+  (nie automatisch). **Regel B**: kein Pflicht-Anruf mehr — Telefon/Impressum/Bewertungen automatisch,
+  Preise schriftlich; auf `/festpreis-garantie/` und dem Antrag „wir rufen einmal an" → „bei Rückfragen
+  melden wir uns" (gebaut, lint `--erlaube-rechtswoerter` bestanden, auf main ausgeliefert, check_live
+  2823, live gegengeprüft). Gebaut: (1) `garantie.py --erteilen` ohne `--siegel-url` erlaubt, wenn
+  `--frist-siegel [TAGE]` (Standard 14) gesetzt ist → Spalte `garantie_siegel_frist` (Datum), in
+  `_listings_guard.PROTECTED`; Alt-Ausnahme eigener Betriebe bleibt. (2) `garantie_vorpruefung.py` (neu):
+  liest neue `garantie:`-Anträge aus KV, prüft Telefon/Bewertungen/Impressum/Anrufannahme, schlägt die
+  sechs Preisfelder + offene Ja/Nein-Fragen vor, schreibt `garantie-pruefung:<antrags-key>` (JSON); eigener
+  systemd-Timer alle 5 Min. Am echten Schnell-Rein-Antrag geprüft (alle 4 Voraussetzungen erfüllt, 7 Fragen).
+  (3) `freigabe_worker.py` erweitert: Aufträge `garantie-freigabe:<key>` (slug + sechs Preise) → `garantie.py
+  --erteilen … --frist-siegel 14 --bestaetigt`, baut/liefert aus/check_live, schreibt `ergebnis:<key>`
+  (status, eintrag_url, live_geprueft, siegel_code = HTML aus `--siegel`); `--probe` gegen die Vorschau.
+  (4) `siegel_pruefen.py` erweitert: für Garantie-Betriebe mit Frist (noch ohne `garantie_siegel_url`) die
+  Website durchsuchen (Startseite + Unterseiten, höchstens 20 Abrufe) nach dem Eintrags-Link; gefunden →
+  `garantie_siegel_url` per `garantie.py --aendern --kein-bauen` (kein Neubau) + KV `siegel:<slug>=gefunden`;
+  sonst nach Frist `siegel:<slug>=offen|erinnerung|entzug_vorschlag`, nie selbst entzogen; Timer jetzt täglich.
+  wiki/konventionen.md und AGB NICHT geändert — zwei Widersprüche zu konventionen.md nur gemeldet
+  (Z. 166–167 Pflicht-Anruf; Z. 182–185 „ohne eingebundenes Siegel keine Erteilung").

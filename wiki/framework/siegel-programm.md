@@ -2,7 +2,7 @@
 title: Festpreis-Garantie
 type: framework
 status: stable
-updated: 2026-12-04
+updated: 2026-12-17
 ---
 
 # Festpreis-Garantie
@@ -71,7 +71,7 @@ Festpreis, sondern der „vor Arbeitsbeginn beziffert"-Fall des Serviceversprech
 
 | Stufe | Preis | Was sie bedeutet | Spalten in der CSV |
 |---|---|---|---|
-| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Preise verbindlich genannt (Grundpreis, zwei Zuschläge, Anfahrt, zwei Material), das Serviceversprechen unterschrieben und das Garantie-Siegel auf seiner Website eingebunden | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`, `garantie_anfahrt`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url` |
+| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Preise verbindlich genannt (Grundpreis, zwei Zuschläge, Anfahrt, zwei Material), das Serviceversprechen unterschrieben; das Garantie-Siegel wird innerhalb von 14 Tagen nach der Erteilung eingebunden (Frist, keine Vorbedingung mehr) | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`, `garantie_anfahrt`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url`, `garantie_siegel_frist` |
 | **Premium / Top-Platzierung** (Premium-Eintrag, Stadt-Premium, Top-Platzierung) | kostenpflichtig, siehe `templates/featured-tiers.md` | bessere Platzierung, Fotos, Website- und Profil-Link als bezahlt gekennzeichnet (`rel="sponsored"`) | `premium`, `featured`, `best_of_rank` |
 
 **Die Garantie ist nicht kaufbar. Bezahlt wird nur Sichtbarkeit.** Dieser Satz steht wörtlich
@@ -85,8 +85,9 @@ Voraussetzungen nicht veröffentlicht sind, ist angreifbar; deshalb ist die Ver�
 Pflicht und nicht Kür. Wortlaut wie in [[konventionen]]:
 
 - vollständiges Impressum auf der eigenen Website
-- eine Telefonnummer, unter der der Betrieb erreichbar ist und bei der Prüfung tatsächlich
-  abgehoben hat; die Nummer wird vor der Erteilung angerufen
+- eine Telefonnummer, unter der der Betrieb erreichbar ist; sie wird automatisch gegen den
+  Eintrag geprüft (seit 2026-12-17 **kein Pflicht-Anruf mehr**), bei Rückfragen meldet sich der
+  Herausgeber
 - die Preise verbindlich genannt: der Grundpreis der Türöffnung (werktags 7–20 Uhr), die beiden
   benannten Zuschläge (abends/Wochenende/Feiertag sowie nachts 0–7 Uhr, nicht kumulativ) und die
   Anfahrt; und – für die abgeschlossene Tür – die beiden Materialpreise (Standardzylinder,
@@ -104,13 +105,18 @@ Pflicht und nicht Kür. Wortlaut wie in [[konventionen]]:
   als Standard
 - das Garantie-Siegel sichtbar auf der eigenen Website eingebunden (der Garantie-Nachweis, das
   verlinkte Siegel, das auf die Eintragsseite führt). So steht die Garantie dort, wo der Kunde
-  den Betrieb zuerst sieht, und führt zurück zu den öffentlich genannten Preisen. Ohne
-  eingebundenes Siegel wird die Garantie nicht erteilt; wird es später entfernt, ist die
-  Voraussetzung nicht mehr erfüllt und die Garantie wird nach einem Hinweis entzogen. Das ist
-  sachlich die Einbindung des eigenen Garantie-Nachweises, kein Linktausch gegen eine
-  Gegenleistung. **Eigene Betriebe** binden das Siegel höchstens auf **einer Unterseite** ein, nie
-  seitenweit (etwa im Kopf- oder Fußbereich jeder Seite), damit kein verräterischer Footprint
-  zwischen Verzeichnis und eigenen Websites entsteht ([[footprint-rules]]).
+  den Betrieb zuerst sieht, und führt zurück zu den öffentlich genannten Preisen. **Seit
+  2026-12-17 ist das Siegel keine Vorbedingung mehr, sondern eine Frist:** Die Garantie wird nach
+  der schriftlichen Bestätigung der Preise erteilt (`garantie.py --erteilen … --frist-siegel`,
+  Standard 14 Tage; das Skript setzt dann `garantie_siegel_frist` auf das Fristdatum und erlaubt
+  die Erteilung ohne `--siegel-url`). Das Siegel muss innerhalb von **14 Tagen** nach der Erteilung
+  eingebunden sein. Nach 14 Tagen ohne Siegel: **Erinnerung**. Nach 21 Tagen ohne Siegel oder bei
+  späterer Entfernung: der **Entzug wird vorgeschlagen, nie automatisch** (`siegel_pruefen.py`
+  meldet `erinnerung` bzw. `entzug_vorschlag` in KV, entzieht aber nichts; der Entzug geht von Hand
+  mit `garantie.py --entziehen`). Das ist sachlich die Einbindung des eigenen Garantie-Nachweises,
+  kein Linktausch gegen eine Gegenleistung. **Eigene Betriebe** binden das Siegel höchstens auf
+  **einer Unterseite** ein, nie seitenweit (etwa im Kopf- oder Fußbereich jeder Seite), damit kein
+  verräterischer Footprint zwischen Verzeichnis und eigenen Websites entsteht ([[footprint-rules]]).
 
 ## Was die Garantie ausdrücklich nicht ist
 
@@ -143,18 +149,24 @@ Auf `/festpreis-garantie/` steht in eigenen Sätzen:
    beiden Zuschläge (abends/Wochenende/Feiertag; nachts 0–7 Uhr) und die Anfahrt (`0` = enthalten),
    und zwei für das Material (Standardzylinder, Aufschlag je 5 mm Mehrlänge) – sonstige Zuschläge,
    das Serviceversprechen zum Unterschreiben.
-2. **Prüfung.** Der Herausgeber prüft **von Hand** gegen die sieben Voraussetzungen: Impressum
-   der Website, Telefonnummer anrufen, Bewertungen zählen, Callcenter-Weiterleitung
-   ausschließen, Preise auf Vollständigkeit und Plausibilität lesen, Serviceversprechen
-   entgegennehmen und auf der Website nachsehen, ob das Garantie-Siegel eingebunden ist. Keine
-   Automatik, kein Skript entscheidet das.
+2. **Vorprüfung (automatisch).** `scripts/garantie_vorpruefung.py` (5-Minuten-Timer) prüft jeden
+   neuen `garantie:`-Antrag aus KV: Telefon gegen den Eintrag, Bewertungen, Impressum (ein Abruf,
+   eigener User-Agent), Anrufannahme und schlägt die Preis-Zuordnung auf die sechs Felder vor
+   („angezeigte Garantie nie unter dem echten Preis") samt offener Ja/Nein-Fragen. Das Ergebnis
+   steht als `garantie-pruefung:<antrags-key>` in KV. **Kein Pflicht-Anruf mehr** (seit 2026-12-17);
+   die Preise bestätigt der Betrieb schriftlich, bei Rückfragen meldet sich der Herausgeber. Der
+   Herausgeber liest die Vorprüfung, holt die Preisbestätigung ein und gibt dann frei; kein Skript
+   entscheidet die Erteilung allein.
 3. **Eintragen.** Bei Erfolg mit `scripts/garantie.py --erteilen`: Das Skript setzt in
    `site/src/data/listings.csv` die Spalten `geprueft` = `true`, `geprueft_jahr` = Jahr der
    Prüfung, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`,
    `garantie_anfahrt` (Dienstleistung), `garantie_zylinder` und `garantie_zylinder_5mm`
-   (Material) auf die genannten Beträge und `garantie_siegel_url` auf die mit `--siegel-url`
-   genannte Seite, auf der das Siegel steht. Ohne `--siegel-url` erteilt das Skript nicht. Bei
-   Misserfolg: nichts setzen und dem Betrieb schreiben, welche Voraussetzung fehlt.
+   (Material) auf die genannten Beträge und – falls schon bekannt – `garantie_siegel_url` auf die
+   mit `--siegel-url` genannte Seite. **Ohne `--siegel-url` erteilt das Skript nur mit
+   `--frist-siegel` (Standard 14 Tage); es setzt dann `garantie_siegel_frist` auf das Fristdatum**
+   und die Siegel-Einbindung wird per Frist nachgehalten (siehe Voraussetzung 7). Freigeschaltet
+   wird per `garantie-freigabe:<key>` über `scripts/freigabe_worker.py`. Bei Misserfolg: nichts
+   setzen und dem Betrieb schreiben, welche Voraussetzung fehlt.
 4. **Neu bauen.** Gate 5 erneut laufen lassen ([[master-template]]: nie eine erzeugte Seite
    von Hand bearbeiten).
 5. **Ausliefern.** Gate 6 beziehungsweise der Redeploy.

@@ -1,9 +1,11 @@
 [Unit]
-Description=Woechentlich die Siegel-Einbindung der Garantie-Betriebe pruefen
+Description=Taeglich die Siegel-Einbindung der Garantie-Betriebe pruefen und die Siegel-Frist ueberwachen
 
 [Timer]
-# Montags 05:00 Uhr, mit Nachholen (Persistent) falls der Rechner zu der Zeit aus war.
-OnCalendar=Mon *-*-* 05:00:00
+# Taeglich 05:00 Uhr, mit Nachholen (Persistent) falls der Rechner zu der Zeit aus war.
+# Taeglich (nicht mehr woechentlich), damit die 14-/21-Tage-Frist der neuen Siegel-Regel auf den Tag
+# genau ueberwacht wird (wiki/framework/siegel-programm.md, Voraussetzung 7).
+OnCalendar=*-*-* 05:00:00
 Persistent=true
 RandomizedDelaySec=30min
 

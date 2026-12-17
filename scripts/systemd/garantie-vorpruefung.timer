@@ -1,0 +1,10 @@
+[Unit]
+Description=Alle 5 Minuten neue Festpreis-Garantie-Antraege automatisch vorpruefen
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+RandomizedDelaySec=20
+
+[Install]
+WantedBy=timers.target

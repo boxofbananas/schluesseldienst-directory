@@ -7,11 +7,15 @@ Dieses Skript macht daraus einen Aufruf — nach dem Muster von scripts/verkauf.
 Infrastruktur (Build-Verzeichnis finden, bauen, ausliefern, check_live.py, Sperre, Testschalter)
 teilt.
 
-    # erteilen: alle sechs Preise, die Siegel-Seite (--siegel-url, Pflicht), Jahr optional,
-    # --bestaetigt nötig
+    # erteilen: alle sechs Preise, Voraussetzung 7 (entweder --siegel-url ODER --frist-siegel),
+    # Jahr optional, --bestaetigt nötig
     python3 scripts/garantie.py --slug <slug> --erteilen \\
         --tag 89 --abend 30 --nacht 40 --anfahrt 0 --zylinder 39 --zylinder5mm 3 \\
         --siegel-url https://betrieb.de/ [--jahr 2026] --bestaetigt
+    # oder mit Frist statt Siegel-Seite (seit 2026-12-17): Garantie jetzt, Siegel binnen 14 Tagen
+    python3 scripts/garantie.py --slug <slug> --erteilen \\
+        --tag 89 --abend 30 --nacht 40 --anfahrt 0 --zylinder 39 --zylinder5mm 3 \\
+        --frist-siegel 14 --bestaetigt
 
     # ändern: nur die genannten Preise (der Betrieb muss schon geprueft sein)
     python3 scripts/garantie.py --slug <slug> --aendern --tag 95 --nacht 45
@@ -35,13 +39,14 @@ aus den Daten lesbar sind, und nennt die, die Daniel von Hand bestätigen muss:
   lesbar  (4) ab 5 Bewertungen Schnitt ≥ 4,0 — sonst Abbruch; bei weniger als 5 Bewertungen
               entscheiden laut Satzung die übrigen Voraussetzungen, kein Abbruch
   gesetzt (3) die sechs Preise — als Pflichtangaben beim Erteilen
-  gesetzt (7) das Garantie-Siegel auf der eigenen Website — die Seite ist mit --siegel-url
-              Pflicht beim Erteilen (ohne sie keine Erteilung); scripts/siegel_pruefen.py sieht
-              später nach, ob der Link dort noch steht (nur Meldung, kein Entzug)
+  gesetzt (7) das Garantie-Siegel auf der eigenen Website — beim Erteilen entweder --siegel-url
+              (Siegel schon eingebunden) ODER --frist-siegel [TAGE] (Standard 14): dann wird jetzt
+              erteilt und garantie_siegel_frist gesetzt; scripts/siegel_pruefen.py hält die Frist
+              nach (Erinnerung nach 14, Entzugsvorschlag nach 21 Tagen, nie automatisch)
   von Hand (1) vollständiges Impressum, (5) kein Callcenter ohne Ortsbezug,
               (6) unterschriebenes Serviceversprechen — mit --bestaetigt zu bestätigen
 Die vor dieser Regel geführten eigenen Betriebe sind ausgenommen; die Pflicht gilt nur für neue
-Erteilungen (sie tragen --siegel-url nicht nach).
+Erteilungen (sie tragen weder --siegel-url noch eine Frist nach).
 
 Die Schalter --kein-deploy und --kein-bauen sind nur zum Testen; im Normalbetrieb läuft die ganze
 Kette (bauen, ausliefern, prüfen) mit derselben lauten Schlussmeldung wie verkauf.py.
@@ -73,6 +78,7 @@ csv.field_size_limit(10**9)
 G_FLAG = "geprueft"
 G_JAHR = "geprueft_jahr"
 G_SIEGEL = "garantie_siegel_url"
+G_FRIST = "garantie_siegel_frist"   # ISO-Datum: bis dahin muss das Siegel eingebunden sein (Frist-Weg)
 PREIS_SPALTEN = [
     ("tag", "garantie_tag", "Grundpreis Türöffnung werktags", True),
     ("abend", "garantie_zuschlag_abend", "Zuschlag abends/Wochenende/Feiertag", False),
@@ -81,7 +87,7 @@ PREIS_SPALTEN = [
     ("zylinder", "garantie_zylinder", "Standardzylinder (Material)", False),
     ("zylinder5mm", "garantie_zylinder_5mm", "Aufschlag je 5 mm Mehrlänge", False),
 ]
-GARANTIE_SPALTEN = [G_FLAG, G_JAHR] + [s[1] for s in PREIS_SPALTEN] + [G_SIEGEL]
+GARANTIE_SPALTEN = [G_FLAG, G_JAHR] + [s[1] for s in PREIS_SPALTEN] + [G_SIEGEL, G_FRIST]
 
 HB_FELDER = ["datum", "aktion", "eintrag_slug", "jahr",
              "tag", "abend", "nacht", "anfahrt", "zylinder", "zylinder_5mm", "notiz"]
@@ -152,9 +158,9 @@ def vorpruefung(r):
 
     # (2) Telefonnummer vorhanden — lesbar
     if (r.get("phone") or "").strip():
-        hinweise.append("(2) Telefonnummer vorhanden — vor der Erteilung anrufen, ob tatsächlich abgehoben wird.")
+        hinweise.append("(2) Telefonnummer vorhanden — automatisch geprüft; bei Rückfragen melden (kein Pflicht-Anruf mehr).")
     else:
-        harte.append("(2) Keine Telefonnummer im Eintrag. Die Nummer wird vor der Erteilung angerufen; ohne Nummer nicht erteilbar.")
+        harte.append("(2) Keine Telefonnummer im Eintrag. Ohne Nummer nicht erteilbar.")
 
     # (4) Bewertungen — lesbar, aber kein Riegel bei weniger als 5
     reviews = ganzzahl(r.get("reviews"))
@@ -180,11 +186,13 @@ def vorpruefung(r):
     manuell.append("(5) Keine Weiterleitung an ein Callcenter ohne Ortsbezug — von Hand prüfen." + callcenter_hinweis)
     manuell.append("(6) Unterschriebenes Serviceversprechen (fünf Zusagen) — von Hand prüfen.")
 
-    # (7) Garantie-Siegel auf der eigenen Website — die Seite ist mit --siegel-url Pflicht.
+    # (7) Garantie-Siegel: entweder Seite gesetzt (--siegel-url) oder per Frist (--frist-siegel).
     if (r.get(G_SIEGEL) or "").strip():
         hinweise.append(f"(7) Siegel-Seite gesetzt ({r.get(G_SIEGEL)}) — auf Einbindung prüfen (siegel_pruefen.py).")
+    elif (r.get(G_FRIST) or "").strip():
+        hinweise.append(f"(7) Siegel-Frist bis {r.get(G_FRIST)} — Einbindung wird nachgehalten (siegel_pruefen.py).")
     else:
-        manuell.append("(7) Garantie-Siegel auf der eigenen Website — Seite mit --siegel-url angeben; ohne sie keine Erteilung.")
+        manuell.append("(7) Garantie-Siegel: --siegel-url <Seite mit Siegel> ODER --frist-siegel [TAGE] (Standard 14).")
     return harte, manuell, hinweise
 
 
@@ -242,13 +250,24 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
     if ganzzahl(werte["garantie_tag"]) <= 0:
         fehler("Der Grundpreis (--tag) muss größer als 0 sein.")
 
-    # Voraussetzung 7: das Garantie-Siegel auf der eigenen Website. Die Seite ist Pflicht.
+    # Voraussetzung 7 (seit 2026-12-17): entweder die Siegel-Seite jetzt (--siegel-url, Siegel schon
+    # eingebunden) ODER eine Frist (--frist-siegel, Standard 14 Tage) — dann wird die Garantie jetzt
+    # erteilt und das Siegel muss binnen der Frist eingebunden werden (siegel_pruefen.py hält es nach).
     siegel = siegel_url_wert(a.siegel_url)
-    if siegel is None:
-        fehler("Beim Erteilen ist die Siegel-Seite Pflicht (Voraussetzung 7): --siegel-url "
-               "<Seite, auf der das Garantie-Siegel eingebunden ist>. Ohne eingebundenes Siegel "
-               "wird die Garantie nicht erteilt. Es wurde nichts geschrieben.")
-    ziel[G_SIEGEL] = siegel
+    frist_text = ""
+    if siegel is not None:
+        ziel[G_SIEGEL] = siegel
+        ziel[G_FRIST] = ""
+    elif a.frist_siegel is not None:
+        frist_datum = (dt.date.today() + dt.timedelta(days=a.frist_siegel)).isoformat()
+        ziel[G_SIEGEL] = ""
+        ziel[G_FRIST] = frist_datum
+        frist_text = (f" Siegel-Frist bis {frist_datum} ({a.frist_siegel} Tage) — das Siegel muss bis "
+                      f"dahin eingebunden sein, sonst Erinnerung (14 Tage) bzw. Entzugsvorschlag (21 Tage).")
+    else:
+        fehler("Beim Erteilen ist Voraussetzung 7 nötig: entweder --siegel-url <Seite mit Siegel> "
+               "ODER --frist-siegel [TAGE] (Standard 14) für die Einbindung binnen Frist. "
+               "Es wurde nichts geschrieben.")
 
     harte, manuell, hinweise = vorpruefung(ziel)
     zeige_vorpruefung(ziel, harte, manuell, hinweise)
@@ -268,7 +287,7 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
     schreibe_csv(csv_pfad, felder, rows)
     haenge_hauptbuch(hb_pfad, _hb_zeile("erteilt", ziel, jahr, a.notiz))
     print(f"\nErteilt: Festpreis-Garantie {jahr} an {ziel['name']} in {stadt}. "
-          f"Türöffnung ab {werte['garantie_tag']} €. Im Hauptbuch festgehalten.")
+          f"Türöffnung ab {werte['garantie_tag']} €. Im Hauptbuch festgehalten.{frist_text}")
     neu_bauen_ausliefern(a, verzeichnis, domain, projekt)
 
 
@@ -468,7 +487,12 @@ def main():
     ap.add_argument("--zylinder5mm", dest="zylinder5mm", help="Aufschlag je 5 mm Mehrlänge (€)")
     ap.add_argument("--siegel-url", dest="siegel_url",
                     help="Seite, auf der das Garantie-Siegel eingebunden ist (http/https). "
-                         "Beim --erteilen Pflicht (Voraussetzung 7), bei --aendern optional.")
+                         "Beim --erteilen entweder dies ODER --frist-siegel (Voraussetzung 7), bei --aendern optional.")
+    ap.add_argument("--frist-siegel", dest="frist_siegel", nargs="?", const=14, type=int, default=None,
+                    metavar="TAGE",
+                    help="Erteilen ohne --siegel-url: Garantie jetzt erteilen, Siegel binnen TAGE (Standard 14) "
+                         "einbinden; setzt garantie_siegel_frist auf das Fristdatum. siegel_pruefen.py hält die "
+                         "Einbindung nach (Erinnerung nach 14, Entzugsvorschlag nach 21 Tagen, nie automatisch).")
     ap.add_argument("--jahr", type=int, help="Prüfjahr (Vorgabe: laufendes Jahr)")
     ap.add_argument("--bestaetigt", action="store_true",
                     help="bestätigt die von Hand geprüften Voraussetzungen (1 Impressum, 5 kein Callcenter, 6 Serviceversprechen)")

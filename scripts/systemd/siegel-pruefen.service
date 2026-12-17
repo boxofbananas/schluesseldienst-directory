@@ -2,9 +2,12 @@
 Description=Festpreis-Garantie: Siegel-Einbindung der Betriebe pruefen (nur melden)
 Documentation=file:/home/dan/directory/blueprint/scripts/siegel_pruefen.py
 
-# Woechentlich von siegel-pruefen.timer gestartet. Laeuft scripts/siegel_pruefen.py und haengt das
+# Taeglich von siegel-pruefen.timer gestartet. Laeuft scripts/siegel_pruefen.py und haengt das
 # Ergebnis an output/schluesseldienste-deutschland/siegel-pruefen.log (gitignoriert). Das Skript
-# MELDET NUR: es schreibt listings.csv nicht, baut/liefert nichts aus und entzieht keine Garantie.
+# entzieht KEINE Garantie und liefert nichts aus. Es durchsucht fuer Garantie-Betriebe mit Siegel-Frist
+# (noch ohne Siegel-URL) die Website nach dem Eintrags-Link; gefunden -> setzt es garantie_siegel_url
+# per garantie.py --aendern --kein-bauen (einzige erlaubte Schreibstelle, kein Neubau) und meldet
+# siegel:<slug>=gefunden in KV; sonst je nach Frist siegel:<slug>=offen|erinnerung|entzug_vorschlag.
 # Pfade sind maschinenspezifisch (Daniels Repo unter /home/dan/directory/blueprint).
 
 [Service]

@@ -1,0 +1,17 @@
+[Unit]
+Description=Festpreis-Garantie: neue Antraege automatisch vorpruefen (nur melden, KV garantie-pruefung:)
+Documentation=file:/home/dan/directory/blueprint/scripts/garantie_vorpruefung.py
+
+# Alle 5 Minuten von garantie-vorpruefung.timer gestartet. Liest neue garantie:-Antraege aus der KV
+# EINSENDUNGEN, prueft die lesbaren Voraussetzungen (Telefon gegen Eintrag, Bewertungen, Impressum
+# mit einem Abruf, Anrufannahme) und schlaegt die Zuordnung der Preise auf die sechs Garantie-Felder
+# samt offener Ja/Nein-Fragen vor. Ergebnis als garantie-pruefung:<antrags-key> in KV. Es ERTEILT
+# nichts, aendert listings.csv nicht und liefert nichts aus. Idempotent (vorhandene Pruefung wird
+# uebersprungen). Pfade sind maschinenspezifisch (Daniels Repo unter /home/dan/directory/blueprint).
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/dan/directory/blueprint
+ExecStart=/bin/sh -c '{ echo "=== $(date -Iseconds) garantie_vorpruefung ==="; /usr/bin/python3 scripts/garantie_vorpruefung.py; echo; } >> output/schluesseldienste-deutschland/garantie-vorpruefung.log 2>&1'
+Nice=10
+IOSchedulingClass=idle
