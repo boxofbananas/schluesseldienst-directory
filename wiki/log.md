@@ -1438,3 +1438,12 @@ Zahlen, was auf Freigabe wartet.
   Material leer, 0 Fragen) — nicht erteilt. (6) siegel-programm.md und konventionen.md (Garantie-Abschnitte,
   freigegeben) angepasst; AGB nicht betroffen. Gebaut (4627 Seiten), festpreis + antrag lint BESTANDEN,
   auf main ausgeliefert, check_live 2823 bestanden, live gegengeprüft.
+
+- 2026-12-17 — CLAUDE.md an das neue Garantie-Modell angepasst (nur Garantie-Stellen: Preisspalten
+  `garantie_stufen`/`garantie_abgeschlossen` statt Grundpreis+Zuschläge, Erteilen-Befehl `--stufen`/`--anfahrt`,
+  Siegel-Frist/`--frist-siegel`, kein Pflicht-Anruf, operative Spaltenliste). Schnell-Rein (Schlüsseldienst
+  Schnell-Rein, Mülheim an der Ruhr) Festpreis-Garantie 2026 ERTEILT: Türöffnung Mo–Fr 8–20 79 €,
+  Mo–Fr 20–8 119 €, Sa/So/Feiertag 129 €, abgeschlossene Tür ab 149 €, Anfahrt 0 €, Material offen; Siegel-Frist
+  bis 2026-12-31. Gebaut, auf main ausgeliefert, check_live 2823 bestanden. Live gegengeprüft: Eintragsseite,
+  Mülheimer Stadtkarte „Türöffnung ab 79 €", Siegel /siegel/<slug>.webp + .png (HTTP 200, farbig/gültig, 10,5 %
+  Farbanteil). Glückwunschmail als Text an den Betreiber ausgegeben (LeadHawk-Versand).

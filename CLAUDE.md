@@ -134,9 +134,10 @@ Branchenwort oder Zeilen mit der Kategorie behalten, auf Telefonnummer plus Adre
 entdoppeln, eigene Betriebe und dünne Einträge kennzeichnen. Das Skript schreibt außerdem
 `02-domains.txt`, die Domains der behaltenen Zeilen, und entfernt Googles Tracking-Parameter
 aus `website`. Es legt die leeren Spalten der Festpreis-Garantie an (`geprueft`,
-`geprueft_jahr`, `garantie_tag` (Grundpreis werktags), `garantie_zuschlag_abend`,
-`garantie_zuschlag_nacht`, `garantie_anfahrt` für die Dienstleistung,
-`garantie_zylinder` und `garantie_zylinder_5mm` für das Material) und die reservierte
+`geprueft_jahr`, `garantie_stufen` (Türöffnungspreise als JSON in den eigenen Zeitfenstern des
+Betriebs), `garantie_tag` (daraus abgeleitet: niedrigster Preis), `garantie_anfahrt`,
+`garantie_abgeschlossen` (optional, Ab-Preis abgeschlossene Tür), `garantie_zylinder` und
+`garantie_zylinder_5mm` (optional, Material)) und die reservierte
 Spalte `preisschutz`; kein Skript füllt sie ([[outscraper-columns]]). `slugify` schreibt Umlaute um, bevor es Sonderzeichen entfernt
 ([[konventionen]]).
 
@@ -333,9 +334,9 @@ Dann die gebauten Seiten prüfen: je Seite ein H1 und ein Titel, `lang="de"`, JS
 sich einlesen lässt und kein `aggregateRating` trägt, kein gebrochener interner Link, keine
 `noindex`-Seite in der Sitemap, kein Platzhaltertext, Impressum und Datenschutz vollständig
 und im Fußbereich verlinkt, Telefonnummern im deutschen Format ([[konventionen]]),
-„Festpreis-Garantie 2026" mit den Dienstleistungspreisen (Türöffnung – Grundpreis werktags,
-Zuschläge abends/Wochenende/Feiertag und nachts, Anfahrt) und, falls gesetzt, der Zuschläge-Gruppe
-mit der Zeile „Zuschläge werden nicht addiert" und dem Materialblock (Standardzylinder, Aufschlag je 5 mm)
+„Festpreis-Garantie 2026" mit den Türöffnungspreisen in den eigenen Zeitfenstern des Betriebs
+(`garantie_stufen`) und der Anfahrt und, falls gesetzt, dem Ab-Preis der abgeschlossenen Tür und dem
+Materialblock (Standardzylinder, Aufschlag je 5 mm)
 beziehungsweise „Noch keine Festpreis-Garantie" auf jedem Eintrag, die Zeile
 „Festpreis-Garantie · Türöffnung ab <garantie_tag> €" auf jeder Stadtkarte eines Betriebs mit
 Garantie ([[siegel-programm]]). `featuredPreview` muss im ausgelieferten Build `false` sein.
@@ -365,8 +366,9 @@ Erweiterungsstufen und dem Termin der 30-Tage-Prüfung.
 ### Neu bauen bei Änderung
 
 Verkaufter Platz, bestätigter Eintrag, neu erteilte oder entzogene Festpreis-Garantie
-(`geprueft`, `geprueft_jahr`, die sechs Preisspalten – vier Dienstleistung: Grundpreis, zwei
-Zuschläge, Anfahrt; zwei Material – und `garantie_siegel_url` setzen oder leeren), geänderte
+(`geprueft`, `geprueft_jahr`, `garantie_stufen` (Türöffnungspreise), `garantie_tag` (abgeleitet),
+`garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`
+und `garantie_siegel_url`/`garantie_siegel_frist` setzen oder leeren), geänderte
 Garantiepreise, neue Stadt: CSV ändern, Gate 5 erneut laufen lassen, erneut ausliefern. **Nie eine erzeugte Seite von Hand bearbeiten.**
 
 Für einen **verkauften oder gekündigten Platz** ist das ein Befehl, nicht Handarbeit an der CSV.
@@ -389,15 +391,21 @@ Für die **Festpreis-Garantie** gilt dasselbe: `scripts/garantie.py` (nach dem M
 nutzt die Sperre aus `_listings_guard.py`, führt `output/<slug>/garantie-hauptbuch.csv`, baut,
 liefert aus und prüft live. Vor dem Erteilen prüft es die sieben Voraussetzungen, soweit lesbar
 (Telefon vorhanden → sonst Abbruch; ab 5 Bewertungen Schnitt ≥ 4,0 → sonst Abbruch, bei weniger
-Bewertungen kein Riegel), verlangt mit `--siegel-url` die Seite, auf der das Garantie-Siegel
-eingebunden ist (Voraussetzung 7 → ohne sie kein Erteilen; Spalte `garantie_siegel_url`), und mit
+Bewertungen kein Riegel; **kein Pflicht-Anruf mehr**, die Nummer wird automatisch gegen den Eintrag
+geprüft), verlangt die Türöffnungspreise als `--stufen '<JSON>'` (1–4 Zeilen `{zeit, preis}` in den
+eigenen Zeitfenstern des Betriebs) und `--anfahrt` (Pflicht; abgeschlossene Tür und Material optional),
+für Voraussetzung 7 entweder `--siegel-url` (Siegel schon eingebunden) **oder** `--frist-siegel [TAGE]`
+(Standard 14; die Garantie wird jetzt erteilt, das Siegel binnen Frist eingebunden, `garantie_siegel_frist`
+wird gesetzt, `siegel_pruefen.py` hält die Frist nach), und mit
 `--bestaetigt` die von Hand geprüften (Impressum, kein Callcenter, Serviceversprechen):
 
 ```
 python3 scripts/garantie.py --slug <eintrag-slug> --erteilen \
-    --tag 89 --abend 30 --nacht 40 --anfahrt 0 --zylinder 39 --zylinder5mm 3 \
+    --stufen '[{"zeit":"Mo–Fr 8–20 Uhr","preis":79},{"zeit":"Sa, So, Feiertag","preis":129}]' \
+    --anfahrt 0 [--abgeschlossen 149] [--zylinder 39 --zylinder5mm 3] \
     --siegel-url https://betrieb.de/ [--jahr 2026] --bestaetigt
-python3 scripts/garantie.py --slug <eintrag-slug> --aendern --tag 95 --nacht 45
+# oder statt --siegel-url: --frist-siegel 14 (Siegel binnen 14 Tagen)
+python3 scripts/garantie.py --slug <eintrag-slug> --aendern --stufen '[{"zeit":"Mo–Fr 8–20 Uhr","preis":95}]'
 python3 scripts/garantie.py --slug <eintrag-slug> --entziehen
 python3 scripts/garantie.py --liste
 python3 scripts/garantie.py --slug <eintrag-slug> --siegel              # Einbaucode (<picture> webp+png, verlinktes Bild); Vorschau auch vor Erteilung
@@ -419,8 +427,10 @@ Bild also schon einbinden, bevor `--erteilen` die `--siegel-url` verlangt.
 siegel-pruefen.timer` (Pfade in den Units sind maschinenspezifisch).
 
 **Eine Quelle für die operativen Spalten.** Die Build-`site/src/data/listings.csv` ist die
-**alleinige Wahrheit** für die operativen Spalten: `geprueft`, `geprueft_jahr`, die sechs
-`garantie_*`-Preisspalten, `garantie_siegel_url`, `featured`, `featured_cities`, `featured_seit`,
+**alleinige Wahrheit** für die operativen Spalten: `geprueft`, `geprueft_jahr`, die
+`garantie_*`-Preisspalten (`garantie_stufen`, `garantie_tag`, `garantie_anfahrt`,
+`garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`), `garantie_siegel_url`,
+`garantie_siegel_frist`, `featured`, `featured_cities`, `featured_seit`,
 `premium`, `best_of_rank` und das reservierte `preisschutz`. Dorthin — und nur dorthin — schreiben
 `verkauf.py` (Plätze) und `garantie.py` (Festpreis-Garantie). `03-listings-enriched.csv` bleibt die Wahrheit
 für die **beschreibenden** Spalten (Beschreibung, Merkmale, Bewertungen, Scrape-Felder) und
