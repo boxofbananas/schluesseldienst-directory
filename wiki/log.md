@@ -1416,3 +1416,25 @@ Zahlen, was auf Freigabe wartet.
   nach schriftlicher Preisbestätigung, Siegel binnen 14 Tagen, Erinnerung nach 14, Entzugsvorschlag nach 21,
   nie automatisch), sonst nichts geändert. (d) systemd-Timer installiert und aktiviert: garantie-vorpruefung
   (alle 5 Min), siegel-pruefen auf täglich umgestellt.
+
+- 2026-12-17 — Festpreis-Garantie vereinfacht (freigegeben): der Betrieb nennt seine Türöffnungspreise
+  in SEINEN eigenen Zeitfenstern, wir zeigen sie genau so an. Keine festen Fenster (7–20/abends/nachts),
+  keine Zuschläge, keine „nicht addiert"-Regel, keine Uhrzeiten-Rückfragen. Pflicht: ≥1 Türöffnungspreis
+  mit Zeitangabe, Anfahrt (0 = enthalten), Versprechen „Rechnung nie über dem genannten Preis", Impressum/
+  Telefon/Bewertungen (automatische Vorprüfung), Siegel binnen 14 Tagen. Freiwillig: abgeschlossene Tür,
+  Material (nur anzeigen, wenn genannt). Die nacht≥abend-Regel und die Zylinder-Pflicht sind entfernt.
+  Umsetzung: (1) neue geschützte Spalten `garantie_stufen` (JSON [{zeit,preis}], 1–4) und
+  `garantie_abgeschlossen`; `garantie_tag` bleibt als niedrigster Preis (Karte/Siegel), alte Zuschlagspalten
+  stillgelegt. `garantie.py --erteilen/--aendern --stufen '<JSON>' --anfahrt [--abgeschlossen --zylinder
+  --zylinder5mm]`. `_listings_guard.PROTECTED` erweitert. (2) 18 Bestandsbetriebe automatisch nach
+  `garantie_stufen` überführt (alte Fenster als Text: werktags 7–20 = tag, abends = tag+30, nachts = tag+40),
+  guard-sicher (abend/nacht nicht geleert), Anzeige vorher/nachher gleichwertig geprüft. (3) Datenlayer
+  (load.mjs) + Garantie.astro auf Stufen umgestellt, „Zuschläge werden nicht addiert" und feste Fenster raus,
+  „Der Betrieb berechnet nie mehr als hier genannt." (4) Antragsformular: 1–4 „Zeitraum + Preis", Anfahrt,
+  optional abgeschlossene Tür + Material; claim.ts-Feldwhitelist (stufe{1..4}_zeit/_preis, garantie_abgeschlossen)
+  angepasst; Serviceversprechen auf das neue Versprechen reduziert. (5) garantie_vorpruefung + freigabe_worker
+  auf Stufen umgestellt (freigabe_worker lehnt leere Stufen/fehlende Anfahrt ab). Schnell-Rein-Vorprüfung neu
+  geschrieben (Mo–Fr 8–20 79 €, Mo–Fr 20–8 119 €, Sa/So/Feiertag 129 €, abgeschlossen 149 €, Anfahrt 0,
+  Material leer, 0 Fragen) — nicht erteilt. (6) siegel-programm.md und konventionen.md (Garantie-Abschnitte,
+  freigegeben) angepasst; AGB nicht betroffen. Gebaut (4627 Seiten), festpreis + antrag lint BESTANDEN,
+  auf main ausgeliefert, check_live 2823 bestanden, live gegengeprüft.

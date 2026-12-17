@@ -31,21 +31,22 @@ Betriebs und nicht nur ein Etikett des Verzeichnisses.
 
 Ohne einen davon ist die Garantie nur ein Etikett:
 
-1. **Der Preis steht im Eintrag, bevor der Kunde anruft.** Jeder Betrieb mit Garantie
-   veröffentlicht seine Preise, getrennt nach Dienstleistung und Material. Die **Dienstleistung**
-   ist die Türöffnung, nicht der Gesamtbetrag: ein **Grundpreis** (werktags 7–20 Uhr) und zwei
-   benannte **Zuschläge** – abends/Wochenende/Feiertag (werktags 20–24 Uhr sowie Sa/So/Feiertag
-   7–24 Uhr) und nachts (täglich 0–7 Uhr) – dazu die Anfahrt. Die Fenster überschneiden sich
-   nicht: **Grundpreis plus höchstens ein Zuschlag, Zuschläge werden nicht addiert.** Sie gelten
-   für die zugefallene wie die abgeschlossene Tür. Bei der **abgeschlossenen Tür** kommt das
-   **Material** dazu, nach fester Regel: Standardzylinder zu festem Betrag, je 5 mm Mehrlänge ein
-   fester Aufschlag. Eine **defekte Tür** hat keinen Festpreis, sondern einen Ab-Preis, der vor
-   Arbeitsbeginn beziffert wird. Alle Zahlen stehen im Eintrag, auf der Stadtkarte (nur der
-   Grundpreis als Ab-Preis) und im Garantie-Nachweis. Spalten: `garantie_tag` (Grundpreis),
-   `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`, `garantie_anfahrt` (Dienstleistung) und
-   `garantie_zylinder`, `garantie_zylinder_5mm` (Material) als Euro-Beträge, ganze Zahl ohne
-   Einheit; `garantie_anfahrt` = `0` heißt „im Preis enthalten". Das alte `garantie_nacht` ist
-   stillgelegt (der Build bricht bei gefüllter Zelle ab).
+1. **Der Preis steht im Eintrag, bevor der Kunde anruft.** Jeder Betrieb mit Garantie nennt seine
+   **Türöffnungspreise in seinen eigenen Zeitfenstern** (seit 2026-12-17): eine bis vier Zeilen
+   `{zeit, preis}`, so wie der Betrieb tatsächlich abrechnet, z. B. „Mo–Fr 8–20 Uhr 79 €",
+   „Mo–Fr 20–8 Uhr 119 €", „Sa, So, Feiertag 129 €". Wir zeigen sie genau so an, ohne Umrechnung
+   und ohne feste Fenster. Keine Zuschläge mehr, keine „nicht addiert"-Regel, keine Rückfragen zu
+   Uhrzeiten. Dazu kommt die **Anfahrt** in der eigenen Stadt (`0` = im Preis enthalten).
+   **Freiwillig** nennt der Betrieb einen Ab-Preis für die **abgeschlossene Tür** und die
+   **Materialpreise** (Standardzylinder, Aufschlag je 5 mm Mehrlänge); nur was genannt ist, wird
+   angezeigt. Eine **defekte Tür** hat keinen Festpreis, sondern einen Ab-Preis, der vor
+   Arbeitsbeginn beziffert wird. Spalten: `garantie_stufen` (JSON `[{"zeit":…,"preis":…}, …]`,
+   1–4 Zeilen), `garantie_tag` (abgeleitet: der niedrigste Stufenpreis, für die Stadtkarte „ab X"
+   und das Siegel), `garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`,
+   `garantie_zylinder_5mm`, als Euro-Beträge, ganze Zahl ohne Einheit; `garantie_anfahrt` = `0`
+   heißt „im Preis enthalten". Die alten Zuschlagspalten `garantie_zuschlag_abend`/`_nacht` sind
+   stillgelegt (neue Erteilungen leeren sie; der Datenlayer ignoriert sie, sobald `garantie_stufen`
+   steht); `garantie_nacht` bleibt stillgelegt (der Build bricht bei gefüllter Zelle ab).
    Spalte `geprueft` = `true` heißt „Garantie aktiv", `geprueft_jahr` = Jahr der Prüfung. Die
    Spaltennamen bleiben aus Rücksicht auf den Code.
 2. **Der Betrieb garantiert: Der genannte Preis ist der Rechnungspreis.** Das ist das
@@ -58,20 +59,19 @@ Ohne einen davon ist die Garantie nur ein Etikett:
 
 ## Warum das Material zwei feste Spalten hat, kein Freitext
 
-Entschieden 2026-11-05: `garantie_zylinder` und `garantie_zylinder_5mm` sind feste Zahlen, keine
-Freitext-Staffel. Vergleichbarkeit ist der Zweck des Verzeichnisses; Materialpreise lassen sich
-nur vergleichen, wenn alle Betriebe sie gleich ausdrücken. Dass ein Betrieb seine Staffel in das
-Format „Standardzylinder + Aufschlag je 5 mm" bringen muss, ist eine Anforderung des Siegels, kein
-Mangel. Auf `/festpreis-garantie/antrag/` ist deshalb erklärt, wie die beiden Zahlen gemeint sind.
-Zeigen echte Anträge später, dass Betriebe ernsthaft anders staffeln, wird eine Ausnahmespalte
-geprüft – nicht jetzt. Die defekte Tür bekommt bewusst keine Spalte: sie ist kein veröffentlichter
-Festpreis, sondern der „vor Arbeitsbeginn beziffert"-Fall des Serviceversprechens.
+`garantie_zylinder` und `garantie_zylinder_5mm` sind feste Zahlen, keine Freitext-Staffel, falls der
+Betrieb das Material überhaupt nennt (seit 2026-12-17 freiwillig). Vergleichbarkeit ist der Zweck des
+Verzeichnisses; Materialpreise lassen sich nur vergleichen, wenn alle Betriebe, die sie nennen, sie
+gleich ausdrücken. Das Format „Standardzylinder + Aufschlag je 5 mm" ist deshalb vorgegeben, wer es
+nicht nennt, zeigt es nicht. Die defekte und die abgeschlossene Tür bekommen keinen Zuschlag mehr: die
+abgeschlossene Tür hat höchstens einen eigenen Ab-Preis (`garantie_abgeschlossen`, freiwillig), die
+defekte Tür bleibt der „vor Arbeitsbeginn beziffert"-Fall des Serviceversprechens.
 
 ## Zwei Stufen, streng getrennt
 
 | Stufe | Preis | Was sie bedeutet | Spalten in der CSV |
 |---|---|---|---|
-| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Preise verbindlich genannt (Grundpreis, zwei Zuschläge, Anfahrt, zwei Material), das Serviceversprechen unterschrieben; das Garantie-Siegel wird innerhalb von 14 Tagen nach der Erteilung eingebunden (Frist, keine Vorbedingung mehr) | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`, `garantie_anfahrt`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url`, `garantie_siegel_frist` |
+| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Türöffnungspreise in eigenen Zeitfenstern und die Anfahrt verbindlich genannt (abgeschlossene Tür und Material freiwillig), das Serviceversprechen unterschrieben; das Garantie-Siegel wird innerhalb von 14 Tagen nach der Erteilung eingebunden (Frist, keine Vorbedingung mehr) | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_stufen`, `garantie_tag`, `garantie_anfahrt`, `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url`, `garantie_siegel_frist` |
 | **Premium / Top-Platzierung** (Premium-Eintrag, Stadt-Premium, Top-Platzierung) | kostenpflichtig, siehe `templates/featured-tiers.md` | bessere Platzierung, Fotos, Website- und Profil-Link als bezahlt gekennzeichnet (`rel="sponsored"`) | `premium`, `featured`, `best_of_rank` |
 
 **Die Garantie ist nicht kaufbar. Bezahlt wird nur Sichtbarkeit.** Dieser Satz steht wörtlich
@@ -88,21 +88,19 @@ Pflicht und nicht Kür. Wortlaut wie in [[konventionen]]:
 - eine Telefonnummer, unter der der Betrieb erreichbar ist; sie wird automatisch gegen den
   Eintrag geprüft (seit 2026-12-17 **kein Pflicht-Anruf mehr**), bei Rückfragen meldet sich der
   Herausgeber
-- die Preise verbindlich genannt: der Grundpreis der Türöffnung (werktags 7–20 Uhr), die beiden
-  benannten Zuschläge (abends/Wochenende/Feiertag sowie nachts 0–7 Uhr, nicht kumulativ) und die
-  Anfahrt; und – für die abgeschlossene Tür – die beiden Materialpreise (Standardzylinder,
-  Aufschlag je 5 mm Mehrlänge)
+- die Preise verbindlich genannt: mindestens ein Türöffnungspreis mit Zeitangabe, in den eigenen
+  Zeitfenstern des Betriebs (1–4 Zeilen), und die Anfahrt in der eigenen Stadt (`0` = enthalten);
+  freiwillig dazu ein Ab-Preis für die abgeschlossene Tür und die Materialpreise (Standardzylinder,
+  Aufschlag je 5 mm Mehrlänge). Nur was genannt ist, wird angezeigt
 - liegen mindestens 5 Google-Bewertungen vor, beträgt der Schnitt mindestens 4,0; liegen weniger
   oder keine vor, entscheiden die übrigen Voraussetzungen (die Garantie sagt etwas über
   Preissicherheit, nicht über Bekanntheit; eine Mindestzahl schlösse neue und profillose Betriebe
   aus, der Riegel nach unten bleibt)
 - keine Weiterleitung an ein Callcenter ohne Ortsbezug
-- unterschriebenes Serviceversprechen (fünf Zusagen): der Grundpreis und die genannten Zuschläge
-  sind der Preis auf der Rechnung, höchstens ein Zuschlag je Einsatz und nie addiert (zugefallene
-  wie abgeschlossene Tür); außer den genannten Zuschlägen keine weiteren; bei der abgeschlossenen
-  Tür kommt nur das genannte Material dazu; defekte Türen werden vor
-  Arbeitsbeginn beziffert; Rechnung mit vollständiger Firmenanschrift; zerstörungsfreie Öffnung
-  als Standard
+- unterschriebenes Serviceversprechen: die Rechnung fällt nie höher aus als der für die jeweilige
+  Zeit genannte Türöffnungspreis; bei der abgeschlossenen Tür kommt nur das genannte Material dazu;
+  defekte Türen und Sonderfälle werden vor Arbeitsbeginn beziffert; Rechnung mit vollständiger
+  Firmenanschrift; zerstörungsfreie Öffnung als Standard
 - das Garantie-Siegel sichtbar auf der eigenen Website eingebunden (der Garantie-Nachweis, das
   verlinkte Siegel, das auf die Eintragsseite führt). So steht die Garantie dort, wo der Kunde
   den Betrieb zuerst sieht, und führt zurück zu den öffentlich genannten Preisen. **Seit
@@ -145,24 +143,27 @@ Auf `/festpreis-garantie/` steht in eigenen Sätzen:
 
 1. **Antrag.** Der Betrieb füllt den Garantie-Antrag auf `/festpreis-garantie/antrag/` aus
    (`templates/claim-form.html`): Firmendaten, Website, Impressum, Telefonnummer,
-   Google-Profil, **die Preise** – für die Dienstleistung der Grundpreis (werktags 7–20 Uhr), die
-   beiden Zuschläge (abends/Wochenende/Feiertag; nachts 0–7 Uhr) und die Anfahrt (`0` = enthalten),
-   und zwei für das Material (Standardzylinder, Aufschlag je 5 mm Mehrlänge) – sonstige Zuschläge,
+   Google-Profil, **die Preise** – die Türöffnungspreise in den eigenen Zeitfenstern des Betriebs
+   (1–4 Zeilen „Zeitraum + Preis", Feldnamen `stufe1_zeit`/`stufe1_preis` … `stufe4_…`) und die
+   Anfahrt `garantie_anfahrt` (`0` = enthalten); freiwillig ein Ab-Preis für die abgeschlossene Tür
+   (`garantie_abgeschlossen`) und das Material (`garantie_zylinder`, `garantie_zylinder_5mm`) –
    das Serviceversprechen zum Unterschreiben.
 2. **Vorprüfung (automatisch).** `scripts/garantie_vorpruefung.py` (5-Minuten-Timer) prüft jeden
    neuen `garantie:`-Antrag aus KV: Telefon gegen den Eintrag, Bewertungen, Impressum (ein Abruf,
-   eigener User-Agent), Anrufannahme und schlägt die Preis-Zuordnung auf die sechs Felder vor
-   („angezeigte Garantie nie unter dem echten Preis") samt offener Ja/Nein-Fragen. Das Ergebnis
-   steht als `garantie-pruefung:<antrags-key>` in KV. **Kein Pflicht-Anruf mehr** (seit 2026-12-17);
-   die Preise bestätigt der Betrieb schriftlich, bei Rückfragen meldet sich der Herausgeber. Der
-   Herausgeber liest die Vorprüfung, holt die Preisbestätigung ein und gibt dann frei; kein Skript
-   entscheidet die Erteilung allein.
-3. **Eintragen.** Bei Erfolg mit `scripts/garantie.py --erteilen`: Das Skript setzt in
-   `site/src/data/listings.csv` die Spalten `geprueft` = `true`, `geprueft_jahr` = Jahr der
-   Prüfung, `garantie_tag`, `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`,
-   `garantie_anfahrt` (Dienstleistung), `garantie_zylinder` und `garantie_zylinder_5mm`
-   (Material) auf die genannten Beträge und – falls schon bekannt – `garantie_siegel_url` auf die
-   mit `--siegel-url` genannte Seite. **Ohne `--siegel-url` erteilt das Skript nur mit
+   eigener User-Agent), Anrufannahme und übernimmt die genannten Türöffnungspreise als
+   `preis_vorschlag` (Stufen `{zeit, preis}`, `tag` = niedrigster Preis, Anfahrt, optional
+   abgeschlossen/Material). Offene Fragen nur bei echten Lücken (keine Zeile, keine Anfahrt), keine
+   Rückfragen zu Uhrzeiten mehr. Das Ergebnis steht als `garantie-pruefung:<antrags-key>` in KV.
+   **Kein Pflicht-Anruf mehr** (seit 2026-12-17); die Preise bestätigt der Betrieb schriftlich, bei
+   Rückfragen meldet sich der Herausgeber. Der Herausgeber liest die Vorprüfung, holt die
+   Preisbestätigung ein und gibt dann frei; kein Skript entscheidet die Erteilung allein.
+3. **Eintragen.** Bei Erfolg mit `scripts/garantie.py --erteilen --stufen '<JSON>' --anfahrt <n>`
+   (optional `--abgeschlossen`, `--zylinder`, `--zylinder5mm`): Das Skript setzt in
+   `site/src/data/listings.csv` `geprueft` = `true`, `geprueft_jahr` = Jahr der Prüfung,
+   `garantie_stufen` (JSON), `garantie_tag` (abgeleitet als niedrigster Stufenpreis),
+   `garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`,
+   `garantie_zylinder_5mm`, leert die alten Zuschlagspalten und setzt – falls schon bekannt –
+   `garantie_siegel_url` auf die mit `--siegel-url` genannte Seite. **Ohne `--siegel-url` erteilt das Skript nur mit
    `--frist-siegel` (Standard 14 Tage); es setzt dann `garantie_siegel_frist` auf das Fristdatum**
    und die Siegel-Einbindung wird per Frist nachgehalten (siehe Voraussetzung 7). Freigeschaltet
    wird per `garantie-freigabe:<key>` über `scripts/freigabe_worker.py`. Bei Misserfolg: nichts
@@ -181,9 +182,10 @@ Auf `/festpreis-garantie/` steht in eigenen Sätzen:
 2. **Konfrontation.** Der Herausgeber legt dem Betrieb die Rechnung vor und hört ihn an; beim
    entfernten Siegel weist er auf die fehlende Einbindung hin und setzt eine Frist.
 3. **Entzug.** Bleibt der Verstoß belegt oder das Siegel nach dem Hinweis entfernt, wird die
-   Garantie entzogen: `geprueft`, `geprueft_jahr`, `garantie_tag`, `garantie_zuschlag_abend`,
-   `garantie_zuschlag_nacht`, `garantie_anfahrt`, `garantie_zylinder`, `garantie_zylinder_5mm`
-   und `garantie_siegel_url` werden geleert (`scripts/garantie.py --entziehen`).
+   Garantie entzogen: `geprueft`, `geprueft_jahr`, `garantie_stufen`, `garantie_tag`,
+   `garantie_abgeschlossen`, `garantie_anfahrt`, `garantie_zylinder`, `garantie_zylinder_5mm`,
+   die alten Zuschlagspalten, `garantie_siegel_url` und `garantie_siegel_frist` werden geleert
+   (`scripts/garantie.py --entziehen`).
 4. **Preise raus.** Gate 5 erneut laufen lassen und ausliefern. Der Eintrag trägt wieder „Noch
    keine Festpreis-Garantie".
 
@@ -196,16 +198,18 @@ Die Garantie trägt die Jahreszahl und gilt ein Jahr. Einmal im Jahr werden alle
 Preise noch, gilt das Serviceversprechen noch, hängt das Garantie-Siegel noch auf der Website?
 Das ist ein Anrufgrund mit einem echten Anlass, und im selben Gespräch geht es um Sichtbarkeit.
 Wer erneuert, bekommt das neue Jahr und gegebenenfalls neue Preise eingetragen; wer nicht
-erneuert, verliert die Garantie, alle Garantiespalten (`geprueft`, `geprueft_jahr`, die vier
-Dienstleistungsspalten – Grundpreis, zwei Zuschläge, Anfahrt –, die zwei Materialspalten und
-`garantie_siegel_url`) werden geleert und das Verzeichnis neu gebaut ([[refresh-and-upkeep]]).
+erneuert, verliert die Garantie, alle Garantiespalten (`geprueft`, `geprueft_jahr`,
+`garantie_stufen`, `garantie_tag`, `garantie_anfahrt`, `garantie_abgeschlossen`, die zwei
+Materialspalten und `garantie_siegel_url`) werden geleert und das Verzeichnis neu gebaut
+([[refresh-and-upkeep]]).
 
 ## Der Verkaufsanlass
 
 Jeder Eintrag zeigt eines von zwei Zeichen, immer, auf jeder Eintragsseite und auf jeder Karte
 in der Stadtliste:
 
-- mit Garantie: **„Festpreis-Garantie 2026"** mit ihren Preisen (Grundpreis, Zuschläge, Material), verlinkt auf
+- mit Garantie: **„Festpreis-Garantie 2026"** mit ihren Preisen (die Türöffnungspreise je
+  Zeitfenster, Anfahrt, optional abgeschlossene Tür und Material), verlinkt auf
   `/festpreis-garantie/`; auf der Stadtkarte als Zeile „Festpreis-Garantie · Türöffnung ab
   <garantie_tag> €"
 - ohne Garantie: **„Noch keine Festpreis-Garantie"**, verlinkt auf

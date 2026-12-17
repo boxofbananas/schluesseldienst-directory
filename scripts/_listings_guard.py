@@ -35,7 +35,8 @@ csv.field_size_limit(10**9)
 # Reihenfolge wie im Datenlayer; neue operative Spalten hier eintragen.
 PROTECTED = [
     "geprueft", "geprueft_jahr",
-    "garantie_tag", "garantie_zuschlag_abend", "garantie_zuschlag_nacht",
+    "garantie_tag", "garantie_stufen", "garantie_abgeschlossen",
+    "garantie_zuschlag_abend", "garantie_zuschlag_nacht",
     "garantie_anfahrt", "garantie_zylinder", "garantie_zylinder_5mm",
     "garantie_siegel_url", "garantie_siegel_frist",
     "featured", "featured_cities", "featured_seit", "premium", "best_of_rank",

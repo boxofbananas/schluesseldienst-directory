@@ -7,18 +7,19 @@ Dieses Skript macht daraus einen Aufruf — nach dem Muster von scripts/verkauf.
 Infrastruktur (Build-Verzeichnis finden, bauen, ausliefern, check_live.py, Sperre, Testschalter)
 teilt.
 
-    # erteilen: alle sechs Preise, Voraussetzung 7 (entweder --siegel-url ODER --frist-siegel),
-    # Jahr optional, --bestaetigt nötig
+    # erteilen: Türöffnungspreise in den eigenen Zeitfenstern (--stufen), Anfahrt, Voraussetzung 7
+    # (entweder --siegel-url ODER --frist-siegel), Material/abgeschlossene Tür optional, --bestaetigt nötig
     python3 scripts/garantie.py --slug <slug> --erteilen \\
-        --tag 89 --abend 30 --nacht 40 --anfahrt 0 --zylinder 39 --zylinder5mm 3 \\
+        --stufen '[{"zeit":"Mo–Fr 8–20 Uhr","preis":79},{"zeit":"Mo–Fr 20–8 Uhr","preis":119},{"zeit":"Sa, So, Feiertag","preis":129}]' \\
+        --anfahrt 0 [--abgeschlossen 149] [--zylinder 39 --zylinder5mm 3] \\
         --siegel-url https://betrieb.de/ [--jahr 2026] --bestaetigt
     # oder mit Frist statt Siegel-Seite (seit 2026-12-17): Garantie jetzt, Siegel binnen 14 Tagen
     python3 scripts/garantie.py --slug <slug> --erteilen \\
-        --tag 89 --abend 30 --nacht 40 --anfahrt 0 --zylinder 39 --zylinder5mm 3 \\
-        --frist-siegel 14 --bestaetigt
+        --stufen '[{"zeit":"Mo–Fr 8–20 Uhr","preis":79}]' --anfahrt 0 --frist-siegel 14 --bestaetigt
 
-    # ändern: nur die genannten Preise (der Betrieb muss schon geprueft sein)
-    python3 scripts/garantie.py --slug <slug> --aendern --tag 95 --nacht 45
+    # ändern: neue Preisstufen und/oder Einzelpreise (der Betrieb muss schon geprueft sein)
+    python3 scripts/garantie.py --slug <slug> --aendern \\
+        --stufen '[{"zeit":"Mo–Fr 8–20 Uhr","preis":95}]' --abgeschlossen 159
 
     # entziehen: alle Garantie-Spalten leeren (eine überhöhte Rechnung, abgelaufenes Jahr)
     python3 scripts/garantie.py --slug <slug> --entziehen
@@ -38,7 +39,8 @@ aus den Daten lesbar sind, und nennt die, die Daniel von Hand bestätigen muss:
   lesbar  (2) Telefonnummer vorhanden — fehlt sie, Abbruch (die Nummer wird vor Erteilung angerufen)
   lesbar  (4) ab 5 Bewertungen Schnitt ≥ 4,0 — sonst Abbruch; bei weniger als 5 Bewertungen
               entscheiden laut Satzung die übrigen Voraussetzungen, kein Abbruch
-  gesetzt (3) die sechs Preise — als Pflichtangaben beim Erteilen
+  gesetzt (3) mindestens ein Türöffnungspreis mit Zeitangabe (--stufen) und die Anfahrt (--anfahrt);
+              abgeschlossene Tür und Material sind freiwillig
   gesetzt (7) das Garantie-Siegel auf der eigenen Website — beim Erteilen entweder --siegel-url
               (Siegel schon eingebunden) ODER --frist-siegel [TAGE] (Standard 14): dann wird jetzt
               erteilt und garantie_siegel_frist gesetzt; scripts/siegel_pruefen.py hält die Frist
@@ -75,22 +77,34 @@ import json
 csv.field_size_limit(10**9)
 
 # Die Garantie-Spalten in der Reihenfolge des Datenlayers. NUR diese schreibt das Skript.
+# Modell seit 2026-12-17: Der Betrieb nennt seine Türöffnungspreise in SEINEN eigenen Zeitfenstern
+# (garantie_stufen, 1–4 Zeilen {zeit, preis}); wir zeigen sie genau so an. Keine festen Fenster und
+# keine Zuschläge mehr. garantie_tag bleibt als niedrigster Preis ("Türöffnung ab X €") für die
+# Stadtkarten und das Siegel. Material und abgeschlossene Tür sind freiwillig.
 G_FLAG = "geprueft"
 G_JAHR = "geprueft_jahr"
+G_TAG = "garantie_tag"            # niedrigster Stufenpreis (abgeleitet), für Karten "ab X" und Siegel
+G_STUFEN = "garantie_stufen"     # JSON: [{"zeit": "Mo–Fr 8–20 Uhr", "preis": 79}, ...], 1–4 Zeilen
+G_ABG = "garantie_abgeschlossen"  # optional: Ab-Preis für die abgeschlossene Tür
+G_ANFAHRT = "garantie_anfahrt"
+G_ZYL = "garantie_zylinder"
+G_ZYL5 = "garantie_zylinder_5mm"
 G_SIEGEL = "garantie_siegel_url"
 G_FRIST = "garantie_siegel_frist"   # ISO-Datum: bis dahin muss das Siegel eingebunden sein (Frist-Weg)
-PREIS_SPALTEN = [
-    ("tag", "garantie_tag", "Grundpreis Türöffnung werktags", True),
-    ("abend", "garantie_zuschlag_abend", "Zuschlag abends/Wochenende/Feiertag", False),
-    ("nacht", "garantie_zuschlag_nacht", "Zuschlag nachts (0–7 Uhr)", False),
-    ("anfahrt", "garantie_anfahrt", "Anfahrt", False),
-    ("zylinder", "garantie_zylinder", "Standardzylinder (Material)", False),
-    ("zylinder5mm", "garantie_zylinder_5mm", "Aufschlag je 5 mm Mehrlänge", False),
+# Stillgelegte Zuschlagspalten (altes festes Fenster-Modell). Neue Erteilungen leeren sie; der
+# Altbestand trägt sie noch, der Datenlayer ignoriert sie, sobald garantie_stufen gesetzt ist.
+G_LEGACY = ["garantie_zuschlag_abend", "garantie_zuschlag_nacht"]
+# Optionale Einzelpreise; --anfahrt ist beim Erteilen Pflicht, der Rest frei (nur anzeigen, wenn genannt).
+EINZEL = [
+    ("anfahrt", G_ANFAHRT, "Anfahrt"),
+    ("abgeschlossen", G_ABG, "Abgeschlossene Tür ab"),
+    ("zylinder", G_ZYL, "Standardzylinder (Material)"),
+    ("zylinder5mm", G_ZYL5, "Aufschlag je 5 mm Mehrlänge"),
 ]
-GARANTIE_SPALTEN = [G_FLAG, G_JAHR] + [s[1] for s in PREIS_SPALTEN] + [G_SIEGEL, G_FRIST]
+GARANTIE_SPALTEN = [G_FLAG, G_JAHR, G_TAG, G_STUFEN, G_ABG, G_ANFAHRT, G_ZYL, G_ZYL5] + G_LEGACY + [G_SIEGEL, G_FRIST]
 
 HB_FELDER = ["datum", "aktion", "eintrag_slug", "jahr",
-             "tag", "abend", "nacht", "anfahrt", "zylinder", "zylinder_5mm", "notiz"]
+             "tag", "stufen", "anfahrt", "abgeschlossen", "zylinder", "zylinder_5mm", "notiz"]
 
 
 # ---------- Hauptbuch (anhängen, nie überschreiben) ----------
@@ -149,6 +163,32 @@ def siegel_url_wert(roh):
         fehler(f"--siegel-url '{roh}' ist keine Web-Adresse. Erwartet die Seite, auf der das "
                f"Siegel steht, mit http:// oder https:// (z. B. https://betrieb.de/).")
     return s
+
+
+def parse_stufen(roh):
+    """--stufen '<JSON>' -> [{"zeit": str, "preis": int}, ...] (1–4 Zeilen, Preis > 0).
+    None/'' -> None (nicht angegeben). Bricht mit klarer Meldung ab, wenn JSON oder eine Zeile nicht passt."""
+    if roh is None or str(roh).strip() == "":
+        return None
+    try:
+        data = json.loads(roh)
+    except Exception as e:
+        fehler(f"--stufen ist kein gültiges JSON: {e}")
+    if not isinstance(data, list) or not (1 <= len(data) <= 4):
+        fehler("--stufen erwartet eine JSON-Liste mit 1 bis 4 Einträgen "
+               "[{\"zeit\": \"Mo–Fr 8–20 Uhr\", \"preis\": 79}, ...].")
+    out = []
+    for i, s in enumerate(data, 1):
+        if not isinstance(s, dict):
+            fehler(f"--stufen Eintrag {i} ist kein Objekt {{zeit, preis}}.")
+        zeit = str(s.get("zeit") or "").strip()
+        if not zeit:
+            fehler(f"--stufen Eintrag {i}: 'zeit' fehlt (Zeitangabe wie 'Mo–Fr 8–20 Uhr').")
+        preis = preis_wert(f"stufen[{i}].preis", s.get("preis"))
+        if preis is None or int(preis) <= 0:
+            fehler(f"--stufen Eintrag {i}: 'preis' fehlt oder ist 0.")
+        out.append({"zeit": zeit, "preis": int(preis)})
+    return out
 
 
 # ---------- Vorprüfung der sechs Voraussetzungen ----------
@@ -214,16 +254,19 @@ def cmd_liste(rows, hb):
         return
     g.sort(key=lambda r: ((r.get("city") or r.get("city_slug") or "").lower(), r["slug"]))
     print(f"Festpreis-Garantie ({len(g)}):\n")
-    print(f"  {'Stadt':<16} {'Betrieb':<34} {'Jahr':<5} {'Tag':>4} {'Ab':>4} {'Na':>4} {'Anf':>4} {'Zyl':>4} {'5mm':>4}  seit")
+    print(f"  {'Stadt':<16} {'Betrieb':<34} {'Jahr':<5} {'ab':>4} {'Zeilen':>6} {'Anf':>4} {'Abg':>4} {'Zyl':>4}  seit")
     print("  " + "-" * 104)
     for r in g:
         stadt = (r.get("city") or r.get("city_slug") or "")[:15]
         betrieb = r["name"][:33]
         seit = seit_wann(hb, r["slug"]) or "unbekannt"
+        try:
+            n_stufen = len(json.loads(r.get(G_STUFEN) or "[]"))
+        except Exception:
+            n_stufen = 0
         print(f"  {stadt:<16} {betrieb:<34} {(r.get(G_JAHR) or ''):<5} "
-              f"{(r.get('garantie_tag') or ''):>4} {(r.get('garantie_zuschlag_abend') or ''):>4} "
-              f"{(r.get('garantie_zuschlag_nacht') or ''):>4} {(r.get('garantie_anfahrt') or ''):>4} "
-              f"{(r.get('garantie_zylinder') or ''):>4} {(r.get('garantie_zylinder_5mm') or ''):>4}  {seit}")
+              f"{(r.get(G_TAG) or ''):>4} {n_stufen:>6} {(r.get(G_ANFAHRT) or ''):>4} "
+              f"{(r.get(G_ABG) or ''):>4} {(r.get(G_ZYL) or ''):>4}  {seit}")
 
 
 def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, projekt):
@@ -236,28 +279,20 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
         fehler(f"{ziel['name']} hat in {stadt} schon die Festpreis-Garantie (Jahr {ziel.get(G_JAHR)}). "
                f"Preise ändern mit --aendern, zurücknehmen mit --entziehen.")
 
-    # Alle sechs Preise sind beim Erteilen Pflicht (Voraussetzung 3).
-    werte = {}
-    fehlend = []
-    for flag, spalte, _, _ in PREIS_SPALTEN:
-        w = preis_wert(flag, getattr(a, flag))
-        if w is None:
-            fehlend.append("--" + flag)
-        werte[spalte] = w
-    if fehlend:
-        fehler("Beim Erteilen sind alle sechs Preise Pflicht (Voraussetzung 3). Es fehlen: "
-               + ", ".join(fehlend) + ".")
-    if ganzzahl(werte["garantie_tag"]) <= 0:
-        fehler("Der Grundpreis (--tag) muss größer als 0 sein.")
-    # Zweite Sicherung zur Regel „angezeigte Garantie nie unter dem echten Preis": das Nachtfenster
-    # 0–7 Uhr gilt auch am Wochenende, der angezeigte Nachtpreis (Grundpreis + Nacht-Zuschlag) darf nie
-    # unter dem Wochenend-/Abendpreis (Grundpreis + Abend-Zuschlag) liegen. Darum Nacht ≥ Abend.
-    if ganzzahl(werte["garantie_zuschlag_nacht"]) < ganzzahl(werte["garantie_zuschlag_abend"]):
-        fehler(f"Der Nacht-Zuschlag (--nacht {werte['garantie_zuschlag_nacht']} €) ist kleiner als der "
-               f"Abend-/Wochenend-Zuschlag (--abend {werte['garantie_zuschlag_abend']} €). Das Nachtfenster "
-               f"0–7 Uhr gilt auch am Wochenende; der angezeigte Nachtpreis läge sonst unter dem "
-               f"Wochenendpreis. Setze --nacht mindestens auf {werte['garantie_zuschlag_abend']}. "
-               f"Es wurde nichts geschrieben.")
+    # Modell seit 2026-12-17: mindestens ein Türöffnungspreis mit Zeitangabe (--stufen, 1–4 Zeilen)
+    # und die Anfahrt der eigenen Stadt (--anfahrt, 0 = enthalten). Material und abgeschlossene Tür frei.
+    stufen = parse_stufen(a.stufen)
+    if not stufen:
+        fehler("Beim Erteilen ist --stufen '<JSON>' Pflicht: 1 bis 4 Türöffnungspreise mit Zeitangabe, "
+               "z. B. --stufen '[{\"zeit\":\"Mo–Fr 8–20 Uhr\",\"preis\":79},"
+               "{\"zeit\":\"Sa, So, Feiertag\",\"preis\":129}]'. Es wurde nichts geschrieben.")
+    anfahrt = preis_wert("anfahrt", a.anfahrt)
+    if anfahrt is None:
+        fehler("Beim Erteilen ist --anfahrt Pflicht (0 = im Preis enthalten). Es wurde nichts geschrieben.")
+    abgeschlossen = preis_wert("abgeschlossen", a.abgeschlossen)
+    zylinder = preis_wert("zylinder", a.zylinder)
+    zylinder5mm = preis_wert("zylinder5mm", a.zylinder5mm)
+    tag = min(s["preis"] for s in stufen)
 
     # Voraussetzung 7 (seit 2026-12-17): entweder die Siegel-Seite jetzt (--siegel-url, Siegel schon
     # eingebunden) ODER eine Frist (--frist-siegel, Standard 14 Tage) — dann wird die Garantie jetzt
@@ -290,13 +325,19 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
     jahr = a.jahr or dt.date.today().year
     ziel[G_FLAG] = "true"
     ziel[G_JAHR] = str(jahr)
-    for spalte, w in werte.items():
-        ziel[spalte] = w
+    ziel[G_STUFEN] = json.dumps(stufen, ensure_ascii=False)
+    ziel[G_TAG] = str(tag)
+    ziel[G_ANFAHRT] = anfahrt
+    ziel[G_ABG] = abgeschlossen or ""
+    ziel[G_ZYL] = zylinder or ""
+    ziel[G_ZYL5] = zylinder5mm or ""
+    for c in G_LEGACY:
+        ziel[c] = ""   # altes Zuschlag-Modell leeren
     pruefe_kein_verlust(rows, csv_pfad, erlaubt={ziel["slug"]: set(GARANTIE_SPALTEN)}, etikett=csv_pfad)
     schreibe_csv(csv_pfad, felder, rows)
     haenge_hauptbuch(hb_pfad, _hb_zeile("erteilt", ziel, jahr, a.notiz))
     print(f"\nErteilt: Festpreis-Garantie {jahr} an {ziel['name']} in {stadt}. "
-          f"Türöffnung ab {werte['garantie_tag']} €. Im Hauptbuch festgehalten.{frist_text}")
+          f"Türöffnung ab {tag} € ({len(stufen)} Zeitfenster). Im Hauptbuch festgehalten.{frist_text}")
     neu_bauen_ausliefern(a, verzeichnis, domain, projekt)
 
 
@@ -309,7 +350,15 @@ def cmd_aendern(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pro
         fehler(f"{ziel['name']} hat in {stadt} keine Festpreis-Garantie. Zuerst --erteilen.")
 
     geaendert = []
-    for flag, spalte, label, _ in PREIS_SPALTEN:
+    neu_stufen = parse_stufen(a.stufen)
+    if neu_stufen is not None:
+        tag = min(s["preis"] for s in neu_stufen)
+        ziel[G_STUFEN] = json.dumps(neu_stufen, ensure_ascii=False)
+        ziel[G_TAG] = str(tag)
+        for c in G_LEGACY:
+            ziel[c] = ""
+        geaendert.append(f"Türöffnungspreise: ab {tag} € ({len(neu_stufen)} Zeitfenster)")
+    for flag, spalte, label in EINZEL:
         w = preis_wert(flag, getattr(a, flag))
         if w is not None and w != (ziel.get(spalte) or ""):
             geaendert.append(f"{label}: {ziel.get(spalte) or '—'} → {w} €")
@@ -321,8 +370,8 @@ def cmd_aendern(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pro
     if neu_siegel is not None and neu_siegel != (ziel.get(G_SIEGEL) or ""):
         geaendert.append(f"Siegel-Seite: {ziel.get(G_SIEGEL) or '—'} → {neu_siegel}")
         ziel[G_SIEGEL] = neu_siegel
-    if ganzzahl(ziel["garantie_tag"]) <= 0:
-        fehler("Der Grundpreis (garantie_tag) muss größer als 0 bleiben.")
+    if ganzzahl(ziel.get(G_TAG)) <= 0:
+        fehler("Der niedrigste Türöffnungspreis (garantie_tag) muss größer als 0 bleiben.")
     if not geaendert:
         print(f"{ziel['name']} in {stadt}: keine Preise geändert (nichts angegeben oder gleich geblieben).")
         return
@@ -470,9 +519,9 @@ def cmd_siegel(a, rows, verzeichnis, domain, brand):
 
 def _hb_zeile(aktion, r, jahr, notiz):
     return {"datum": heute(), "aktion": aktion, "eintrag_slug": r["slug"], "jahr": str(jahr or ""),
-            "tag": r.get("garantie_tag") or "", "abend": r.get("garantie_zuschlag_abend") or "",
-            "nacht": r.get("garantie_zuschlag_nacht") or "", "anfahrt": r.get("garantie_anfahrt") or "",
-            "zylinder": r.get("garantie_zylinder") or "", "zylinder_5mm": r.get("garantie_zylinder_5mm") or "",
+            "tag": r.get(G_TAG) or "", "stufen": r.get(G_STUFEN) or "",
+            "anfahrt": r.get(G_ANFAHRT) or "", "abgeschlossen": r.get(G_ABG) or "",
+            "zylinder": r.get(G_ZYL) or "", "zylinder_5mm": r.get(G_ZYL5) or "",
             "notiz": notiz or ""}
 
 
@@ -480,7 +529,7 @@ def main():
     ap = argparse.ArgumentParser(description="Festpreis-Garantie erteilen, ändern, entziehen, auflisten.",
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--slug", help="Slug des Eintrags (exakt oder eindeutiger Teil)")
-    ap.add_argument("--erteilen", action="store_true", help="Garantie neu erteilen (alle sechs Preise, --siegel-url, --bestaetigt)")
+    ap.add_argument("--erteilen", action="store_true", help="Garantie neu erteilen (--stufen, --anfahrt, Voraussetzung 7, --bestaetigt)")
     ap.add_argument("--aendern", action="store_true", help="Preise einer bestehenden Garantie ändern")
     ap.add_argument("--entziehen", action="store_true", help="Garantie zurücknehmen (alle Garantie-Spalten leeren)")
     ap.add_argument("--liste", action="store_true", help="zeigt alle Betriebe mit Festpreis-Garantie und ihre Preise")
@@ -488,12 +537,14 @@ def main():
                     help="gibt den Einbaucode für das zentrale Garantie-Siegel von --slug aus, dazu einen "
                          "fertigen Begleittext an den Betrieb (Sie-Form). Zeigt vor der Erteilung eine "
                          "Vorschau (Adresse zeigt bis dahin das graue Siegel)")
-    ap.add_argument("--tag", help="Grundpreis Türöffnung werktags (€, ganzzahlig)")
-    ap.add_argument("--abend", help="Zuschlag abends/Wochenende/Feiertag (€)")
-    ap.add_argument("--nacht", help="Zuschlag nachts 0–7 Uhr (€)")
-    ap.add_argument("--anfahrt", help="Anfahrt (€, 0 erlaubt)")
-    ap.add_argument("--zylinder", help="Standardzylinder, Material (€)")
-    ap.add_argument("--zylinder5mm", dest="zylinder5mm", help="Aufschlag je 5 mm Mehrlänge (€)")
+    ap.add_argument("--stufen",
+                    help="Türöffnungspreise als JSON-Liste [{\"zeit\":\"Mo–Fr 8–20 Uhr\",\"preis\":79}, ...], "
+                         "1 bis 4 Zeilen in den eigenen Zeitfenstern des Betriebs (beim Erteilen Pflicht). "
+                         "garantie_tag wird als niedrigster Preis daraus abgeleitet.")
+    ap.add_argument("--anfahrt", help="Anfahrt in der eigenen Stadt (€, 0 = im Preis enthalten; beim Erteilen Pflicht)")
+    ap.add_argument("--abgeschlossen", help="optional: Ab-Preis für die abgeschlossene Tür (€)")
+    ap.add_argument("--zylinder", help="optional: Standardzylinder, Material (€)")
+    ap.add_argument("--zylinder5mm", dest="zylinder5mm", help="optional: Aufschlag je 5 mm Mehrlänge (€)")
     ap.add_argument("--siegel-url", dest="siegel_url",
                     help="Seite, auf der das Garantie-Siegel eingebunden ist (http/https). "
                          "Beim --erteilen entweder dies ODER --frist-siegel (Voraussetzung 7), bei --aendern optional.")

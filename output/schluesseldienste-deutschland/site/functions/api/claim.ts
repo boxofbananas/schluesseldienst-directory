@@ -23,9 +23,12 @@ interface Env {
 const FELDER: Record<string, string[]> = {
   "garantie": [
     "formular", "eintrag", "firma", "strasse", "plz", "ort", "website", "impressum_url",
-    "telefon", "google_profil", "ansprechperson", "rolle", "email", "garantie_tag",
-    "garantie_zuschlag_abend", "garantie_zuschlag_nacht", "garantie_anfahrt", "zuschlaege_sonstige", "versprechen_rechnungspreis",
-    "versprechen_zuschlaege", "versprechen_rechnung", "versprechen_zerstoerungsfrei",
+    "telefon", "google_profil", "ansprechperson", "rolle", "email",
+    // Tueroeffnungspreise in den eigenen Zeitfenstern des Betriebs (1-4 Zeilen "Zeit + Preis").
+    "stufe1_zeit", "stufe1_preis", "stufe2_zeit", "stufe2_preis",
+    "stufe3_zeit", "stufe3_preis", "stufe4_zeit", "stufe4_preis",
+    "garantie_anfahrt", "garantie_abgeschlossen", "garantie_zylinder", "garantie_zylinder_5mm",
+    "versprechen_rechnungspreis", "versprechen_rechnung", "versprechen_zerstoerungsfrei",
     "unterschrift", "gewerbeanmeldung", "handelsregister", "anrufannahme", "anmerkungen",
   ],
   "beansprucht": [

@@ -120,61 +120,71 @@ const description = `Die Festpreis-Garantie auf ${site.brand} beantragen: die Pr
       </section>
 
       <section class="ag-card card">
-        <header class="ag-card-head"><span class="ag-num">3</span><h2>Ihre Festpreise</h2></header>
+        <header class="ag-card-head"><span class="ag-num">3</span><h2>Ihre Türöffnungspreise</h2></header>
         <p class="meta">
-          Voraussetzung 3. Ganze Euro-Beträge, Endpreise einschließlich Umsatzsteuer, so wie sie auf der
-          Rechnung stehen. Diese Zahlen werden veröffentlicht.
-        </p>
-
-        <h3 class="ag-sub">Dienstleistung (Festpreis)</h3>
-        <p class="meta">
-          Der Grundpreis gilt für die Arbeit (die Türöffnung) werktags von 7 bis 20 Uhr. Er ist bei der
-          zugefallenen wie der abgeschlossenen Tür derselbe; das Material kommt getrennt dazu (unten).
+          Voraussetzung 3. Nennen Sie Ihre Türöffnungspreise in Ihren eigenen Zeitfenstern, so wie Sie
+          tatsächlich abrechnen (eine bis vier Zeilen). Ganze Euro-Beträge, Endpreise einschließlich
+          Umsatzsteuer. Wir zeigen sie genau so an, ohne Umrechnung. Diese Zahlen werden veröffentlicht.
         </p>
         <div class="ag-grid">
           <label>
-            <span class="cap">Türöffnung: Grundpreis (werktags 7 bis 20 Uhr)</span>
-            <span class="ag-field"><input type="number" name="garantie_tag" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 89" required /><span class="ag-unit" aria-hidden="true">€</span></span>
+            <span class="cap">Zeitraum 1</span>
+            <input name="stufe1_zeit" placeholder="z. B. Mo bis Fr 8 bis 20 Uhr" required />
           </label>
           <label>
-            <span class="cap">Anfahrt (0 eintragen, wenn im Preis enthalten)</span>
+            <span class="cap">Preis 1</span>
+            <span class="ag-field"><input type="number" name="stufe1_preis" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 79" required /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label>
+            <span class="cap">Zeitraum 2 (optional)</span>
+            <input name="stufe2_zeit" placeholder="z. B. Mo bis Fr 20 bis 8 Uhr" />
+          </label>
+          <label>
+            <span class="cap">Preis 2</span>
+            <span class="ag-field"><input type="number" name="stufe2_preis" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 119" /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label>
+            <span class="cap">Zeitraum 3 (optional)</span>
+            <input name="stufe3_zeit" placeholder="z. B. Sa, So, Feiertag" />
+          </label>
+          <label>
+            <span class="cap">Preis 3</span>
+            <span class="ag-field"><input type="number" name="stufe3_preis" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 129" /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label>
+            <span class="cap">Zeitraum 4 (optional)</span>
+            <input name="stufe4_zeit" placeholder="weiteres Zeitfenster" />
+          </label>
+          <label>
+            <span class="cap">Preis 4</span>
+            <span class="ag-field"><input type="number" name="stufe4_preis" min="1" max="2000" step="1" inputmode="numeric" /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label class="wide">
+            <span class="cap">Anfahrt in Ihrer Stadt (0 eintragen, wenn im Preis enthalten)</span>
             <span class="ag-field"><input type="number" name="garantie_anfahrt" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 0" required /><span class="ag-unit" aria-hidden="true">€</span></span>
           </label>
         </div>
 
-        <h3 class="ag-sub">Zuschläge</h3>
+        <h3 class="ag-sub">Freiwillig: abgeschlossene Tür und Material</h3>
         <p class="meta">
-          Zuschläge kommen auf den Grundpreis, höchstens einer je Einsatz; sie werden nicht addiert. Lassen Sie
-          ein Feld leer, wenn zu dieser Zeit der Grundpreis gilt.
+          Nur ausfüllen, wenn Sie das vorab nennen möchten. Leere Felder sind in Ordnung; dann zeigen wir
+          sie nicht. Der Materialpreis für die abgeschlossene Tür errechnet sich aus dem Standardzylinder
+          und dem Aufschlag je 5 mm Mehrlänge (dickere Tür).
         </p>
         <div class="ag-grid">
           <label>
-            <span class="cap">Zuschlag abends, Wochenende, Feiertag (Mo bis Fr 20 bis 24 Uhr; Sa, So, Feiertag 7 bis 24 Uhr)</span>
-            <span class="ag-field"><input type="number" name="garantie_zuschlag_abend" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 30" /><span class="ag-unit" aria-hidden="true">€</span></span>
+            <span class="cap">Abgeschlossene Tür, Ab-Preis (optional)</span>
+            <span class="ag-field"><input type="number" name="garantie_abgeschlossen" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 149" /><span class="ag-unit" aria-hidden="true">€</span></span>
+          </label>
+          <label><span class="cap">&nbsp;</span><span class="meta">Für eine abgeschlossene Tür, wenn Sie dafür einen eigenen Preis nennen.</span></label>
+          <label>
+            <span class="cap">Standardzylinder (optional)</span>
+            <span class="ag-field"><input type="number" name="garantie_zylinder" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 39" /><span class="ag-unit" aria-hidden="true">€</span></span>
           </label>
           <label>
-            <span class="cap">Zuschlag nachts (täglich 0 bis 7 Uhr)</span>
-            <span class="ag-field"><input type="number" name="garantie_zuschlag_nacht" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 40" /><span class="ag-unit" aria-hidden="true">€</span></span>
+            <span class="cap">Aufschlag je 5 mm Mehrlänge (optional)</span>
+            <span class="ag-field"><input type="number" name="garantie_zylinder_5mm" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 4" /><span class="ag-unit" aria-hidden="true">€</span></span>
           </label>
-        </div>
-
-        <h3 class="ag-sub">Material bei abgeschlossener Tür</h3>
-        <p class="meta">
-          Nur bei einer abgeschlossenen Tür, wenn der Zylinder getauscht wird. Zwei Zahlen: der Preis eines
-          Standardzylinders und der Aufschlag je 5 mm Mehrlänge (dickere Tür). Aus beiden errechnet sich der
-          Materialpreis für jede Türstärke. Bringen Sie Ihre Staffel bitte in dieses Format; nur so lassen
-          sich die Betriebe vergleichen.
-        </p>
-        <div class="ag-grid">
-          <label>
-            <span class="cap">Standardzylinder</span>
-            <span class="ag-field"><input type="number" name="garantie_zylinder" min="1" max="2000" step="1" inputmode="numeric" placeholder="z. B. 39" required /><span class="ag-unit" aria-hidden="true">€</span></span>
-          </label>
-          <label>
-            <span class="cap">Aufschlag je 5 mm Mehrlänge</span>
-            <span class="ag-field"><input type="number" name="garantie_zylinder_5mm" min="0" max="500" step="1" inputmode="numeric" placeholder="z. B. 4" required /><span class="ag-unit" aria-hidden="true">€</span></span>
-          </label>
-          <label class="wide"><span class="cap">Weitere Zuschläge, die Sie vorab nennen (optional)</span><input name="zuschlaege_sonstige" placeholder="z. B. Zusatzleistung auf Wunsch, sonst keine" /></label>
         </div>
       </section>
 
@@ -206,10 +216,8 @@ const description = `Die Festpreis-Garantie auf ${site.brand} beantragen: die Pr
 
       <section class="ag-card card">
         <header class="ag-card-head"><span class="ag-num">5</span><h2>Serviceversprechen &amp; Absenden</h2></header>
-        <p class="meta">Voraussetzung 6. Alle fünf Zusagen sind Bedingung für die Garantie.</p>
-        <label class="check"><input type="checkbox" name="versprechen_rechnungspreis" value="ja" required /> Der Grundpreis der Türöffnung und die genannten Zuschläge sind verbindlich und stehen auf der Rechnung. Es wird höchstens ein Zuschlag berechnet; Zuschläge werden nicht addiert. Der Preis gilt für die zugefallene wie die abgeschlossene Tür und wird vor Arbeitsbeginn bestätigt.</label>
-        <label class="check"><input type="checkbox" name="versprechen_material" value="ja" required /> Bei einer abgeschlossenen Tür kommt nur das Material dazu, zu den im Eintrag genannten Beträgen (Standardzylinder, Aufschlag je 5 mm Mehrlänge).</label>
-        <label class="check"><input type="checkbox" name="versprechen_zuschlaege" value="ja" required /> Außer den genannten Zuschlägen berechnen wir keine weiteren. Defekte Türen und Sonderfälle beziffern wir vor Arbeitsbeginn; gearbeitet wird erst nach Zustimmung.</label>
+        <p class="meta">Voraussetzung 6. Alle Zusagen sind Bedingung für die Garantie.</p>
+        <label class="check"><input type="checkbox" name="versprechen_rechnungspreis" value="ja" required /> Die Rechnung fällt nie höher aus als der für die jeweilige Zeit genannte Türöffnungspreis. Der Preis wird vor Arbeitsbeginn bestätigt. Defekte Türen und Sonderfälle beziffern wir vor Arbeitsbeginn; gearbeitet wird erst nach Zustimmung.</label>
         <label class="check"><input type="checkbox" name="versprechen_rechnung" value="ja" required /> Jeder Auftrag wird mit einer Rechnung abgerechnet, die die vollständige Firmenanschrift trägt.</label>
         <label class="check"><input type="checkbox" name="versprechen_zerstoerungsfrei" value="ja" required /> Wir öffnen zerstörungsfrei, soweit es technisch möglich ist, und erklären vorher, wenn ein Schloss ersetzt werden muss.</label>
         <label class="wide">

@@ -40,8 +40,8 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
   <div class="fg">
     <p class="fg-measure fg-intro">
       Nicht alle {site.niche.plural} nennen ihren Preis, bevor sie kommen. Ein {site.niche.singular}
-      mit Festpreis-Garantie nennt einen Grundpreis für die Türöffnung, zwei benannte Zuschläge und
-      die Anfahrt, und garantiert, dass der genannte Preis der Preis auf der Rechnung ist.
+      mit Festpreis-Garantie nennt seine Türöffnungspreise mit den Zeiten, zu denen sie gelten, und
+      die Anfahrt, und garantiert, dass die Rechnung nie höher ausfällt als der genannte Preis.
       <strong>Die Garantie ist für den Betrieb kostenlos und nicht kaufbar. Bezahlt wird bei uns nur
       Sichtbarkeit.</strong>
     </p>
@@ -98,17 +98,17 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
       <h2>Die drei Teile der Garantie</h2>
       <ol class="fg-parts">
         <li>
-          <strong>Der Preis steht im Eintrag.</strong> Jeder Betrieb mit Garantie veröffentlicht
-          seinen Grundpreis für die Türöffnung (werktags 7 bis 20 Uhr), zwei benannte Zuschläge
-          (abends, am Wochenende und an Feiertagen sowie nachts von 0 bis 7 Uhr) und die Anfahrt.
-          Zuschläge werden nicht addiert: Es gilt der Grundpreis plus höchstens ein Zuschlag. Alle
-          Zahlen stehen in seinem Eintrag und auf der Stadtseite. Sie wissen also, was es kostet, bevor
-          Sie zum Telefon greifen.
+          <strong>Der Preis steht im Eintrag.</strong> Jeder Betrieb mit Garantie veröffentlicht seine
+          Türöffnungspreise mit den Zeiten, zu denen sie gelten, und die Anfahrt. Die Zeitfenster legt
+          der Betrieb selbst fest, so wie er tatsächlich abrechnet. Hat er für die abgeschlossene Tür
+          einen eigenen Preis oder nennt er die Materialpreise, stehen auch die dort. Alle Zahlen stehen
+          in seinem Eintrag und auf der Stadtseite. Sie wissen also, was es kostet, bevor Sie zum Telefon
+          greifen.
         </li>
         <li>
-          <strong>Der Betrieb garantiert den Preis.</strong> Der genannte Preis ist der Preis auf der
-          Rechnung. Das ist eine Zusage des Betriebs an Sie, unterschrieben gegenüber uns. Außer den im
-          Eintrag genannten Zuschlägen gibt es keine weiteren.
+          <strong>Der Betrieb garantiert den Preis.</strong> Die Rechnung fällt nie höher aus als der
+          für die jeweilige Zeit genannte Preis. Das ist eine Zusage des Betriebs an Sie, unterschrieben
+          gegenüber uns.
         </li>
         <li>
           <strong>Ein Verstoß hat Folgen.</strong> Zahlen Sie mehr als garantiert, melden Sie es uns
@@ -144,10 +144,10 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
           Anschrift, Vertretungsberechtigtem und Kontaktmöglichkeit.</p></li>
         <li class="card"><span class="fg-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-11"/></svg></span><h3>Eine erreichbare Telefonnummer</h3><p>die im Eintrag steht und zum
           Betrieb gehört. Wir prüfen sie automatisch; bei Rückfragen melden wir uns.</p></li>
-        <li class="card"><span class="fg-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-11"/></svg></span><h3>Die Preise verbindlich genannt</h3><p>der Grundpreis der Türöffnung
-          (werktags 7 bis 20 Uhr), die beiden benannten Zuschläge (abends/Wochenende/Feiertag sowie
-          nachts 0 bis 7 Uhr, nicht kumulativ) und die Anfahrt; und, für die abgeschlossene Tür, die
-          beiden Materialpreise (Standardzylinder, Aufschlag je 5 mm Mehrlänge).</p></li>
+        <li class="card"><span class="fg-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-11"/></svg></span><h3>Die Preise verbindlich genannt</h3><p>mindestens ein Türöffnungspreis
+          mit Zeitangabe, in den eigenen Zeitfenstern des Betriebs, und die Anfahrt in der eigenen Stadt
+          (0, wenn enthalten). Freiwillig dazu: ein Preis für die abgeschlossene Tür und die Materialpreise
+          (Standardzylinder, Aufschlag je 5 mm Mehrlänge). Nur was genannt ist, wird angezeigt.</p></li>
         <li class="card"><span class="fg-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-11"/></svg></span><h3>Bewertungen, falls vorhanden</h3><p>Liegen mindestens fünf
           Google-Bewertungen vor, beträgt der Durchschnitt mindestens 4,0. Liegen weniger oder keine
           vor, entscheiden die übrigen Voraussetzungen.</p></li>
@@ -170,15 +170,14 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
         <p class="fg-promise-lead">Wer die Garantie führt, sagt seinen Kunden fünf Dinge zu:</p>
         <ul>
           <li>
-            <strong>Der Grundpreis der Türöffnung und die genannten Zuschläge sind verbindlich und
-            stehen auf der Rechnung.</strong> Es wird höchstens ein Zuschlag berechnet; Zuschläge
-            werden nicht addiert. Der Preis gilt für die zugefallene wie die abgeschlossene Tür; die
-            Arbeit ist dieselbe. Er wird vor Arbeitsbeginn bestätigt.
+            <strong>Die Rechnung fällt nie höher aus als der genannte Preis.</strong> Für jede Zeit, zu
+            der der Betrieb einen Türöffnungspreis nennt, ist dieser Preis der Preis auf der Rechnung. Er
+            wird vor Arbeitsbeginn bestätigt.
           </li>
           <li>
             <strong>Bei einer abgeschlossenen Tür kommt nur das Material dazu</strong>, zu den im
-            Eintrag genannten Beträgen: Standardzylinder und Aufschlag je 5 mm Mehrlänge. Außer den
-            genannten Zuschlägen berechnen wir keine weiteren.
+            Eintrag genannten Beträgen, soweit der Betrieb sie nennt (Standardzylinder und Aufschlag je
+            5 mm Mehrlänge). Weitere Kosten als die genannten gibt es nicht.
           </li>
           <li>
             <strong>Defekte Türen und Sonderfälle werden vor Arbeitsbeginn beziffert.</strong>
@@ -208,9 +207,8 @@ const description = `Betriebe mit Festpreis-Garantie nennen ihren Preis für Tü
           <span class="fg-tag">Dienstleistung</span>
           <h3>Die Arbeit zum Festpreis</h3>
           <p>
-            Der Grundpreis, die beiden Zuschläge (abends/Wochenende/Feiertag sowie nachts 0 bis 7 Uhr)
-            und die Anfahrt sind die Preise der Dienstleistung. „Im Preis enthalten“ bei der Anfahrt
-            heißt, es kommt nichts dazu.
+            Die Türöffnungspreise in den Zeitfenstern des Betriebs und die Anfahrt sind die Preise der
+            Dienstleistung. „Im Preis enthalten“ bei der Anfahrt heißt, es kommt nichts dazu.
           </p>
           <ul>
             <li><strong>Zugefallene Tür</strong> (ins Schloss gefallen, nicht abgeschlossen): nur die

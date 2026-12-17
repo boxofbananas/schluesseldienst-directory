@@ -163,60 +163,39 @@ def pruefe_voraussetzungen(felder, row):
 
 # ---------- Preis-Zuordnung + Fragen ----------
 def preis_vorschlag(felder):
-    """Zuordnung der Antragswerte auf unsere sechs Felder nach der Regel „angezeigte Garantie nie unter
-    dem echten Preis". Gibt (vorschlag, anpassungen): vorschlag kann vom Formular abweichen, anpassungen
-    hält jede Abweichung als fertige Rückfrage fest. Leere Felder bleiben offen (zu bestätigen)."""
+    """Modell seit 2026-12-17: der Betrieb nennt seine Türöffnungspreise in SEINEN eigenen Zeitfenstern
+    (stufe1..4_zeit/_preis). Wir übernehmen sie genau so, keine Umrechnung, keine festen Fenster. Gibt
+    das preis_vorschlag-Dict: stufen (Liste {zeit, preis}), tag (niedrigster Preis), anfahrt, abgeschlossen,
+    zylinder, zylinder5mm (Strings, "" = nicht genannt)."""
     def g(k):
         return re.sub(r"[^\d]", "", str(felder.get(k) or "")) or ""
-    tag, abend, nacht = g("garantie_tag"), g("garantie_zuschlag_abend"), g("garantie_zuschlag_nacht")
+    stufen = []
+    for i in range(1, 5):
+        zeit = str(felder.get(f"stufe{i}_zeit") or "").strip()
+        preis = g(f"stufe{i}_preis")
+        if zeit and preis and int(preis) > 0:
+            stufen.append({"zeit": zeit, "preis": int(preis)})
     anfahrt = g("garantie_anfahrt") or ("0" if (felder.get("garantie_anfahrt") or "").strip() == "0" else "")
-    vorschlag = {
-        "tag": tag, "abend": abend, "nacht": nacht, "anfahrt": anfahrt,
+    tag = str(min(s["preis"] for s in stufen)) if stufen else ""
+    return {
+        "stufen": stufen,
+        "tag": tag,
+        "anfahrt": anfahrt,
+        "abgeschlossen": g("garantie_abgeschlossen"),
         "zylinder": g("garantie_zylinder"),
         "zylinder5mm": g("garantie_zylinder_5mm"),
     }
-    anpassungen = []
-    # Das Nachtfenster 0–7 Uhr gilt auch am Wochenende/Feiertag. Der angezeigte Nachtpreis (Grundpreis +
-    # Nacht-Zuschlag) darf also nie unter dem angezeigten Wochenend-/Abendpreis (Grundpreis + Abend-
-    # Zuschlag) liegen. Darum: nacht_vorschlag = max(nacht, abend). Weicht das vom Formular ab, Rückfrage.
-    if abend.isdigit() and nacht.isdigit() and int(nacht) < int(abend):
-        vorschlag["nacht"] = abend
-        anpassungen.append(
-            f"Nacht-Zuschlag {abend} € statt {nacht} €? Das Nachtfenster 0–7 Uhr gilt auch am "
-            f"Wochenende/Feiertag; der angezeigte Nachtpreis darf nie unter Ihrem Wochenend-/Abendpreis "
-            f"liegen. Wir schlagen daher {abend} € vor. Bitte bestätigen oder Ihren echten "
-            f"Nacht-/Wochenendpreis nennen.")
-    return vorschlag, anpassungen
 
 
-def offene_fragen(felder, vorschlag, anpassungen):
-    """Die Ja/Nein-Fragen, mit denen „angezeigte Garantie nie unter dem echten Preis" sichergestellt
-    wird. Automatische Anpassungen (z. B. Nacht = max(nacht, abend)) stehen zuerst als konkrete
-    Rückfrage; danach die generischen Fragen wie bei der Prüfung von Hand (Schnell-Rein)."""
-    f = list(anpassungen)
-    f.append("Gilt Ihr Grundpreis (Tagpreis) werktags bereits ab 07:00 Uhr? Unser Grundpreis-Fenster "
-             "ist Mo–Fr 7–20 Uhr; falls Ihr Tagpreis erst später beginnt, zeigen wir in der Lücke sonst "
-             "einen zu niedrigen Preis.")
-    # Die generische Nacht-Frage nur, wenn nicht ohnehin schon eine konkrete Nacht-Anpassung gestellt wurde.
-    if not anpassungen:
-        f.append("Deckt Ihr Nacht-Zuschlag auch Wochenend- und Feiertagsnächte (0–7 Uhr) ab? Der angezeigte "
-                 "Nachtpreis (Grundpreis + Nacht-Zuschlag) darf nie unter Ihrem höchsten Nacht-/Wochenendpreis "
-                 "liegen.")
-    f.append("Deckt Ihr Abend-/Wochenend-Zuschlag Ihren höchsten Wochenend-/Feiertagspreis (7–24 Uhr) ab? "
-             "Der angezeigte Preis (Grundpreis + Zuschlag) darf nie darunter liegen.")
-    if not vorschlag["zylinder"] or not vorschlag["zylinder5mm"]:
-        f.append("Bitte bestätigen Sie die Materialpreise: Standardzylinder (€) und Aufschlag je 5 mm "
-                 "Mehrlänge (€). Diese zwei Zahlen sind für die abgeschlossene Tür Pflicht.")
-    sonst = ((felder.get("anmerkungen") or "") + " " + (felder.get("zuschlaege_sonstige") or "")).lower()
-    if "abgeschlossen" in sonst or re.search(r"ab\s*\d{2,3}\s*€", sonst):
-        f.append("Gilt ein höherer „ab\"-Preis für abgeschlossene Türen nur, wenn der Zylinder zerstört/"
-                 "ersetzt werden muss oder die Tür defekt ist (dann außerhalb des Festpreises)? Sonst muss "
-                 "er zum Material-/Servicepreis passen.")
-    if "außerhalb" in sonst or "ausserhalb" in sonst or "umland" in sonst:
-        f.append("Ihre Anfahrt in der Garantie gilt für Ihre eigene Stadt; außerörtliche Pauschalen sind "
-                 "außerhalb der Garantie — ist das so korrekt?")
-    f.append("Bleibt es bei höchstens einem Zuschlag je Einsatz (nie addiert), auch bei der "
-             "abgeschlossenen Tür?")
+def offene_fragen(vorschlag):
+    """Nur noch echte Lücken, keine Uhrzeiten-Rückfragen mehr (die Preise gelten in den eigenen Fenstern
+    des Betriebs). Ist alles Pflichtige da, bleibt die Liste leer."""
+    f = []
+    if not vorschlag["stufen"]:
+        f.append("Bitte nennen Sie mindestens einen Türöffnungspreis mit Zeitangabe "
+                 "(z. B. „Mo–Fr 8–20 Uhr: 79 €“).")
+    if vorschlag["anfahrt"] == "":
+        f.append("Bitte nennen Sie die Anfahrt in Ihrer eigenen Stadt (0 €, wenn im Preis enthalten).")
     return f
 
 
@@ -239,7 +218,7 @@ def pruefe_antrag(key, neu):
     felder = d.get("felder") or {}
     slug = str(felder.get("eintrag") or "")
     row = lade_listing(slug) if slug else None
-    vorschlag, anpassungen = preis_vorschlag(felder)
+    vorschlag = preis_vorschlag(felder)
     satz = {
         "slug": slug,
         "firma": felder.get("firma") or "",
@@ -247,9 +226,8 @@ def pruefe_antrag(key, neu):
         "zeit": jetzt(),
         "voraussetzungen": pruefe_voraussetzungen(felder, row),
         "preis_vorschlag": vorschlag,
-        "roh_tarif": ((felder.get("anmerkungen") or "") + ("\n" if felder.get("zuschlaege_sonstige") else "")
-                      + (felder.get("zuschlaege_sonstige") or "")).strip(),
-        "fragen": offene_fragen(felder, vorschlag, anpassungen),
+        "roh_tarif": (felder.get("anmerkungen") or "").strip(),
+        "fragen": offene_fragen(vorschlag),
     }
     kv_put(pruefkey, json.dumps(satz, ensure_ascii=False))
     kurz = " ".join(f"{k}={v['status']}" for k, v in satz["voraussetzungen"].items())

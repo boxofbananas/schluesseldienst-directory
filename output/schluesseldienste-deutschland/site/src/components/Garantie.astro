@@ -13,21 +13,12 @@ const jahr = g && g.jahr ? ` ${g.jahr}` : '';
   ? (mode === 'full'
     ? <div class="garantie ja voll">
         <h2 class="garantie-kopf"><a href="/festpreis-garantie/">Festpreis-Garantie{jahr}</a></h2>
-        <p class="garantie-gruppe">Dienstleistung (Festpreis)</p>
+        <p class="garantie-gruppe">Türöffnung</p>
         <dl class="garantie-preise">
-          <div><dt>Türöffnung (werktags 7–20 Uhr)</dt><dd>{fmtEuro(g.tag)}</dd></div>
+          {g.stufen.map((s) => <div><dt>{s.zeit}</dt><dd>{fmtEuro(s.preis)}</dd></div>)}
           {g.anfahrt != null && <div><dt>Anfahrt</dt><dd>{fmtEuro(g.anfahrt, { anfahrt: true })}</dd></div>}
+          {g.abgeschlossen != null && <div><dt>abgeschlossene Tür</dt><dd>ab {fmtEuro(g.abgeschlossen)}</dd></div>}
         </dl>
-        {(g.zuschlagAbend != null || g.zuschlagNacht != null) && (
-          <Fragment>
-            <p class="garantie-gruppe">Zuschläge (statt des Grundpreises, nicht kumulativ)</p>
-            <dl class="garantie-preise">
-              {g.zuschlagAbend != null && <div><dt>abends, Wochenende, Feiertag</dt><dd>+ {fmtEuro(g.zuschlagAbend)}</dd></div>}
-              {g.zuschlagNacht != null && <div><dt>nachts (0–7 Uhr)</dt><dd>+ {fmtEuro(g.zuschlagNacht)}</dd></div>}
-            </dl>
-            <p class="garantie-hinweis">Zuschläge werden nicht addiert: Grundpreis plus höchstens ein Zuschlag.</p>
-          </Fragment>
-        )}
         {g.zylinder != null && (
           <Fragment>
             <p class="garantie-gruppe">Material bei abgeschlossener Tür</p>
@@ -37,8 +28,8 @@ const jahr = g && g.jahr ? ` ${g.jahr}` : '';
             </dl>
           </Fragment>
         )}
-        <p class="garantie-fuss">Bei einer zugefallenen Tür fällt kein Material an. Defekte Türen und Sonderfälle werden vor Arbeitsbeginn beziffert.</p>
-        <p class="meta">Der Betrieb garantiert: Der hier genannte Preis ist der Preis auf der Rechnung. Was dahintersteht und wohin Sie sich bei einem Verstoß wenden, steht auf der Seite <a href="/festpreis-garantie/">Festpreis-Garantie</a>.</p>
+        <p class="garantie-fuss">Defekte Türen und Sonderfälle werden vor Arbeitsbeginn beziffert.</p>
+        <p class="meta">Der Betrieb berechnet nie mehr als hier genannt. Was dahintersteht und wohin Sie sich bei einem Verstoß wenden, steht auf der Seite <a href="/festpreis-garantie/">Festpreis-Garantie</a>.</p>
       </div>
     : <p class="garantie ja"><a href="/festpreis-garantie/">Festpreis-Garantie{jahr}</a> <span class="garantie-ab">· Türöffnung ab {fmtEuro(g.tag)}</span></p>)
   : <p class="garantie nein"><a href={`/festpreis-garantie/antrag/?eintrag=${encodeURIComponent(listing.slug)}&betrieb=${encodeURIComponent(listing.name)}`}>Noch keine Festpreis-Garantie</a></p>}

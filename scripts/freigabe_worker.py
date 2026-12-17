@@ -24,8 +24,9 @@ verkauf.py/Deployments gleichzeitig). Fehler gehen über /notify (Mail) UND als 
 ins Log — nie still. Tokens werden nie ausgegeben und in Ausgaben redigiert.
 
 Zweiter Auftragstyp (seit 2026-12-17): Festpreis-Garantie freischalten. LeadHawk schreibt
-  garantie-freigabe:<antrags-key>  mit {slug, tag, abend, nacht, anfahrt, zylinder, zylinder5mm,
-    [jahr], [siegel_url], [frist_siegel=14], [probe], zeit}
+  garantie-freigabe:<antrags-key>  mit {slug, stufen: [{zeit, preis}, …] (oder JSON-String),
+    anfahrt (0 = enthalten), [abgeschlossen], [zylinder], [zylinder5mm], [jahr], [siegel_url],
+    [frist_siegel=14], [probe], zeit}
 Der Worker führt  garantie.py --erteilen … --frist-siegel 14 --bestaetigt  aus (baut, liefert aus,
 check_live), prüft die Garantie live und schreibt  ergebnis:<antrags-key>  mit
     {status, grund, eintrag_url, live_geprueft, siegel_code, zeit, probe}
@@ -393,28 +394,36 @@ def verarbeite_garantie(key, probe, nur_dieser):
             return
 
     slug = str(fr.get("slug") or "")
-    felder = ("tag", "abend", "nacht", "anfahrt", "zylinder", "zylinder5mm")
-    preise = {k: re.sub(r"[^\d]", "", str(fr.get(k) if fr.get(k) is not None else "")) for k in felder}
-    # anfahrt darf 0 sein; die 0 aus dem Satz erhalten
-    if str(fr.get("anfahrt")).strip() == "0":
-        preise["anfahrt"] = "0"
+    # Modell seit 2026-12-17: Türöffnungspreise in den eigenen Zeitfenstern des Betriebs. Der Satz trägt
+    # `stufen` (JSON-Liste oder Liste von {zeit, preis}), `anfahrt` (0 = enthalten) und optional
+    # `abgeschlossen`, `zylinder`, `zylinder5mm`.
+    def ziffern(x):
+        return re.sub(r"[^\d]", "", str(x if x is not None else ""))
+    roh_stufen = fr.get("stufen")
+    if isinstance(roh_stufen, str):
+        try:
+            roh_stufen = json.loads(roh_stufen) if roh_stufen.strip() else []
+        except Exception:
+            roh_stufen = None
+    stufen = []
+    if isinstance(roh_stufen, list):
+        for s in roh_stufen:
+            if isinstance(s, dict):
+                zeit = str(s.get("zeit") or "").strip()
+                preis = ziffern(s.get("preis"))
+                if zeit and preis and int(preis) > 0:
+                    stufen.append({"zeit": zeit, "preis": int(preis)})
+    anfahrt = ziffern(fr.get("anfahrt"))
+    hat_anfahrt = anfahrt != "" or str(fr.get("anfahrt")).strip() == "0"
+    einzel = {k: ziffern(fr.get(k)) for k in ("abgeschlossen", "zylinder", "zylinder5mm")}
 
     grund = ""
     if not slug:
         grund = "kein Slug"
-    else:
-        fehlend = [k for k in felder if preise[k] == "" and not (k == "anfahrt" and str(fr.get("anfahrt")).strip() == "0")]
-        if fehlend:
-            grund = "unvollständige Preise: " + ", ".join("--" + k for k in fehlend)
-        elif not preise["tag"].isdigit() or int(preise["tag"]) <= 0:
-            grund = "Grundpreis (tag) fehlt oder ist 0"
-        elif preise["abend"].isdigit() and preise["nacht"].isdigit() and int(preise["nacht"]) < int(preise["abend"]):
-            # Zweite Sicherung zur Regel „angezeigte Garantie nie unter dem echten Preis": das
-            # Nachtfenster 0–7 Uhr gilt auch am Wochenende, der angezeigte Nachtpreis darf nie unter
-            # dem Wochenend-/Abendpreis liegen. (Die Vorprüfung schlägt nacht=max(nacht,abend) vor.)
-            grund = (f"Nacht-Zuschlag ({preise['nacht']} €) ist kleiner als der Abend-/Wochenend-Zuschlag "
-                     f"({preise['abend']} €); der angezeigte Nachtpreis läge am Wochenende unter dem "
-                     f"Wochenendpreis. Nacht-Zuschlag muss ≥ Abend-Zuschlag sein.")
+    elif not stufen:
+        grund = "keine Türöffnungspreise (stufen) im Auftrag"
+    elif not hat_anfahrt:
+        grund = "keine Anfahrt (anfahrt) im Auftrag (0 = enthalten)"
 
     eintrag_url, live, siegel, auszug = "", False, "", ""
     if grund:
@@ -422,9 +431,14 @@ def verarbeite_garantie(key, probe, nur_dieser):
         log(f"  {key}: abgelehnt — {grund}")
     else:
         args = [sys.executable, GARANTIE, "--slug", slug, "--erteilen",
-                "--tag", preise["tag"], "--abend", preise["abend"], "--nacht", preise["nacht"],
-                "--anfahrt", preise["anfahrt"] or "0", "--zylinder", preise["zylinder"],
-                "--zylinder5mm", preise["zylinder5mm"], "--bestaetigt"]
+                "--stufen", json.dumps(stufen, ensure_ascii=False),
+                "--anfahrt", anfahrt or "0", "--bestaetigt"]
+        if einzel["abgeschlossen"]:
+            args += ["--abgeschlossen", einzel["abgeschlossen"]]
+        if einzel["zylinder"]:
+            args += ["--zylinder", einzel["zylinder"]]
+        if einzel["zylinder5mm"]:
+            args += ["--zylinder5mm", einzel["zylinder5mm"]]
         if fr.get("siegel_url"):
             args += ["--siegel-url", str(fr["siegel_url"])]
         else:
@@ -477,7 +491,11 @@ def liste():
         fr = json.loads(kv_get(key) or "{}")
         erg = kv_get("ergebnis:" + ak)
         es = json.loads(erg).get("status") if erg else "—"
-        log(f"{key}\n  garantie-erteilen {fr.get('slug')} tag={fr.get('tag')} "
+        try:
+            n_stufen = len(fr.get("stufen") if isinstance(fr.get("stufen"), list) else json.loads(fr.get("stufen") or "[]"))
+        except Exception:
+            n_stufen = 0
+        log(f"{key}\n  garantie-erteilen {fr.get('slug')} stufen={n_stufen} "
             f"probe={fr.get('probe', False)} verarbeitet={fr.get('verarbeitet') or fr.get('probe_verarbeitet') or '—'} "
             f"ergebnis={es}")
     for key in sorted(kv_list("freigabe:")):

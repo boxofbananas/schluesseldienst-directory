@@ -404,16 +404,34 @@ export function loadDirectory() {
       throw new Error(`Stillgelegte Spalte garantie_nacht ist gefuellt (${r.garantie_nacht}) bei "${r.name || r.slug || '?'}". Auf garantie_zuschlag_abend und garantie_zuschlag_nacht umstellen (wiki/konventionen.md).`);
     }
     const garantieTag = euro(r.garantie_tag);
-    const garantieZuschlagAbend = euro(r.garantie_zuschlag_abend);
-    const garantieZuschlagNacht = euro(r.garantie_zuschlag_nacht);
     const garantieAnfahrt = euro(r.garantie_anfahrt);
-    // Material bei abgeschlossener Tuer: Standardzylinder + Aufschlag je 5 mm Mehrlaenge
-    // (wiki/konventionen.md). Die Preise oben sind die Dienstleistung, nicht der Gesamtbetrag.
+    // Modell seit 2026-12-17: Der Betrieb nennt seine Tueroeffnungspreise in SEINEN eigenen
+    // Zeitfenstern (garantie_stufen, JSON [{zeit, preis}], 1-4 Zeilen); wir zeigen sie genau so an.
+    // garantie_tag bleibt der niedrigste Preis fuer "ab X" (Karten, Siegel). Material und
+    // abgeschlossene Tuer sind freiwillig (nur anzeigen, wenn genannt).
+    const garantieAbgeschlossen = euro(r.garantie_abgeschlossen);
     const garantieZylinder = euro(r.garantie_zylinder);
     const garantieZylinder5mm = euro(r.garantie_zylinder_5mm);
-    const geprueft = truthy(r.geprueft) && garantieTag != null;
+    let garantieStufen = [];
+    if ((r.garantie_stufen || '').trim() !== '') {
+      let parsed;
+      try { parsed = JSON.parse(r.garantie_stufen); }
+      catch (e) { throw new Error(`garantie_stufen ist kein gueltiges JSON bei "${r.name || r.slug || '?'}": ${e.message}`); }
+      if (!Array.isArray(parsed)) throw new Error(`garantie_stufen ist keine Liste bei "${r.name || r.slug || '?'}".`);
+      garantieStufen = parsed
+        .map((s) => ({ zeit: String((s && s.zeit) || '').trim(), preis: euro(String(s && s.preis)) }))
+        .filter((s) => s.zeit && s.preis != null);
+    } else if (garantieTag != null) {
+      // Alt-Fallback (noch nicht migriert): aus den alten Feldern Absolutpreise je Fenster bilden,
+      // damit die Anzeige nie bricht. Nach der Migration (garantie_stufen gesetzt) wird er nicht erreicht.
+      const za = euro(r.garantie_zuschlag_abend), zn = euro(r.garantie_zuschlag_nacht);
+      garantieStufen.push({ zeit: 'Türöffnung werktags 7–20 Uhr', preis: garantieTag });
+      if (za != null) garantieStufen.push({ zeit: 'abends, Wochenende, Feiertag', preis: garantieTag + za });
+      if (zn != null) garantieStufen.push({ zeit: 'nachts 0–7 Uhr', preis: garantieTag + zn });
+    }
+    const geprueft = truthy(r.geprueft) && garantieTag != null && garantieStufen.length > 0;
     const geprueftJahr = (r.geprueft_jahr || '').trim();
-    const garantie = geprueft ? { jahr: geprueftJahr, tag: garantieTag, zuschlagAbend: garantieZuschlagAbend, zuschlagNacht: garantieZuschlagNacht, anfahrt: garantieAnfahrt, zylinder: garantieZylinder, zylinder5mm: garantieZylinder5mm } : null;
+    const garantie = geprueft ? { jahr: geprueftJahr, tag: garantieTag, stufen: garantieStufen, anfahrt: garantieAnfahrt, abgeschlossen: garantieAbgeschlossen, zylinder: garantieZylinder, zylinder5mm: garantieZylinder5mm } : null;
     // Website- und Profil-Links auf der ganzen Site (wiki/konventionen.md, footprint-rules.md):
     // geprueft ODER link_follow -> gefolgter Link ohne nofollow und ohne sponsored; bezahlter Platz
     // (premium/featured/best_of_rank) ohne beides -> rel="sponsored noopener"; alle uebrigen -> gar

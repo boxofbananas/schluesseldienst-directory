@@ -2,7 +2,7 @@
 title: Konventionen der deutschen Fassung
 type: framework
 status: stable
-updated: 2026-12-04
+updated: 2026-12-17
 ---
 
 # Konventionen der deutschen Fassung
@@ -124,24 +124,24 @@ halten.
 
 Die Garantie hat drei Teile. Ohne einen davon ist sie nur ein Etikett:
 
-1. **Der Preis steht im Eintrag, bevor der Kunde anruft.** Jeder Betrieb mit Garantie
-   veröffentlicht seine Preise, und zwar getrennt nach Dienstleistung und Material. Die
-   **Dienstleistung** ist die Türöffnung, nicht der Gesamtbetrag: ein **Grundpreis** und zwei
-   benannte **Zuschläge**, dazu die Anfahrt. Der Grundpreis gilt werktags 7–20 Uhr. Der erste
-   Zuschlag (abends/Wochenende/Feiertag) gilt werktags 20–24 Uhr sowie an Wochenenden und
-   Feiertagen 7–24 Uhr; der zweite (nachts) gilt täglich 0–7 Uhr. Die Fenster überschneiden sich
-   nicht, es gilt also immer genau ein Satz: **Grundpreis plus höchstens ein Zuschlag, Zuschläge
-   werden nicht addiert.** Die Preise gelten für die zugefallene wie die abgeschlossene Tür; die
-   Arbeit ist dieselbe. Bei einer **abgeschlossenen Tür** kommt das **Material** dazu, nach fester
-   Regel: ein Standardzylinder zu festem Betrag, je 5 mm Mehrlänge ein fester Aufschlag. Eine
-   **defekte Tür** (verzogen, beschädigt, Einbruchschaden) hat keinen Festpreis, sondern einen
-   **Ab-Preis**, der vor Arbeitsbeginn beziffert wird. Alle veröffentlichten Zahlen stehen im
-   Eintrag, auf der Stadtkarte und im Nachweis auf der Website des Betriebs. Spalten:
-   `garantie_tag` (Grundpreis werktags), `garantie_zuschlag_abend`, `garantie_zuschlag_nacht`,
-   `garantie_anfahrt` (Dienstleistung) und `garantie_zylinder`, `garantie_zylinder_5mm`
-   (Material) – Euro-Beträge als ganze Zahl ohne Einheit; `garantie_anfahrt` = `0` heißt „im
-   Preis enthalten“. Das alte Feld `garantie_nacht` ist **stillgelegt**: der Build bricht ab,
-   wenn eine Zeile es noch gefüllt trägt (ein Absolutpreis würde sonst als Zuschlag fehlgedeutet).
+1. **Der Preis steht im Eintrag, bevor der Kunde anruft.** Jeder Betrieb mit Garantie nennt seine
+   **Türöffnungspreise in seinen eigenen Zeitfenstern** (seit 2026-12-17): eine bis vier Zeilen
+   `{zeit, preis}`, so wie er tatsächlich abrechnet (z. B. „Mo–Fr 8–20 Uhr 79 €", „Mo–Fr 20–8 Uhr
+   119 €", „Sa, So, Feiertag 129 €"). Wir zeigen sie genau so an, ohne Umrechnung, ohne feste
+   Fenster und ohne Zuschläge. Dazu die **Anfahrt** in der eigenen Stadt (`0` = im Preis
+   enthalten). **Freiwillig** nennt der Betrieb einen Ab-Preis für die **abgeschlossene Tür** und
+   die **Materialpreise** (Standardzylinder zu festem Betrag, je 5 mm Mehrlänge ein fester
+   Aufschlag); nur was genannt ist, wird angezeigt. Eine **defekte Tür** (verzogen, beschädigt,
+   Einbruchschaden) hat keinen Festpreis, sondern einen **Ab-Preis**, der vor Arbeitsbeginn
+   beziffert wird. Alle veröffentlichten Zahlen stehen im Eintrag, auf der Stadtkarte (nur der
+   niedrigste Preis als „ab X") und im Nachweis auf der Website des Betriebs. Spalten:
+   `garantie_stufen` (JSON `[{"zeit":…,"preis":…}, …]`, 1–4 Zeilen), `garantie_tag` (abgeleitet:
+   niedrigster Stufenpreis, für Stadtkarte und Siegel), `garantie_anfahrt`, optional
+   `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm` – Euro-Beträge als ganze
+   Zahl ohne Einheit; `garantie_anfahrt` = `0` heißt „im Preis enthalten“. Die alten
+   Zuschlagspalten `garantie_zuschlag_abend`/`_nacht` sind **stillgelegt** (neue Erteilungen leeren
+   sie; der Datenlayer ignoriert sie, sobald `garantie_stufen` steht); das alte Feld
+   `garantie_nacht` bleibt stillgelegt (der Build bricht bei gefüllter Zelle ab).
    Spalte `geprueft` = `true` heißt „Garantie aktiv“, `geprueft_jahr` = Jahr der Prüfung. Die
    beibehaltenen Spaltennamen bleiben aus Rücksicht auf den Code.
 2. **Der Betrieb garantiert: Der genannte Preis ist der Rechnungspreis.** Das ist das
@@ -165,9 +165,9 @@ ist die Garantie angreifbar):
 - vollständiges Impressum auf der eigenen Website
 - eine Telefonnummer, unter der der Betrieb erreichbar ist und die zum Betrieb gehört; sie wird
   automatisch geprüft (kein Pflicht-Anruf mehr vor der Erteilung), bei Rückfragen melden wir uns
-- die Preise verbindlich genannt: der Grundpreis der Türöffnung (werktags 7–20 Uhr), die beiden
-  benannten Zuschläge (abends/Wochenende/Feiertag sowie nachts 0–7 Uhr, nicht kumulativ) und die
-  Anfahrt; und – für die abgeschlossene Tür – die beiden Materialpreise (Standardzylinder,
+- die Preise verbindlich genannt: mindestens ein Türöffnungspreis mit Zeitangabe, in den eigenen
+  Zeitfenstern des Betriebs (1–4 Zeilen), und die Anfahrt in der eigenen Stadt; freiwillig dazu ein
+  Ab-Preis für die abgeschlossene Tür und die beiden Materialpreise (Standardzylinder,
   Aufschlag je 5 mm Mehrlänge)
 - liegen mindestens 5 Google-Bewertungen vor, beträgt der Schnitt mindestens 4,0; liegen weniger
   oder keine vor, entscheiden die übrigen Voraussetzungen (die Garantie sagt etwas über
@@ -175,10 +175,10 @@ ist die Garantie angreifbar):
   profillose Betriebe aus, obwohl sie alle inhaltlichen Voraussetzungen erfüllen; der Riegel nach
   unten bleibt)
 - keine Weiterleitung an ein Callcenter ohne Ortsbezug
-- unterschriebenes Serviceversprechen: Grundpreis und die genannten Zuschläge sind der
-  Rechnungspreis, höchstens ein Zuschlag je Einsatz und nie addiert, keine weiteren Zuschläge
-  als die genannten, Rechnung mit vollständiger Firmenanschrift, zerstörungsfreie Öffnung als
-  Standard
+- unterschriebenes Serviceversprechen: die Rechnung fällt nie höher aus als der für die jeweilige
+  Zeit genannte Türöffnungspreis, bei der abgeschlossenen Tür kommt nur das genannte Material dazu,
+  defekte Türen werden vor Arbeitsbeginn beziffert, Rechnung mit vollständiger Firmenanschrift,
+  zerstörungsfreie Öffnung als Standard
 - das Garantie-Siegel (der verlinkte Garantie-Nachweis, der auf die Eintragsseite führt)
   sichtbar auf der eigenen Website eingebunden; die Garantie wird nach der schriftlichen
   Bestätigung der Preise erteilt, das Siegel muss danach innerhalb von 14 Tagen eingebunden sein.
@@ -197,7 +197,7 @@ Die Garantie ist nicht kaufbar. Bezahlt wird nur Sichtbarkeit. Dieser Satz steht
 `/festpreis-garantie/` und auf `/premium/`.
 
 Darstellung im Eintrag: Betriebe mit Garantie tragen „Festpreis-Garantie 2026“ mit ihren Preisen
-(Grundpreis, Zuschläge, Material) und Link auf `/festpreis-garantie/`. Betriebe ohne Garantie tragen „Noch keine
+(die Türöffnungspreise je Zeitfenster, Anfahrt, optional abgeschlossene Tür und Material) und Link auf `/festpreis-garantie/`. Betriebe ohne Garantie tragen „Noch keine
 Festpreis-Garantie“ mit Link auf `/festpreis-garantie/antrag/` – das ist der Verkaufsanlass
 und darf nicht abgeschaltet werden. Keine Formulierung, die dem Betrieb ohne Garantie etwas
 unterstellt.
