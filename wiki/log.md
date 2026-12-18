@@ -1503,3 +1503,15 @@ Zahlen, was auf Freigabe wartet.
   Echter Lauf über `systemctl --user start siegel-pruefen.service`: 20 Garantie-Betriebe (2 mit Frist,
   18 Altbestand), Erstlauf → Snapshot leer → einmal gebaut/ausgeliefert, check_live 2823 bestanden,
   siegel-link-stand.json geschrieben (gitignoriert).
+
+- 2026-12-18 — Schlüsselfix Köln (schluesselfix-koeln): zwei Inhaberwünsche umgesetzt. (1) Neue
+  Preiszeile für ALLE Garantie-Betriebe in Garantie.astro: Eintragsseite oben „Türöffnung ab
+  <tag> € · inkl. Anfahrt und MwSt." (Anfahrt nur bei garantie_anfahrt=0, MwSt immer, da das
+  Formular Endpreise verlangt); Stadtkarte kompakt „· inkl. Anfahrt" (Platz). Die Preistabelle
+  bleibt. (2) Beschreibung nach Inhaberwunsch neu in Verzeichnis-Stimme (3. Person, keine „wir",
+  keine Quelle), drei Absätze, lint_copy bestanden; Merkmale schliessanlagen/einbruchschutz/
+  gewerblich_objektbetreuung auf wahr (Text stützt sie), Tresoröffnung/Schlüssel-nachmachen
+  bleiben falsch. Beschreibung+Merkmale chirurgisch in enriched UND Build-CSV (apply_exclusions
+  hätte alle Spalten umsortiert → Original-Reihenfolge erhalten). (3) claimed=true via
+  beanspruchung.py. Gebaut, ausgeliefert, check_live + Live-Prüfung (Eintrag, Köln- und Mülheim-
+  Stadtkarte, Siegel farbig) bestanden. Öffnungszeiten unverändert.

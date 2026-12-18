@@ -255,6 +255,7 @@ p.garantie::before { content: ""; display: inline-block; width: .7em; height: .7
 .garantie.voll { background: var(--tint); border-left: 4px solid var(--link); border-radius: var(--radius); padding: .9rem 1.1rem; margin: 1rem 0; }
 .garantie.voll .garantie-kopf { margin: 0 0 .5rem; font-size: 1.05rem; font-weight: 700; font-family: inherit; }
 .garantie.voll .garantie-kopf a { color: var(--link); text-decoration: none; }
+.garantie.voll .garantie-ab-zeile { margin: -.3rem 0 .6rem; font-size: .9rem; font-weight: 600; color: var(--heading); }
 .garantie-preise { display: grid; gap: .3rem 1.2rem; grid-template-columns: 1fr auto; margin: 0 0 .6rem; }
 .garantie-preise div { display: contents; }
 .garantie-preise dt { color: var(--text); }
