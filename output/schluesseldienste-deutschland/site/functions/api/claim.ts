@@ -107,6 +107,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
     return new Response("Die Einsendung konnte nicht gespeichert werden. Bitte später erneut.", { status: 500 });
   }
 
+  // Signal-Schlüssel für die Zeitpläne: ein neuer Eingang. Scheitert das, NIE den Vorgang
+  // abbrechen — die Einsendung steht bereits in KV, und das tägliche Sicherheitsnetz listet
+  // sie notfalls ohnehin (spart dem Server den ständigen KV-list).
+  try { await env.EINSENDUNGEN.put("signal:eingang", new Date(now).toISOString()); } catch { /* best effort */ }
+
   // Benachrichtigung an den Betreiber. KV ist bereits geschrieben; der Versand läuft im
   // Hintergrund (waitUntil) über den Benachrichtigungs-Worker (Service-Binding MAILER), der per
   // Cloudflare Email Routing sendet. Scheitert er, bleibt die Einsendung in KV, und das Formular

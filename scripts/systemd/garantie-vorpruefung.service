@@ -7,7 +7,9 @@ Documentation=file:/home/dan/directory/blueprint/scripts/garantie_vorpruefung.py
 # mit einem Abruf, Anrufannahme) und schlaegt die Zuordnung der Preise auf die sechs Garantie-Felder
 # samt offener Ja/Nein-Fragen vor. Ergebnis als garantie-pruefung:<antrags-key> in KV. Es ERTEILT
 # nichts, aendert listings.csv nicht und liefert nichts aus. Idempotent (vorhandene Pruefung wird
-# uebersprungen). Pfade sind maschinenspezifisch (Daniels Repo unter /home/dan/directory/blueprint).
+# uebersprungen). KV-list-Sparmodus: jeder Lauf liest nur signal:eingang per GET und listet
+# garantie: nur, wenn sich das Signal geaendert hat — plus einmal taeglich (erster Lauf nach 03:30)
+# als Sicherheitsnetz. Pfade sind maschinenspezifisch (Daniels Repo unter /home/dan/directory/blueprint).
 
 [Service]
 Type=oneshot

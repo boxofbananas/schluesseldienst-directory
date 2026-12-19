@@ -448,6 +448,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
     return new Response("KV-Fehler.", { status: 500 }); // 500 → Stripe stellt erneut zu
   }
 
+  // Signal-Schlüssel für die Zeitpläne: ein neuer Eingang (Geldereignis). Best effort, nie den
+  // Webhook scheitern lassen — das Ereignis steht in KV, das Sicherheitsnetz listet es sonst.
+  try { await env.EINSENDUNGEN.put("signal:eingang", new Date(now).toISOString()); } catch { /* best effort */ }
+
   // Bei einer Buchung mit Abo die Zuordnung abo-id → Eintrag anlegen, damit spätere Kündigung/
   // Verlängerung den Betrieb benennen können.
   if (art === "buchung" && aboId && slug) {

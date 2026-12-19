@@ -54,7 +54,7 @@ from garantie import siegel_embed, begleittext_erinnerung, _eintrag_via_node, si
 # Freigabe-Worker: CF_TOKEN aus cloudflare.txt (nie ausgegeben), notify_mail -> Pages-Function
 # /api/notify. Ohne Token bleibt die KV stumm und es wird nicht ausgeliefert.
 try:
-    from freigabe_worker import kv_put, jetzt, redact as redact_safe, CF_TOKEN, notify_mail
+    from freigabe_worker import kv_put, jetzt, redact as redact_safe, CF_TOKEN, notify_mail, setze_signal
 except Exception:  # pragma: no cover
     kv_put = None
     CF_TOKEN = ""
@@ -64,6 +64,8 @@ except Exception:  # pragma: no cover
         return s or ""
     def notify_mail(betreff, text):
         return False
+    def setze_signal(name):
+        return None
 
 REPO = os.path.dirname(HIER)
 GARANTIE_PY = os.path.join(HIER, "garantie.py")
@@ -161,6 +163,7 @@ def kv_siegel(slug, status, **extra):
     try:
         kv_put("siegel:" + slug, json.dumps({"slug": slug, "status": status, "zeit": jetzt(), **extra},
                                             ensure_ascii=False))
+        setze_signal("ergebnis")  # dieser Server hat ein siegel:-Ergebnis geschrieben
     except Exception as e:
         print(f"  (KV siegel:{slug} nicht geschrieben: {e})")
 

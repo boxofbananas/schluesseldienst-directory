@@ -6,7 +6,9 @@ Documentation=file:/home/dan/directory/blueprint/scripts/freigabe_worker.py
 # EINSENDUNGEN, fuehrt scripts/verkauf.py aus (mit allen Sperren; bei Abbruch wird nichts erzwungen),
 # baut, liefert auf main aus, prueft live, schreibt ergebnis: zurueck. Ein flock im Skript verhindert
 # parallele Laeufe. Fehler gehen ueber /notify (Mail) + fehler:-KV-Satz + dieses Log. Probe-Schluessel
-# (probe:true) werden im Produktionslauf uebersprungen. Pfade sind maschinenspezifisch.
+# (probe:true) werden im Produktionslauf uebersprungen. KV-list-Sparmodus: jeder Lauf liest nur
+# signal:freigabe per GET und listet nur bei Aenderung (EIN list-Durchlauf, im Speicher nach Praefix
+# geteilt) — plus einmal taeglich (erster Lauf nach 03:30) als Sicherheitsnetz. Pfade maschinenspezifisch.
 
 [Service]
 Type=oneshot

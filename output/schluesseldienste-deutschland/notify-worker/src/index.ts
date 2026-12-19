@@ -172,6 +172,9 @@ export default {
       };
       const key = "email:" + new Date().toISOString().slice(0, 19).replace(/:/g, "-") + ":" + zufall();
       await env.EINSENDUNGEN.put(key, JSON.stringify(wert), { expirationTtl: 90 * 24 * 3600 });
+      // Signal-Schlüssel für die Zeitpläne: ein neuer Eingang (eingehende Mail). Scheitert das,
+      // greift der umgebende catch (nur console.error); der Handler läuft weiter.
+      await env.EINSENDUNGEN.put("signal:eingang", new Date().toISOString());
     } catch (e) {
       console.error("email: KV-Ablage fehlgeschlagen: " + (e as Error).message);
     }

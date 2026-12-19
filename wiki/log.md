@@ -1515,3 +1515,23 @@ Zahlen, was auf Freigabe wartet.
   hätte alle Spalten umsortiert → Original-Reihenfolge erhalten). (3) claimed=true via
   beanspruchung.py. Gebaut, ausgeliefert, check_live + Live-Prüfung (Eintrag, Köln- und Mülheim-
   Stadtkarte, Siegel farbig) bestanden. Öffnungszeiten unverändert.
+
+- 2026-12-19 — KV-list-Sparmodus (Free-Tier-Limit 1000 list/Tag war überschritten). Gemeinsame
+  Signal-Schlüssel in KV EINSENDUNGEN (Wert = ISO-Zeit, kein TTL): signal:eingang (jeder neue
+  Eingang), signal:freigabe (setzt LeadHawk beim Schreiben von freigabe:/garantie-freigabe:),
+  signal:ergebnis (dieser Server beim Schreiben von ergebnis:/garantie-pruefung:/siegel:/fehler:).
+  Schreibende Stellen setzen das Signal direkt nach dem put, best effort (nie den Hauptvorgang
+  abbrechen): functions/api/claim.ts + stripe.ts und der email()-Handler des notify-worker →
+  signal:eingang; freigabe_worker.py, garantie_vorpruefung.py, siegel_pruefen.py → signal:ergebnis.
+  Lesende Zeitpläne (freigabe_worker, garantie_vorpruefung): je Lauf nur ein GET auf das Signal,
+  Vergleich mit lokalem Stand (output/<slug>/kv-stand.json, gitignoriert, flock), list NUR bei
+  Änderung — dann EIN list-Durchlauf, im Speicher nach Präfix aufgeteilt; lokaler Wert erst NACH
+  erfolgreicher Verarbeitung fortgeschrieben. Sicherheitsnetz: der erste Lauf nach 03:30 listet
+  einmal täglich voll, auch ohne Signal (Timer bleiben bei 5 min; nur die Signal-Prüfung ist neu).
+  HTTP 429 der KV → notify_mail höchstens einmal/Tag plus Entwarnung, sobald es wieder geht.
+  list-Vorgänge/Tag dieses Servers: vorher ≈ 864 (freigabe 288×2 + vorpruefung 288×1), nachher
+  Grundlast 2/Tag (je ein Sicherheitsnetz) plus einer je Ereignis — ruhiger Tag 2, Zielmarke < 50
+  sicher eingehalten. Test bestanden: Lauf ohne Signal macht keinen list; Testformular setzt
+  signal:eingang → nächster Lauf listet und prüft; danach wieder kein list. Site + notify-worker
+  ausgeliefert, check_live bestanden. ACHTUNG: LeadHawk muss signal:freigabe setzen, sonst werden
+  Freigaben nur vom täglichen Sicherheitsnetz abgeholt (Latenz bis zu einem Tag).

@@ -33,6 +33,7 @@ sys.path.insert(0, HIER)
 # KV-Infrastruktur, Redigieren, Logging teilt sich dieses Skript mit dem Freigabe-Worker.
 from freigabe_worker import (  # noqa: E402
     kv_list, kv_get, kv_put, jetzt, log, redact, ACCT, CF_TOKEN, KV_TOKEN, REPO, SLUG,
+    setze_signal, signal_entscheidung, entwarnung_429, melde_429, stand_aktualisiere, _heute,
 )
 
 LISTINGS = os.path.join(REPO, "output", SLUG, "site", "src", "data", "listings.csv")
@@ -230,6 +231,7 @@ def pruefe_antrag(key, neu):
         "fragen": offene_fragen(vorschlag),
     }
     kv_put(pruefkey, json.dumps(satz, ensure_ascii=False))
+    setze_signal("ergebnis")  # dieser Server hat ein garantie-pruefung:-Ergebnis geschrieben
     kurz = " ".join(f"{k}={v['status']}" for k, v in satz["voraussetzungen"].items())
     log(f"  {key}: geprüft → {pruefkey} ({slug or 'ohne Slug'}; {kurz}; {len(satz['fragen'])} Fragen)")
 
@@ -264,16 +266,45 @@ def main():
     if a.liste:
         liste()
         return
-    keys = ["garantie:" + a.nur] if a.nur else sorted(kv_list("garantie:"))
+
+    sig_e, safety_v = None, False
+    if a.nur:
+        keys = ["garantie:" + a.nur]  # gezielt per GET in pruefe_antrag, kein list
+    else:
+        # Sparmodus: nur listen, wenn signal:eingang sich geändert hat oder das tägliche
+        # Sicherheitsnetz fällig ist. Ein GET statt eines list-Vorgangs je Lauf.
+        try:
+            listen, sig_e, safety_v, grund = signal_entscheidung("vorpruefung", "eingang")
+            entwarnung_429()  # der Signal-GET ging durch → KV antwortet wieder
+            log("Listen-Entscheidung: " + grund)
+            if not listen:
+                return
+            keys = sorted(kv_list("garantie:"))  # EIN list-Durchlauf (ein Präfix)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                melde_429()
+                return
+            raise
+
     if not keys:
         log("Keine Garantie-Anträge.")
-        return
-    log(f"{len(keys)} Garantie-Antrag/Anträge.")
-    for key in keys:
-        try:
-            pruefe_antrag(key, a.neu)
-        except Exception as e:
-            log(f"  {key}: FEHLER {redact(str(e))}")
+    else:
+        log(f"{len(keys)} Garantie-Antrag/Anträge.")
+        for key in keys:
+            try:
+                pruefe_antrag(key, a.neu)
+            except Exception as e:
+                log(f"  {key}: FEHLER {redact(str(e))}")
+
+    # Lokalen Stand erst nach der Verarbeitung fortschreiben (Absturzsicherheit).
+    if not a.nur:
+        felder = {}
+        if sig_e is not None:
+            felder["signal_eingang"] = sig_e
+        if safety_v:
+            felder["safety_vorpruefung"] = _heute()
+        if felder:
+            stand_aktualisiere(**felder)
 
 
 if __name__ == "__main__":

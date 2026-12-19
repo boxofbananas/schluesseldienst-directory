@@ -142,6 +142,110 @@ def jetzt():
     return time.strftime("%Y-%m-%dT%H:%M:%S%z")
 
 
+# ---- Signal-Schlüssel & lokaler Stand (KV-list-Sparmodus) -------------------------------------
+# Das Free-Tier erlaubt nur ~1000 list-Vorgänge/Tag, aber ~100.000 Einzel-GETs. Statt bei jedem
+# Lauf zu listen, lesen die Zeitpläne einen billigen gemeinsamen Signal-Schlüssel per GET und
+# listen nur, wenn er sich seit dem letzten verarbeiteten Lauf geändert hat — plus einmal täglich
+# (erster Lauf nach 03:30) als Sicherheitsnetz mit vollem list. Der lokale Stand (zuletzt
+# verarbeiteter Signalwert je Signal, Datum des letzten Sicherheitsnetzes je Zeitplan, 429-
+# Meldestatus) liegt in kv-stand.json, unter flock geteilt (mehrere Zeitpläne schreiben hinein).
+STAND_PFAD = os.path.join(REPO, "output", SLUG, "kv-stand.json")
+STAND_LOCK = os.path.join(REPO, "output", SLUG, "kv-stand.lock")
+SAFETY_HHMM = (3, 30)
+
+
+def _heute():
+    return time.strftime("%Y-%m-%d")
+
+
+def setze_signal(name):
+    """Signal-Schlüssel signal:<name> auf die aktuelle Zeit setzen, direkt nach dem eigentlichen
+    put. Scheitert das, NUR loggen — nie den Hauptvorgang abbrechen (Einsendung/Ergebnis steht
+    bereits in KV; das Sicherheitsnetz listet es notfalls ohnehin)."""
+    try:
+        kv_put("signal:" + name, jetzt())
+    except Exception as e:
+        log(f"  signal:{name} nicht gesetzt (ignoriert): {redact(str(e))}")
+
+
+def stand_lesen():
+    try:
+        with open(STAND_PFAD, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def stand_aktualisiere(**felder):
+    """Flache Felder in kv-stand.json setzen, ohne fremde Felder zu verlieren (flock, atomar)."""
+    os.makedirs(os.path.dirname(STAND_PFAD), exist_ok=True)
+    with open(STAND_LOCK, "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        try:
+            d = stand_lesen()
+            d.update(felder)
+            tmp = STAND_PFAD + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(d, f, ensure_ascii=False, sort_keys=True)
+            os.replace(tmp, STAND_PFAD)
+        finally:
+            fcntl.flock(lk, fcntl.LOCK_UN)
+
+
+def _nach_safety_zeit():
+    t = time.localtime()
+    return (t.tm_hour, t.tm_min) >= SAFETY_HHMM
+
+
+def signal_entscheidung(consumer, signal_name):
+    """Liest signal:<signal_name> per GET (kein list) und entscheidet, ob dieser Lauf listet:
+    Signal seit dem letzten verarbeiteten Lauf geändert ODER tägliches Sicherheitsnetz fällig.
+    Gibt (listen, sig_wert, safety, grund). Schreibt NICHTS fort — das tut der Aufrufer erst
+    nach erfolgreicher Verarbeitung."""
+    st = stand_lesen()
+    sig = kv_get("signal:" + signal_name)
+    geaendert = sig is not None and sig != st.get("signal_" + signal_name)
+    safety = st.get("safety_" + consumer) != _heute() and _nach_safety_zeit()
+    if geaendert:
+        grund = f"signal:{signal_name} geändert → list"
+    elif safety:
+        grund = "tägliches Sicherheitsnetz → voller list"
+    else:
+        grund = f"signal:{signal_name} unverändert, kein Sicherheitsnetz fällig → kein list"
+    return (geaendert or safety), sig, safety, grund
+
+
+def kv_list_all():
+    """Ein einziger list-Durchlauf über den ganzen Namespace (paginiert). Die Aufteilung nach
+    Präfix macht der Aufrufer im Speicher, damit es bei EINEM list-Durchlauf pro Lauf bleibt."""
+    return kv_list("")
+
+
+def melde_429():
+    """HTTP 429 der KV: höchstens einmal am Tag per Mail melden (plus Log)."""
+    st = stand_lesen()
+    if st.get("kv429_aktiv") and st.get("kv429_am") == _heute():
+        log("  KV 429: heute schon gemeldet — still.")
+        return
+    notify_mail("KV-Ratelimit erreicht (HTTP 429)",
+                "Die Cloudflare-KV meldet HTTP 429 (Tageslimit der list-Vorgänge). Die Zeitpläne "
+                "pausieren das Listen bis zum nächsten erfolgreichen Zugriff; das tägliche "
+                "Sicherheitsnetz (~03:30) holt Verpasstes nach. Diese Meldung kommt höchstens "
+                "einmal am Tag; eine Entwarnung folgt, sobald die KV wieder antwortet.")
+    stand_aktualisiere(kv429_aktiv=True, kv429_am=_heute())
+    log("  KV 429: gemeldet (einmal täglich).")
+
+
+def entwarnung_429():
+    """Nach einem erfolgreichen KV-Zugriff: war ein 429 aktiv, einmal Entwarnung geben."""
+    st = stand_lesen()
+    if st.get("kv429_aktiv"):
+        notify_mail("KV-Ratelimit aufgehoben",
+                    "Die Cloudflare-KV antwortet wieder normal; die Zeitpläne listen wie gewohnt.")
+        stand_aktualisiere(kv429_aktiv=False)
+        log("  KV 429: Entwarnung gesendet.")
+
+
 def deploy_env():
     e = dict(os.environ)
     e["CLOUDFLARE_API_TOKEN"] = CF_TOKEN
@@ -254,6 +358,7 @@ def notify_fehler(buchungskey, slug, aktion, grund, auszug):
                            "grund": grund, "zeit": jetzt()}, ensure_ascii=False))
     except Exception as e:
         log(f"  fehler:-KV-Satz konnte nicht geschrieben werden: {redact(str(e))}")
+    setze_signal("ergebnis")  # dieser Server hat ein fehler:-Ergebnis geschrieben
 
 
 def verarbeite(key, probe, nur_dieser):
@@ -341,6 +446,7 @@ def verarbeite(key, probe, nur_dieser):
     satz = {"status": status, "grund": grund, "eintrag_url": eintrag_url,
             "live_geprueft": live, "zeit": jetzt(), "probe": bool(probe)}
     kv_put("ergebnis:" + buchungskey, json.dumps(satz, ensure_ascii=False))
+    setze_signal("ergebnis")  # dieser Server hat ein ergebnis: geschrieben
 
     # freigabe: als verarbeitet markieren (idempotent)
     fr2 = dict(fr)
@@ -484,6 +590,7 @@ def verarbeite_garantie(key, probe, nur_dieser):
     satz = {"status": status, "grund": grund, "eintrag_url": eintrag_url,
             "live_geprueft": live, "siegel_code": siegel, "zeit": jetzt(), "probe": bool(probe)}
     kv_put("ergebnis:" + antragkey, json.dumps(satz, ensure_ascii=False))
+    setze_signal("ergebnis")  # dieser Server hat ein ergebnis: geschrieben
 
     fr2 = dict(fr)
     fr2["probe_verarbeitet" if probe else "verarbeitet"] = jetzt()
@@ -541,27 +648,56 @@ def main():
         return
 
     try:
+        sig_f, safety_f = None, False
         if a.nur:
-            # --nur <key>: den passenden Auftrag finden (Platz oder Garantie)
+            # --nur <key>: den passenden Auftrag per GET finden (kein list, keine Signal-Prüfung)
             keys = [pre + a.nur for pre in ("garantie-freigabe:", "freigabe:") if kv_get(pre + a.nur) is not None]
             if not keys:
                 keys = ["freigabe:" + a.nur]
         else:
-            keys = sorted(kv_list("garantie-freigabe:")) + sorted(kv_list("freigabe:"))
+            # Sparmodus: nur listen, wenn signal:freigabe sich geändert hat oder das tägliche
+            # Sicherheitsnetz fällig ist. Ein GET statt zweier list-Vorgänge je Lauf.
+            try:
+                listen, sig_f, safety_f, grund = signal_entscheidung("freigabe", "freigabe")
+                entwarnung_429()  # der Signal-GET ging durch → KV antwortet wieder
+                log("Listen-Entscheidung: " + grund)
+                if not listen:
+                    return
+                alle = kv_list_all()  # EIN list-Durchlauf …
+            except urllib.error.HTTPError as e:
+                if e.code == 429:
+                    melde_429()
+                    return
+                raise
+            # … im Speicher nach Präfix aufteilen (Garantie zuerst, dann Plätze):
+            keys = sorted(k for k in alle if k.startswith("garantie-freigabe:")) \
+                + sorted(k for k in alle if k.startswith("freigabe:"))
+
         if not keys:
             log("Keine offenen Freigaben.")
-            return
-        log(f"{len(keys)} Freigabe-Schlüssel, Modus={'PROBE' if a.probe else 'Produktion'}.")
-        for key in keys:
-            try:
-                if key.startswith("garantie-freigabe:"):
-                    verarbeite_garantie(key, a.probe, a.nur)
-                else:
-                    verarbeite(key, a.probe, a.nur)
-            except Exception as e:
-                log(f"  {key}: FEHLER {redact(str(e))}")
-                pre = "garantie-freigabe:" if key.startswith("garantie-freigabe:") else "freigabe:"
-                notify_fehler(key[len(pre):], "", "", redact(str(e)), "")
+        else:
+            log(f"{len(keys)} Freigabe-Schlüssel, Modus={'PROBE' if a.probe else 'Produktion'}.")
+            for key in keys:
+                try:
+                    if key.startswith("garantie-freigabe:"):
+                        verarbeite_garantie(key, a.probe, a.nur)
+                    else:
+                        verarbeite(key, a.probe, a.nur)
+                except Exception as e:
+                    log(f"  {key}: FEHLER {redact(str(e))}")
+                    pre = "garantie-freigabe:" if key.startswith("garantie-freigabe:") else "freigabe:"
+                    notify_fehler(key[len(pre):], "", "", redact(str(e)), "")
+
+        # Lokalen Stand ERST JETZT (nach der Verarbeitung) fortschreiben, damit ein Absturz
+        # mitten im Lauf das Signal nicht „verbraucht" — der nächste Lauf listet dann erneut.
+        if not a.nur:
+            felder = {}
+            if sig_f is not None:
+                felder["signal_freigabe"] = sig_f
+            if safety_f:
+                felder["safety_freigabe"] = _heute()
+            if felder:
+                stand_aktualisiere(**felder)
     finally:
         fcntl.flock(lf, fcntl.LOCK_UN)
         lf.close()
