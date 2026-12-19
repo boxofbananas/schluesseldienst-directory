@@ -1535,3 +1535,9 @@ Zahlen, was auf Freigabe wartet.
   signal:eingang → nächster Lauf listet und prüft; danach wieder kein list. Site + notify-worker
   ausgeliefert, check_live bestanden. ACHTUNG: LeadHawk muss signal:freigabe setzen, sonst werden
   Freigaben nur vom täglichen Sicherheitsnetz abgeholt (Latenz bis zu einem Tag).
+
+- 2026-12-19 — Betrieb: Der tägliche siegel_pruefen-Timer hat das Garantie-Siegel von Schlüsselfix
+  Köln auf deren Website gefunden (schluesselfix.de/schluesseldienst-kosten) und automatisch
+  garantie_siegel_url sowie garantie_siegel_status=gefunden gesetzt (Hauptbuch-Zeile „geaendert";
+  die geschützte Spalte garantie_siegel_status wird dadurch erstmals in der Build-CSV angelegt,
+  daher der große, einmalige Spalten-Diff). Keine inhaltliche Änderung an anderen Einträgen.

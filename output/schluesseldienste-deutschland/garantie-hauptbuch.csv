@@ -2,3 +2,4 @@ datum,aktion,eintrag_slug,jahr,tag,stufen,anfahrt,abgeschlossen,zylinder,zylinde
 2026-12-17,erteilt,schluesseldienst-schnell-rein-muelheim-an-der-ruhr,2026,79,"[{""zeit"": ""Mo–Fr 8–20 Uhr"", ""preis"": 79}, {""zeit"": ""Mo–Fr 20–8 Uhr"", ""preis"": 119}, {""zeit"": ""Sa, So, Feiertag"", ""preis"": 129}]",0,149,,,
 2026-12-17,erteilt,schluesselfix-koeln,2026,94,"[{""zeit"": ""Mo–Fr 6–22 Uhr (außer Feiertage)"", ""preis"": 94}, {""zeit"": ""Nachts, Wochenende, Feiertage"", ""preis"": 169}]",0,,,,
 2026-12-18,geaendert,schluesselfix-koeln,2026,94,"[{""zeit"": ""Mo–Fr 6–22 Uhr (außer Feiertage)"", ""preis"": 94}, {""zeit"": ""Nachts, Wochenende, Feiertage"", ""preis"": 169}]",0,,,,
+2026-12-19,geaendert,schluesselfix-koeln,2026,94,"[{""zeit"": ""Mo–Fr 6–22 Uhr (außer Feiertage)"", ""preis"": 94}, {""zeit"": ""Nachts, Wochenende, Feiertage"", ""preis"": 169}]",0,,,,
