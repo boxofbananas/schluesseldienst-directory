@@ -213,11 +213,14 @@ nicht die Adresse als Text. Google-Maps-Link, Routenplanung und Telefonnummer bl
 über `link_follow` ([[footprint-rules]]).
 
 **Der Garantie-Link hängt am eingebundenen Siegel** (seit 2026-12-18, nur Garantie-Betriebe OHNE
-bezahlten Platz; `load.mjs` → `garantieLinkSichtbar`). Der Link ist sichtbar, solange die Schonfrist
-(`garantie_siegel_frist`, 14 Tage) läuft **oder** die letzte Siegel-Prüfung `garantie_siegel_status` =
-`gefunden` ergab. Er pausiert, wenn die Frist ohne gefundenes Siegel abgelaufen ist oder ein früher
-gefundenes Siegel fehlt (`fehlt`); bei „Seite nicht erreichbar" (`unerreichbar:<n>`) erst nach drei
-Tagen in Folge. Die Garantie selbst (Preise, Siegel-Bild, Platzierung) bleibt bestehen; der Entzug
+bezahlten Platz; `load.mjs` → `garantieLinkSichtbar`). **Maßgeblich ist der Link auf die
+Eintragsseite; das Siegel-Bild ist nur ein Hinweis** (seit 2026-12-20): Steht der Link, gilt
+`garantie_siegel_status` = `gefunden`, auch wenn unser zentrales Bild aus `/siegel/` nicht erkannt
+wird (der Betrieb darf es selbst hosten; fehlt es, vermerkt KV `siegel:<slug>` nur `hat_bild=false`).
+`fehlt` heißt: der Link auf die Eintragsseite fehlt. **Während die Schonfrist (`garantie_siegel_frist`,
+14 Tage) läuft, bleibt der Link IMMER sichtbar — auch bei `fehlt`.** Erst nach Fristablauf entscheidet
+der Status: `gefunden` sichtbar, `fehlt` aus, „Seite nicht erreichbar" (`unerreichbar:<n>`) erst nach
+drei Tagen in Folge. Die Garantie selbst (Preise, Siegel-Bild, Platzierung) bleibt bestehen; der Entzug
 läuft weiter nur von Hand. Ausnahmen unverändert: Altbestand eigener Betriebe (ohne Siegel-URL und
 ohne Frist) und `link_follow`; bezahlte Plätze behalten ihren Link unabhängig vom Siegel. Die Spalte
 `garantie_siegel_status` setzt `siegel_pruefen.py` täglich über `garantie.py` (durch die Sperre);

@@ -1553,3 +1553,17 @@ Zahlen, was auf Freigabe wartet.
   (Mit ausgeliefert: eine bereits vom täglichen siegel_pruefen-Timer gesetzte Statusänderung
   schluesselfix-koeln garantie_siegel_status gefunden→fehlt — Link bleibt via Frist bis 31.12.
   sichtbar; keine inhaltliche Änderung meinerseits.)
+
+- 2026-12-20 — Siegel-Regel korrigiert: Maßgeblich ist der LINK auf die Eintragsseite, das
+  Siegel-Bild ist nur ein Hinweis. (a) Bug behoben — garantieLinkSichtbar() in load.mjs blendete
+  bei Status „fehlt" den Link SOFORT aus, auch während der Schonfrist. Neu: während der Schonfrist
+  (garantie_siegel_frist, 14 Tage) ist der Link IMMER sichtbar, auch bei „fehlt"; erst nach
+  Fristablauf entscheidet der Status. (b) Status-Logik in siegel_pruefen.py: „gefunden", sobald der
+  Link auf die Eintragsseite steht (Bild egal); fehlt das Bild, nur KV siegel:<slug> hat_bild=false;
+  „fehlt" nur, wenn der Link fehlt. load.mjs und siegel_pruefen.py (link_sichtbar_garantie)
+  spiegeln sich, Parität über 10 Testfälle geprüft (JS↔Python, inkl. CSV-Fälle). (c) Schlüsselfix
+  Köln: deren Seite verlinkt korrekt auf die Eintragsseite, bindet das Siegelbild aber selbst
+  gehostet unter /siegel/schluesselfix-koeln-2026.png ein (nicht unser zentrales /siegel/<slug>.*),
+  darum wurde das Bild nicht erkannt. Status neu via echtem Prüflauf → „gefunden" (hat_bild=false
+  als Hinweis). Live gegengeprüft: Website-Link wieder sichtbar. siegel-programm.md, konventionen.md
+  und CLAUDE.md angepasst. Gebaut, ausgeliefert, check_live bestanden.

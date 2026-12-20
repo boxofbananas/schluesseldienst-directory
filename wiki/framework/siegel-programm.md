@@ -257,18 +257,25 @@ ob auf der Siegel-Seite **beides** steht: der Link auf die Eintragsseite und ein
 ## Der Website-Link hängt am eingebundenen Siegel (seit 2026-12-18)
 
 Für Garantie-Betriebe **ohne bezahlten Platz** ist der Website-Link an das eingebundene Siegel
-gekoppelt (`load.mjs` → `garantieLinkSichtbar`, Regel auch in `siegel_pruefen.py` → `link_sichtbar`,
-beide müssen übereinstimmen):
+gekoppelt (`load.mjs` → `garantieLinkSichtbar`, Regel auch in `siegel_pruefen.py` →
+`link_sichtbar_garantie`, beide müssen übereinstimmen).
 
-- **Sichtbar**, solange die Schonfrist (`garantie_siegel_frist`, 14 Tage) läuft **oder** die letzte
-  Prüfung `garantie_siegel_status` = `gefunden` ergab.
-- **Pausiert**, wenn die Frist ohne gefundenes Siegel abgelaufen ist **oder** ein früher gefundenes
-  Siegel fehlt (`fehlt`). Bei „Seite nicht erreichbar" (`unerreichbar:<n>`) erst **nach drei Tagen in
-  Folge** (n ≥ 3), nicht sofort.
+**Maßgeblich ist der Link auf die Eintragsseite; das Siegel-Bild ist nur ein Hinweis** (seit
+2026-12-20). Findet die Prüfung den Link (`…/firma/…/<slug>/`), ist der Status `gefunden` — **auch
+wenn unser zentrales Bild aus `/siegel/` nicht erkannt wird** (der Betrieb darf es selbst hosten).
+Fehlt das Bild, wird das nur als Hinweis vermerkt (KV `siegel:<slug>` `hat_bild=false`); es ändert
+den Status nicht. `fehlt` heißt ausschließlich: der **Link** auf die Eintragsseite fehlt.
+
+- **Während die Schonfrist (`garantie_siegel_frist`, 14 Tage) läuft, ist der Link IMMER sichtbar —
+  auch bei `fehlt`.**
+- **Erst nach Fristablauf** entscheidet der Status: `gefunden` → sichtbar, `fehlt` → pausiert. Bei
+  „Seite nicht erreichbar" (`unerreichbar:<n>`) erst **nach drei Tagen in Folge** (n ≥ 3), nicht
+  sofort.
 - **Ausnahmen unverändert:** Altbestand eigener Betriebe (weder Siegel-URL noch Frist) und
   `link_follow` behalten den Link; **bezahlte Plätze** behalten ihren Link unabhängig vom Siegel.
 - Die **Garantie selbst** (Preise, Siegel-Bild, Platzierung) bleibt bestehen; nur der Link pausiert.
-  Der **Entzug** läuft weiter nur von Hand ([[refresh-and-upkeep]]).
+  Der **Entzug** läuft weiter nur von Hand ([[refresh-and-upkeep]]); ein entfernter **Link** ist ein
+  Entzugsgrund nach Hinweis.
 
 Die geschützte Spalte `garantie_siegel_status` (`gefunden` | `fehlt` | `unerreichbar:<n>`) setzt
 `siegel_pruefen.py` täglich über `scripts/garantie.py --siegel-status` — **nie** am Guard vorbei.

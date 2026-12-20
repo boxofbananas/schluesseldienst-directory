@@ -416,16 +416,18 @@ Dieselben Testschalter `--kein-deploy`/`--kein-bauen` wie bei `verkauf.py`, mit 
 Schlussmeldung. `--help` ist maßgeblich. Die vor der Siegel-Regel (2026-12-02) geführten eigenen
 Betriebe sind ausgenommen und tragen `garantie_siegel_url` nicht nach; die Pflicht gilt nur für
 neue Erteilungen. `scripts/siegel_pruefen.py` ruft je Garantie-Betrieb mit gesetzter
-`garantie_siegel_url` diese Seite ab und prüft, ob dort **beides** steht: der Link auf die
-Eintragsseite und ein Siegelbild aus `/siegel/`. Das Ergebnis schreibt es in die **geschützte Spalte
-`garantie_siegel_status`** (`gefunden` | `fehlt` | `unerreichbar:<n>`) — **nur** über
-`scripts/garantie.py --siegel-status` (durch die Sperre, nie direkt in die CSV). **Daran hängt seit
-2026-12-18 der Website-Link** eines Garantie-Betriebs ohne bezahlten Platz: sichtbar, solange die
-Schonfrist (`garantie_siegel_frist`, 14 Tage) läuft oder zuletzt `gefunden`; pausiert bei
-abgelaufener Frist ohne Siegel oder `fehlt`, bei `unerreichbar` erst ab 3 Tagen in Folge. Ausnahmen:
-Altbestand (ohne URL/Frist) und `link_follow`; bezahlte Plätze behalten den Link. Die Garantie selbst
-bleibt; der **Entzug** läuft weiter nur von Hand (ein entferntes Siegel ist ein Entzugsgrund nach
-Hinweis, [[siegel-programm]]). Ändert sich durch die Prüfung (oder durch Fristablauf) für mindestens
+`garantie_siegel_url` diese Seite ab. **Maßgeblich ist der Link auf die Eintragsseite; das
+Siegel-Bild aus `/siegel/` ist nur ein Hinweis** (seit 2026-12-20): steht der Link → `gefunden`,
+auch wenn unser Bild nicht erkannt wird (der Betrieb darf es selbst hosten; fehlt es, nur KV
+`siegel:<slug>` `hat_bild=false`). `fehlt` heißt: der Link fehlt. Das Ergebnis schreibt es in die
+**geschützte Spalte `garantie_siegel_status`** (`gefunden` | `fehlt` | `unerreichbar:<n>`) — **nur**
+über `scripts/garantie.py --siegel-status` (durch die Sperre, nie direkt in die CSV). **Daran hängt seit
+2026-12-18 der Website-Link** eines Garantie-Betriebs ohne bezahlten Platz: **während die Schonfrist
+(`garantie_siegel_frist`, 14 Tage) läuft, bleibt der Link IMMER sichtbar — auch bei `fehlt`**; erst nach
+Fristablauf entscheidet der Status (`gefunden` sichtbar, `fehlt` aus, `unerreichbar` erst ab 3 Tagen in
+Folge). Ausnahmen: Altbestand (ohne URL/Frist) und `link_follow`; bezahlte Plätze behalten den Link.
+Die Garantie selbst bleibt; der **Entzug** läuft weiter nur von Hand (ein entfernter Link ist ein
+Entzugsgrund nach Hinweis, [[siegel-programm]]). Ändert sich durch die Prüfung (oder durch Fristablauf) für mindestens
 einen Betrieb die Link-Sichtbarkeit, baut `siegel_pruefen.py` danach **genau einmal**, liefert aus und
 prüft live; sonst kein Neubau. `--siegel` zeigt den Einbaucode auch **vor** der Erteilung (Vorschau);
 die Adresse zeigt bis zur Erteilung den neutralen Platzhalter „in Prüfung", der Betrieb kann das Bild

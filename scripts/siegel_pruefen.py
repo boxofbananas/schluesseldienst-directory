@@ -7,25 +7,30 @@ sichtbar auf seiner eigenen Website ein. Die Seite, auf der es stehen soll, häl
 `garantie_siegel_url` fest (von scripts/garantie.py --erteilen gesetzt).
 
 Dieses Skript ruft je Garantie-Betrieb mit gesetzter `garantie_siegel_url` genau diese Seite ab und
-sieht nach, ob die amtliche Einbindung dort steht: BEIDES, ein Link auf die Eintragsseite des Betriebs
-UND ein Siegelbild aus `/siegel/` (der zentral ausgelieferten Adresse). Die Einbindung ist
+sieht nach, ob der Garantie-Nachweis dort steht. MASSGEBLICH ist der Link auf die Eintragsseite des
+Betriebs (`…/firma/…/<slug>/`); das Siegel-Bild ist nur ein Hinweis. Steht der Link → „gefunden",
+auch wenn unser zentrales Bild aus `/siegel/` nicht erkannt wird (der Betrieb darf es z. B. selbst
+hosten); fehlt das Bild, wird das nur als Hinweis vermerkt (KV siegel:<slug> hat_bild=false). Die
+empfohlene Einbindung ist
 `<a href="…/firma/…/<slug>/"><picture><source srcset="https://<domain>/siegel/<slug>.webp"><img src="https://<domain>/siegel/<slug>.png"></picture></a>`.
 
     python3 scripts/siegel_pruefen.py                 # alle Garantie-Betriebe prüfen
     python3 scripts/siegel_pruefen.py --slug <slug>   # nur einen
     python3 scripts/siegel_pruefen.py --nur-fehler     # nur Betriebe mit Problem zeigen
 
-Fehlt bei einem Betrieb der Link oder das Bild, gibt das Skript zusätzlich einen fertigen, neutralen
-Hinweistext an den Betrieb aus (Sie-Form, Absender „Die Redaktion von <domain>") samt dem
-vollständigen Siegel-Code zum erneuten Einbinden — ohne Link-/SEO-Wörter.
+Fehlt bei einem Betrieb der Link auf die Eintragsseite, gibt das Skript zusätzlich einen fertigen,
+neutralen Hinweistext an den Betrieb aus (Sie-Form, Absender „Die Redaktion von <domain>") samt dem
+vollständigen Siegel-Code zum Einbinden — ohne Link-/SEO-Wörter.
 
 Es ENTZIEHT keine Garantie (der Entzug läuft von Hand über scripts/garantie.py --entziehen; ein
-entferntes Siegel ist ein Entzugsgrund NACH Hinweis). Es schreibt listings.csv nie direkt, sondern
+entfernter Link ist ein Entzugsgrund NACH Hinweis). Es schreibt listings.csv nie direkt, sondern
 setzt die geschützte Spalte `garantie_siegel_status` (gefunden | fehlt | unerreichbar:<n>) über
 scripts/garantie.py --siegel-status (durch die Sperre). Daran hängt seit 2026-12-18 die Sichtbarkeit
 des Website-Links eines Garantie-Betriebs OHNE bezahlten Platz (wiki/framework/siegel-programm.md):
-Link sichtbar, solange die Schonfrist (garantie_siegel_frist, 14 Tage) läuft oder das Siegel zuletzt
-gefunden wurde; „unerreichbar" erst ab 3 Tagen in Folge, „fehlt" sofort. Ändert sich dadurch für
+Während die Schonfrist (garantie_siegel_frist, 14 Tage) läuft, bleibt der Link IMMER sichtbar — auch
+bei „fehlt"; erst nach Fristablauf entscheidet der Status („gefunden" sichtbar, „fehlt" aus,
+„unerreichbar" erst ab 3 Tagen in Folge). „fehlt" heißt: der Link auf die Eintragsseite fehlt.
+Ändert sich dadurch für
 mindestens einen Betrieb die Link-Sichtbarkeit (auch nur durch Fristablauf), baut das Skript danach
 GENAU EINMAL, liefert aus und prüft live; sonst nicht. Es läuft täglich per systemd-User-Timer.
 
@@ -93,8 +98,9 @@ def siegel_marker(roh_html, domain, slug):
     """(hat_link, hat_bild) der amtlichen Siegel-Einbindung dieses Betriebs.
 
       - hat_link: ein href auf unsere Domain, dessen Pfad den Slug enthält (…/firma/…/<slug>/)
-      - hat_bild: ein Siegelbild aus /siegel/<slug>.webp bzw. /siegel/<slug>.png
-    Beides muss stehen; ein Link ohne Bild (oder umgekehrt) ist keine vollständige Einbindung.
+      - hat_bild: ein Siegelbild aus unserem /siegel/<slug>.webp bzw. /siegel/<slug>.png
+    Maßgeblich für den Status ist seit 2026-12-20 allein hat_link; hat_bild ist nur ein Hinweis
+    (der Betrieb darf das Bild auch selbst hosten, dann ist hat_bild false, der Link zählt trotzdem).
     """
     if not roh_html:
         return (False, False)
@@ -193,26 +199,30 @@ def naechster_unerreichbar(alt_status):
 
 
 def link_sichtbar_garantie(row, status, heute_iso):
-    """DIESELBE Regel wie garantieLinkSichtbar() in site/src/lib/load.mjs (beide müssen übereinstimmen):
-    Der Garantie-Link ist sichtbar, solange die Schonfrist läuft oder das Siegel zuletzt gefunden wurde;
-    'unerreichbar:<n>' erst ab n>=3 aus, 'fehlt' sofort aus, Altbestand (ohne URL und Frist) ausgenommen."""
+    """DIESELBE Regel wie garantieLinkSichtbar() in site/src/lib/load.mjs (beide müssen übereinstimmen,
+    seit 2026-12-20): Maßgeblich ist der Link auf die Eintragsseite. Während die Schonfrist läuft, ist
+    der Link IMMER sichtbar — auch bei 'fehlt'. Erst nach Fristablauf entscheidet der Status: 'gefunden'
+    (Link steht) sichtbar, 'fehlt' (Link fehlt) aus, 'unerreichbar:<n>' erst ab n>=3 aus. Altbestand
+    (ohne URL und Frist) ist ausgenommen."""
     url = (row.get(G_SIEGEL) or "").strip()
     frist = (row.get(G_FRIST) or "").strip()
     if not url and not frist:
         return True
     frist_aktiv = bool(frist) and heute_iso < frist
+    if frist_aktiv:
+        return True                       # Schonfrist läuft -> immer sichtbar, auch bei 'fehlt'
     status = (status or "").strip()
-    if status == "fehlt":
-        return False
     if status == "gefunden":
         return True
+    if status == "fehlt":
+        return False
     if status.startswith("unerreichbar"):
         try:
             n = int(status.split(":")[1])
         except (IndexError, ValueError):
             n = 0
-        return n < 3 or frist_aktiv
-    return frist_aktiv
+        return n < 3
+    return False
 
 
 def link_sichtbar_voll(row, status, heute_iso):
@@ -282,21 +292,22 @@ def main():
             url = (r.get(G_SIEGEL) or "").strip()
             alt_status = (r.get(G_STATUS) or "").strip()
             roh, final = hole(url, a.pause)
+            hat_link = hat_bild = None
             if roh is None:
                 neu = naechster_unerreichbar(alt_status)   # Zähler Tage-in-Folge hoch
                 status = f"SEITE NICHT ERREICHBAR ({neu.split(':')[1]}. Tag)"
                 unerreichbar += 1
             else:
+                # Maßgeblich ist der LINK auf die Eintragsseite. Das Bild ist nur ein Hinweis
+                # (fehlt es, hat_bild=false in KV); es ändert den Status nicht (seit 2026-12-20).
                 hat_link, hat_bild = siegel_marker(roh, domain, slug)
-                if hat_link and hat_bild:
+                if hat_link:
                     neu = "gefunden"
-                    status = "Siegel gefunden"
+                    status = "Siegel-Link gefunden" + ("" if hat_bild else " (Bild nicht erkannt)")
                     gefunden += 1
                 else:
-                    fehlend = " + ".join(
-                        ([] if hat_link else ["LINK"]) + ([] if hat_bild else ["BILD"]))
                     neu = "fehlt"
-                    status = f"{fehlend} FEHLT"
+                    status = "LINK FEHLT"
                     fehlt += 1
             # Status über die Sperre setzen (nur wenn geändert), in-memory für den Snapshot übernehmen.
             if neu != alt_status:
@@ -306,22 +317,24 @@ def main():
             r[G_STATUS] = neu
             status_neu[slug] = neu
             sichtbar = link_sichtbar_voll(r, neu, heute_iso)
-            kv_siegel(slug, neu.split(":")[0], seite=url, link_sichtbar=sichtbar)
-            if a.nur_fehler and status == "Siegel gefunden":
+            extra = {} if hat_bild is None else {"hat_bild": bool(hat_bild)}
+            kv_siegel(slug, neu.split(":")[0], seite=url, link_sichtbar=sichtbar, **extra)
+            if a.nur_fehler and neu == "gefunden":
                 continue
             print(f"  {status:<30} {slug:<40} Link {'sichtbar' if sichtbar else 'PAUSIERT'}")
-            # Bei unvollständiger Einbindung (Link oder Bild fehlt, Seite war aber erreichbar) den
-            # fertigen Hinweistext samt Siegel-Code mit ausgeben, damit der Betrieb ihn direkt bekommt.
-            if roh is not None and not (hat_link and hat_bild):
+            # Fehlt der LINK (Seite war erreichbar), den fertigen neutralen Hinweistext samt Siegel-Code
+            # mit ausgeben, damit der Betrieb den Link direkt einbinden kann. Fehlt nur das Bild, genügt
+            # der kurze Hinweis oben (Status bleibt „gefunden").
+            if roh is not None and not hat_link:
                 jahr = (r.get(G_JAHR) or "").strip() or str(dt.date.today().year)
                 print(_hinweis_block(verzeichnis, domain, r, jahr))
-        print(f"\nErgebnis (mit Siegel-URL): {gefunden} mit Siegel (Link und Bild), {fehlt} unvollständig, "
+        print(f"\nErgebnis (mit Siegel-URL): {gefunden} mit Eintrags-Link, {fehlt} ohne Link, "
               f"{unerreichbar} nicht erreichbar (von {len(ziel)} geprüft).")
         if fehlt or unerreichbar:
-            print("Fehlt der Link oder das Bild, oder ist die Seite dauerhaft weg, ist das ein Entzugsgrund NACH "
-                  "Hinweis an den Betrieb (wiki/framework/siegel-programm.md). Dieses Skript entzieht "
-                  "nichts; der Entzug läuft von Hand über: python3 scripts/garantie.py --slug <slug> "
-                  "--entziehen")
+            print("Fehlt der Link auf die Eintragsseite, oder ist die Seite dauerhaft weg, ist das ein "
+                  "Entzugsgrund NACH Hinweis an den Betrieb (wiki/framework/siegel-programm.md). Dieses "
+                  "Skript entzieht nichts; der Entzug läuft von Hand über: python3 scripts/garantie.py "
+                  "--slug <slug> --entziehen")
 
     # ---- 2) Betriebe OHNE Siegel-URL, aber mit Frist: Website durchsuchen, Frist überwachen ----
     frist_rows = [r for r in ohne_url if (r.get(G_FRIST) or "").strip()]

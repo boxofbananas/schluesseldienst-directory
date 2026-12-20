@@ -118,26 +118,33 @@ export function entzogeneSlugs() {
 }
 
 // Der Website-Link eines Garantie-Betriebs hängt am eingebundenen Siegel (seit 2026-12-18,
-// wiki/framework/siegel-programm.md). Sichtbar, solange die Schonfrist (garantie_siegel_frist,
-// 14 Tage) läuft ODER die letzte Prüfung (garantie_siegel_status) „gefunden" ergab; „unerreichbar:<n>"
-// erst ab n≥3 Tagen in Folge aus; „fehlt" (früher gefunden, jetzt weg) sofort aus. Altbestand eigener
-// Betriebe (weder Siegel-URL noch Frist) ist ausgenommen. Dieselbe Regel steht in
-// scripts/siegel_pruefen.py (link_sichtbar) — beide müssen übereinstimmen.
+// wiki/framework/siegel-programm.md). MASSGEBLICH ist der Link auf die Eintragsseite; das
+// Siegel-Bild ist nur ein Hinweis (fehlt es, siehe KV siegel:<slug> hat_bild=false). Regel
+// (seit 2026-12-20):
+//   1. Während die Schonfrist (garantie_siegel_frist, 14 Tage) läuft, bleibt der Link IMMER
+//      sichtbar — auch bei Status „fehlt". Erst nach Fristablauf entscheidet der Status.
+//   2. Nach Fristablauf: „gefunden" (Link steht) → sichtbar; „fehlt" (Link fehlt) → aus;
+//      „unerreichbar:<n>" erst ab n≥3 Tagen in Folge aus.
+//   3. Altbestand eigener Betriebe (weder Siegel-URL noch Frist) ist ausgenommen (immer sichtbar).
+// Dieselbe Regel steht in scripts/siegel_pruefen.py (link_sichtbar_garantie) — beide müssen
+// übereinstimmen.
 const HEUTE_ISO = new Date().toISOString().slice(0, 10);
 export function garantieLinkSichtbar(r, geprueft, heute = HEUTE_ISO) {
   if (!geprueft) return false;
   const url = (r.garantie_siegel_url || '').trim();
   const frist = (r.garantie_siegel_frist || '').trim();
   if (!url && !frist) return true;                 // Altbestand eigener Betriebe: ausgenommen
-  const status = (r.garantie_siegel_status || '').trim();
   const fristAktiv = Boolean(frist) && heute < frist;   // Schonfrist läuft (ISO-Datumsvergleich)
-  if (status === 'fehlt') return false;            // früher gefunden, jetzt weg -> sofort aus
-  if (status === 'gefunden') return true;
+  if (fristAktiv) return true;                     // Schonfrist: IMMER sichtbar, auch bei „fehlt"
+  // Ab hier ist die Schonfrist abgelaufen (oder es gibt keine): der Status entscheidet.
+  const status = (r.garantie_siegel_status || '').trim();
+  if (status === 'gefunden') return true;          // Link auf die Eintragsseite steht
+  if (status === 'fehlt') return false;            // Link auf die Eintragsseite fehlt
   if (status.startsWith('unerreichbar')) {
     const n = parseInt(status.split(':')[1] || '0', 10) || 0;
-    return n < 3 || fristAktiv;                    // „Seite nicht erreichbar" erst ab 3 Tagen in Folge aus
+    return n < 3;                                  // „Seite nicht erreichbar" erst ab 3 Tagen in Folge aus
   }
-  return fristAktiv;                               // leer/unbekannt: nur während der Schonfrist
+  return false;                                    // leer/unbekannt nach Fristablauf: aus
 }
 
 // Umlaute und ß werden umgeschrieben, BEVOR die Sonderzeichen fallen: sonst wird aus "Nürnberg"
