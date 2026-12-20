@@ -9,6 +9,29 @@ verbindliche Vertrag: bei Widerspruch zu einer anderen Wiki-Seite gilt sie.
 
 ---
 
+## 0. Berichtsformat (immer)
+
+Beende **jeden** Bericht an den Betreiber mit einem klar abgesetzten Abschnitt in genau dieser Form:
+
+```
+=== FÜR DEN CHAT ===
+...
+=== ENDE ===
+```
+
+Darin steht alles, was sein Berater-Chat braucht, und **nur** das:
+- Was erledigt ist, mit dem Ergebnis der Live-Prüfung.
+- Was fehlgeschlagen oder offen ist.
+- Jede Entscheidung, die du selbst getroffen hast, in einem Satz.
+- Was von ihm erwartet wird (Klick, Freigabe, Antwort).
+- Fertige Texte für Betriebe (Mails, Siegel-Code) vollständig.
+
+Kurz, keine Code-Diffs, keine Zwischenschritte, keine Geheimnisse und keine Mailadressen von
+Betrieben. Der ausführliche Bericht steht wie gehabt **vor** diesem Abschnitt; der Block fasst ihn
+für die Weitergabe zusammen.
+
+---
+
 ## 1. Was gebaut wird
 
 **Die besten Schlüsseldienste** – ein Verzeichnis aller Schlüsseldienste in Deutschland.
