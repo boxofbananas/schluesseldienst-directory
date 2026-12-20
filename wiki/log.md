@@ -1541,3 +1541,15 @@ Zahlen, was auf Freigabe wartet.
   garantie_siegel_url sowie garantie_siegel_status=gefunden gesetzt (Hauptbuch-Zeile „geaendert";
   die geschützte Spalte garantie_siegel_status wird dadurch erstmals in der Build-CSV angelegt,
   daher der große, einmalige Spalten-Diff). Keine inhaltliche Änderung an anderen Einträgen.
+
+- 2026-12-20 — Korrekturwunsch Schlüsseldienst Meisterwerk Geldern: Die Filiale Geldern bietet
+  keinen Notdienst (der 24-h-Notdienst kommt nur aus Mülheim an der Ruhr). notdienst_24h auf
+  „false" gesetzt (ausdrückliche Verneinung) und die Notdienst-Hinweise neutral aus der
+  Beschreibung entfernt (3. Person, lint_copy bestanden); sonst unverändert — chirurgisch in
+  Build- und enriched-CSV, Original-Spaltenreihenfolge, CRLF. Geldern erscheint nicht mehr auf
+  /leistungen/notdienst/ (numberOfItems 1454, = CSV-Zähler). Mülheim-Meisterwerk
+  (schluesseldienst-meisterwerk-muelheim-an-der-ruhr) trägt notdienst_24h=true — NICHT geändert,
+  nur berichtet (auch Duisburg-Forum trägt true). Gebaut, ausgeliefert, check_live bestanden.
+  (Mit ausgeliefert: eine bereits vom täglichen siegel_pruefen-Timer gesetzte Statusänderung
+  schluesselfix-koeln garantie_siegel_status gefunden→fehlt — Link bleibt via Frist bis 31.12.
+  sichtbar; keine inhaltliche Änderung meinerseits.)
