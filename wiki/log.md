@@ -1589,3 +1589,13 @@ Zahlen, was auf Freigabe wartet.
   Garantie.astro angepasst, siegel-programm.md und CLAUDE.md ergänzt. Test auf CSV-Kopie
   (Schlüsselfix testweise klein=true → „Endpreis", kein „inkl. MwSt."); echter Build ohne Flag
   unverändert („inkl. Anfahrt und MwSt."), gebaut/deployt/check_live, Schlüsselfix live unverändert.
+
+- 2026-12-21 — Festpreis-Garantie 2026 an ikeytz Schlüsseldienst Ludwigsburg erteilt (nach
+  Bestätigung des Betriebs). Vier Zeitfenster exakt wie angegeben (Tür zugefallen 99/149 €, Tür
+  abgeschlossen 129/179 €, Mo–Fr 8:00–17:59 vs. abends/nachts/WE/Feiertag), Anfahrt inklusive,
+  --kleinunternehmer (Preiszeile „Endpreis", §19-Hinweis). Kein --abgeschlossen (bewusst, sonst
+  entstünde eine „ab 129 €"-Zeile). Siegel-Frist bis 2027-01-04. Dadurch erstmals Spalte
+  garantie_kleinunternehmer in der Build-CSV angelegt. Gebaut/deployt/check_live, live geprüft:
+  vier Preise ohne „ab", Kurzzeile „ab 99 €", §19-Hinweis. Anmerkung: alle vier Stufen stehen unter
+  der generischen Gruppenüberschrift „Türöffnung" (die Zeilen selbst unterscheiden zugefallen/
+  abgeschlossen) — Format für andere Betriebe unverändert gelassen.
