@@ -71,12 +71,20 @@ defekte Tür bleibt der „vor Arbeitsbeginn beziffert"-Fall des Serviceversprec
 
 | Stufe | Preis | Was sie bedeutet | Spalten in der CSV |
 |---|---|---|---|
-| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Türöffnungspreise in eigenen Zeitfenstern und die Anfahrt verbindlich genannt (abgeschlossene Tür und Material freiwillig), das Serviceversprechen unterschrieben; das Garantie-Siegel wird innerhalb von 14 Tagen nach der Erteilung eingebunden (Frist, keine Vorbedingung mehr) | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_stufen`, `garantie_tag`, `garantie_anfahrt`, `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url`, `garantie_siegel_frist`, `garantie_siegel_status` |
+| **Festpreis-Garantie** | kostenlos | Der Betrieb hat die sieben Voraussetzungen erfüllt, seine Türöffnungspreise in eigenen Zeitfenstern und die Anfahrt verbindlich genannt (abgeschlossene Tür und Material freiwillig), das Serviceversprechen unterschrieben; das Garantie-Siegel wird innerhalb von 14 Tagen nach der Erteilung eingebunden (Frist, keine Vorbedingung mehr) | `geprueft` = `true`, `geprueft_jahr` = Jahr, `garantie_stufen`, `garantie_tag`, `garantie_anfahrt`, `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_siegel_url`, `garantie_siegel_frist`, `garantie_siegel_status`, optional `garantie_kleinunternehmer` |
 | **Premium / Top-Platzierung** (Premium-Eintrag, Stadt-Premium, Top-Platzierung) | kostenpflichtig, siehe `templates/featured-tiers.md` | bessere Platzierung, Fotos, Website- und Profil-Link als bezahlt gekennzeichnet (`rel="sponsored"`) | `premium`, `featured`, `best_of_rank` |
 
 **Die Garantie ist nicht kaufbar. Bezahlt wird nur Sichtbarkeit.** Dieser Satz steht wörtlich
 auf `/festpreis-garantie/` und auf `/premium/`. Ein zahlender Betrieb ohne erfüllte
 Voraussetzungen bekommt keine Garantie, ein Betrieb mit Garantie ohne Zahlung behält sie.
+
+**Kleinunternehmer (§ 19 UStG).** Berechnet ein Garantie-Betrieb keine Umsatzsteuer, trägt er das
+optionale Feld `garantie_kleinunternehmer` (gesetzt nur über `scripts/garantie.py --kleinunternehmer`
+beim Erteilen oder Ändern, in `PROTECTED`). Dann zeigt die Preiszeile auf Eintragsseite und Stadtkarte
+**„Endpreis" statt „inkl. MwSt."** (z. B. „Türöffnung ab 99 € · Endpreis inkl. Anfahrt"), auf der
+Eintragsseite zusätzlich den Hinweis „Kleinunternehmer, keine Umsatzsteuer (§ 19 UStG)". Ohne das Feld
+bleibt die Zeile unverändert („inkl. MwSt."). Die genannten Türöffnungspreise sind in beiden Fällen
+Endpreise.
 
 ## Die sieben Voraussetzungen
 

@@ -1579,3 +1579,13 @@ Zahlen, was auf Freigabe wartet.
   Format und in JSON-LD (E.164), Badge „Vom Inhaber bestätigt". Festpreis-Garantie nur vorbereitet,
   NICHT erteilt (Preise aus /preise übersetzt; offene Fragen MwSt-Kleinunternehmer, Tagesfenster,
   Material).
+
+- 2026-12-21 — Kleinunternehmer-Preiszeile (für alle Garantie-Betriebe): neues optionales Feld
+  garantie_kleinunternehmer (true/leer), gesetzt nur über garantie.py --kleinunternehmer beim
+  Erteilen/Ändern, in PROTECTED (_listings_guard.py). Ist es gesetzt, zeigt die Preiszeile auf
+  Eintragsseite und Stadtkarte „Endpreis" statt „inkl. MwSt." (z. B. „Türöffnung ab 94 € · Endpreis
+  inkl. Anfahrt") plus auf der Eintragsseite den Hinweis „Kleinunternehmer, keine Umsatzsteuer
+  (§ 19 UStG)". Ohne Feld bleibt alles wie bisher. load.mjs (garantie.kleinunternehmer) und
+  Garantie.astro angepasst, siegel-programm.md und CLAUDE.md ergänzt. Test auf CSV-Kopie
+  (Schlüsselfix testweise klein=true → „Endpreis", kein „inkl. MwSt."); echter Build ohne Flag
+  unverändert („inkl. Anfahrt und MwSt."), gebaut/deployt/check_live, Schlüsselfix live unverändert.

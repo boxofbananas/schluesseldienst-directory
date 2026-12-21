@@ -9,10 +9,20 @@ const { listing, mode = 'card' } = Astro.props;
 const g = listing.garantie;
 const jahr = g && g.jahr ? ` ${g.jahr}` : '';
 // Preiszeile, fuer ALLE Garantie-Betriebe gleich: "Tueroeffnung ab <tag> €", ergaenzt um
-// "inkl. Anfahrt", wenn die Anfahrt 0 ist, und immer "inkl. MwSt." (das Formular verlangt Endpreise).
-const abSuffix = g ? (g.anfahrt === 0 ? 'inkl. Anfahrt und MwSt.' : 'inkl. MwSt.') : '';
-// Auf der knappen Stadtkarte die kurze Form: nur "inkl. Anfahrt" (wenn Anfahrt 0), sonst nichts.
-const abSuffixCard = g && g.anfahrt === 0 ? 'inkl. Anfahrt' : '';
+// "inkl. Anfahrt", wenn die Anfahrt 0 ist, und "inkl. MwSt." (das Formular verlangt Endpreise).
+// Kleinunternehmer (§ 19 UStG, garantie_kleinunternehmer): keine MwSt. -> "Endpreis" statt "inkl. MwSt.".
+const klein = !!(g && g.kleinunternehmer);
+const abSuffix = g
+  ? (klein
+      ? (g.anfahrt === 0 ? 'Endpreis inkl. Anfahrt' : 'Endpreis')
+      : (g.anfahrt === 0 ? 'inkl. Anfahrt und MwSt.' : 'inkl. MwSt.'))
+  : '';
+// Auf der knappen Stadtkarte die kurze Form.
+const abSuffixCard = g
+  ? (klein
+      ? (g.anfahrt === 0 ? 'Endpreis, inkl. Anfahrt' : 'Endpreis')
+      : (g.anfahrt === 0 ? 'inkl. Anfahrt' : ''))
+  : '';
 ---
 {g
   ? (mode === 'full'
@@ -34,6 +44,7 @@ const abSuffixCard = g && g.anfahrt === 0 ? 'inkl. Anfahrt' : '';
             </dl>
           </Fragment>
         )}
+        {klein && <p class="garantie-steuer meta">Kleinunternehmer, keine Umsatzsteuer (§ 19 UStG).</p>}
         <p class="garantie-fuss">Defekte Türen und Sonderfälle werden vor Arbeitsbeginn beziffert.</p>
         <p class="meta">Der Betrieb berechnet nie mehr als hier genannt. Was dahintersteht und wohin Sie sich bei einem Verstoß wenden, steht auf der Seite <a href="/festpreis-garantie/">Festpreis-Garantie</a>.</p>
       </div>

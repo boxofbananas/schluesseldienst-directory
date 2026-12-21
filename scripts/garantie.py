@@ -172,6 +172,9 @@ G_ZYL5 = "garantie_zylinder_5mm"
 G_SIEGEL = "garantie_siegel_url"
 G_FRIST = "garantie_siegel_frist"   # ISO-Datum: bis dahin muss das Siegel eingebunden sein (Frist-Weg)
 G_STATUS = "garantie_siegel_status"  # letzte Siegel-Prüfung: gefunden | fehlt | unerreichbar:<n> (siegel_pruefen.py)
+# Optional: Betrieb ist Kleinunternehmer (§ 19 UStG) und berechnet keine MwSt. Dann zeigt die
+# Preiszeile "Endpreis" statt "inkl. MwSt." (die Türöffnungspreise sind ohnehin Endpreise).
+G_KLEIN = "garantie_kleinunternehmer"
 # Stillgelegte Zuschlagspalten (altes festes Fenster-Modell). Neue Erteilungen leeren sie; der
 # Altbestand trägt sie noch, der Datenlayer ignoriert sie, sobald garantie_stufen gesetzt ist.
 G_LEGACY = ["garantie_zuschlag_abend", "garantie_zuschlag_nacht"]
@@ -182,7 +185,7 @@ EINZEL = [
     ("zylinder", G_ZYL, "Standardzylinder (Material)"),
     ("zylinder5mm", G_ZYL5, "Aufschlag je 5 mm Mehrlänge"),
 ]
-GARANTIE_SPALTEN = [G_FLAG, G_JAHR, G_TAG, G_STUFEN, G_ABG, G_ANFAHRT, G_ZYL, G_ZYL5] + G_LEGACY + [G_SIEGEL, G_FRIST, G_STATUS]
+GARANTIE_SPALTEN = [G_FLAG, G_JAHR, G_TAG, G_STUFEN, G_ABG, G_ANFAHRT, G_ZYL, G_ZYL5] + G_LEGACY + [G_SIEGEL, G_FRIST, G_STATUS, G_KLEIN]
 
 HB_FELDER = ["datum", "aktion", "eintrag_slug", "jahr",
              "tag", "stufen", "anfahrt", "abgeschlossen", "zylinder", "zylinder_5mm", "notiz"]
@@ -412,6 +415,7 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
     ziel[G_ABG] = abgeschlossen or ""
     ziel[G_ZYL] = zylinder or ""
     ziel[G_ZYL5] = zylinder5mm or ""
+    ziel[G_KLEIN] = "true" if a.kleinunternehmer else ""
     for c in G_LEGACY:
         ziel[c] = ""   # altes Zuschlag-Modell leeren
     pruefe_kein_verlust(rows, csv_pfad, erlaubt={ziel["slug"]: set(GARANTIE_SPALTEN)}, etikett=csv_pfad)
@@ -448,6 +452,11 @@ def cmd_aendern(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pro
     if a.jahr and str(a.jahr) != (ziel.get(G_JAHR) or ""):
         geaendert.append(f"Jahr: {ziel.get(G_JAHR) or '—'} → {a.jahr}")
         ziel[G_JAHR] = str(a.jahr)
+    # --kleinunternehmer setzt das Feld (nur an, nie aus — ein Zurücknehmen liefe über --entziehen
+    # und neu --erteilen; so leert --aendern nie einen gefüllten operativen Wert, die Sperre bleibt ruhig).
+    if a.kleinunternehmer and not truthy(ziel.get(G_KLEIN)):
+        geaendert.append("Kleinunternehmer (§ 19 UStG): nein → ja (Preiszeile »Endpreis«)")
+        ziel[G_KLEIN] = "true"
     neu_siegel = siegel_url_wert(a.siegel_url)
     if neu_siegel is not None and neu_siegel != (ziel.get(G_SIEGEL) or ""):
         geaendert.append(f"Siegel-Seite: {ziel.get(G_SIEGEL) or '—'} → {neu_siegel}")
@@ -659,6 +668,9 @@ def main():
     ap.add_argument("--abgeschlossen", help="optional: Ab-Preis für die abgeschlossene Tür (€)")
     ap.add_argument("--zylinder", help="optional: Standardzylinder, Material (€)")
     ap.add_argument("--zylinder5mm", dest="zylinder5mm", help="optional: Aufschlag je 5 mm Mehrlänge (€)")
+    ap.add_argument("--kleinunternehmer", action="store_true",
+                    help="optional: Betrieb ist Kleinunternehmer (§ 19 UStG), berechnet keine MwSt. — "
+                         "die Preiszeile zeigt dann »Endpreis« statt »inkl. MwSt.« (bei --erteilen/--aendern)")
     ap.add_argument("--siegel-url", dest="siegel_url",
                     help="Seite, auf der das Garantie-Siegel eingebunden ist (http/https). "
                          "Beim --erteilen entweder dies ODER --frist-siegel (Voraussetzung 7), bei --aendern optional.")

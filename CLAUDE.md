@@ -391,7 +391,8 @@ Erweiterungsstufen und dem Termin der 30-Tage-Prüfung.
 
 Verkaufter Platz, bestätigter Eintrag, neu erteilte oder entzogene Festpreis-Garantie
 (`geprueft`, `geprueft_jahr`, `garantie_stufen` (Türöffnungspreise), `garantie_tag` (abgeleitet),
-`garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`
+`garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`,
+optional `garantie_kleinunternehmer`
 und `garantie_siegel_url`/`garantie_siegel_frist`/`garantie_siegel_status` setzen oder leeren), geänderte
 Garantiepreise, neue Stadt: CSV ändern, Gate 5 erneut laufen lassen, erneut ausliefern. **Nie eine erzeugte Seite von Hand bearbeiten.**
 
@@ -418,6 +419,8 @@ liefert aus und prüft live. Vor dem Erteilen prüft es die sieben Voraussetzung
 Bewertungen kein Riegel; **kein Pflicht-Anruf mehr**, die Nummer wird automatisch gegen den Eintrag
 geprüft), verlangt die Türöffnungspreise als `--stufen '<JSON>'` (1–4 Zeilen `{zeit, preis}` in den
 eigenen Zeitfenstern des Betriebs) und `--anfahrt` (Pflicht; abgeschlossene Tür und Material optional),
+optional `--kleinunternehmer` (Betrieb berechnet keine MwSt. nach § 19 UStG → Preiszeile zeigt
+„Endpreis" statt „inkl. MwSt.", setzt `garantie_kleinunternehmer`),
 für Voraussetzung 7 entweder `--siegel-url` (Siegel schon eingebunden) **oder** `--frist-siegel [TAGE]`
 (Standard 14; die Garantie wird jetzt erteilt, das Siegel binnen Frist eingebunden, `garantie_siegel_frist`
 wird gesetzt, `siegel_pruefen.py` hält die Frist nach), und mit
@@ -465,7 +468,8 @@ siegel-pruefen.timer` (Pfade in den Units sind maschinenspezifisch).
 **alleinige Wahrheit** für die operativen Spalten: `geprueft`, `geprueft_jahr`, die
 `garantie_*`-Preisspalten (`garantie_stufen`, `garantie_tag`, `garantie_anfahrt`,
 `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`), `garantie_siegel_url`,
-`garantie_siegel_frist`, `garantie_siegel_status`, `featured`, `featured_cities`, `featured_seit`,
+`garantie_siegel_frist`, `garantie_siegel_status`, `garantie_kleinunternehmer`, `featured`,
+`featured_cities`, `featured_seit`,
 `premium`, `best_of_rank` und das reservierte `preisschutz`. Dorthin — und nur dorthin — schreiben
 `verkauf.py` (Plätze) und `garantie.py` (Festpreis-Garantie). `03-listings-enriched.csv` bleibt die Wahrheit
 für die **beschreibenden** Spalten (Beschreibung, Merkmale, Bewertungen, Scrape-Felder) und
