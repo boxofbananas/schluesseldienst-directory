@@ -1567,3 +1567,15 @@ Zahlen, was auf Freigabe wartet.
   darum wurde das Bild nicht erkannt. Status neu via echtem Prüflauf → „gefunden" (hat_bild=false
   als Hinweis). Live gegengeprüft: Website-Link wieder sichtbar. siegel-programm.md, konventionen.md
   und CLAUDE.md angepasst. Gebaut, ausgeliefert, check_live bestanden.
+
+- 2026-12-21 — ikeytz Schlüsseldienst Ludwigsburg: Formular-Beanspruchung geprüft und gesetzt.
+  Impressum (ikeytz.com) nennt Mahmud Reza Kashani (Einzelunternehmer, „ikeytz – Schlüsseldienst
+  Ludwigsburg"), Adresse Adalbert-Stifter-Str. 14, 71638 Ludwigsburg, Gewerbeanmeldung GewA1
+  26-06426 (Stadt Ludwigsburg), Festnetz mit Ludwigsburger Vorwahl → echter Ortsbezug, kein
+  Callcenter. claimed=true (beanspruchung.py). Hauptnummer (phone) chirurgisch von der Mobilnummer
+  auf das Festnetz +49 7141 6964912 umgestellt (beide CSVs, Spaltenreihenfolge/CRLF unverändert);
+  Mobil 0155 67688091 nicht eingetragen, da der Datenlayer kein Zweitnummern-Feld hat (nur r.phone);
+  Fax ausgelassen. Build/Deploy/Live: Eintrag nun indexiert (Sitemap 2823→2824), Telefon live im
+  Format und in JSON-LD (E.164), Badge „Vom Inhaber bestätigt". Festpreis-Garantie nur vorbereitet,
+  NICHT erteilt (Preise aus /preise übersetzt; offene Fragen MwSt-Kleinunternehmer, Tagesfenster,
+  Material).
