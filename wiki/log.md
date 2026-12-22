@@ -1599,3 +1599,17 @@ Zahlen, was auf Freigabe wartet.
   vier Preise ohne „ab", Kurzzeile „ab 99 €", §19-Hinweis. Anmerkung: alle vier Stufen stehen unter
   der generischen Gruppenüberschrift „Türöffnung" (die Zeilen selbst unterscheiden zugefallen/
   abgeschlossen) — Format für andere Betriebe unverändert gelassen.
+
+- 2026-12-22 — Schlüsseldienst Bahnhof Altona (Hamburg): Formular-Beanspruchung geprüft und
+  korrigiert. Impressum (schlüsseldienst-altona.de) und fensterbringer.de nennen dieselbe
+  Fensterbringer GmbH, Schnackenburgallee 7A, 22525 Hamburg, HRB 178302 (AG Hamburg), GF Sinan
+  Gökce, USt DE326387225 — Absender-Domain passt zum Betreiber, Sitz Hamburg, kein Callcenter,
+  keine weiteren Einträge bei uns. claimed=true. Name → „Schlüsseldienst Hamburg (Fensterbringer
+  GmbH)". Betrieb jetzt mobil (area_service=true → „Betrieb ohne Ladengeschäft, im Einsatz in
+  Hamburg", Schema ohne streetAddress, kein Routen-Link); Straße, Adresse und Öffnungszeiten
+  geleert; Stadt Hamburg bleibt. Merkmale: schluessel_nachmachen=false, ladengeschaeft=false,
+  schlossaustausch (Zylindertausch)=true (Website belegt), notdienst_24h/tueroeffnung bleiben true.
+  Beschreibung in Verzeichnisstimme neu (mobil, Türöffnung 24h, Zylindertausch; lint bestanden).
+  Gebaut/deployt/check_live, live geprüft. Offen gemeldet (nicht geändert): schliessanlagen,
+  einbruchschutz, gewerblich_objektbetreuung stehen noch aus der alten Laden-/Fachberatungszeit auf
+  true, die korrigierte mobile Website belegt sie nicht mehr — Entscheidung beim Betreiber.
