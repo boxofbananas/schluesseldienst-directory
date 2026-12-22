@@ -1613,3 +1613,11 @@ Zahlen, was auf Freigabe wartet.
   Gebaut/deployt/check_live, live geprüft. Offen gemeldet (nicht geändert): schliessanlagen,
   einbruchschutz, gewerblich_objektbetreuung stehen noch aus der alten Laden-/Fachberatungszeit auf
   true, die korrigierte mobile Website belegt sie nicht mehr — Entscheidung beim Betreiber.
+
+- 2026-12-22 — Schlüsseldienst Hamburg (Fensterbringer GmbH): Altmerkmale entfernt (nach Freigabe).
+  schliessanlagen, einbruchschutz und gewerblich_objektbetreuung auf false (von der korrigierten
+  mobilen Website nicht mehr belegt); Beschreibung entschärft (keine Einbruch-/Schließanlagen-/
+  Objekt-Formulierung mehr, lint bestanden). PLZ auf 22525 (Firmensitz) angeglichen. Chirurgisch in
+  Build- und enriched-CSV, Spaltenreihenfolge/CRLF unverändert. Gebaut/deployt/check_live, live
+  geprüft: Kachel zeigt nur noch Schlüsseldienst, 24-Stunden-Notdienst, Türöffnung, Schloss
+  austauschen, Festpreis genannt; Schema-PLZ 22525.
