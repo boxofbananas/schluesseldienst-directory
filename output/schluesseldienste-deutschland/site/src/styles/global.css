@@ -255,11 +255,14 @@ p.garantie::before { content: ""; display: inline-block; width: .7em; height: .7
 .garantie.voll { background: var(--tint); border-left: 4px solid var(--link); border-radius: var(--radius); padding: .9rem 1.1rem; margin: 1rem 0; }
 .garantie.voll .garantie-kopf { margin: 0 0 .5rem; font-size: 1.05rem; font-weight: 700; font-family: inherit; }
 .garantie.voll .garantie-kopf a { color: var(--link); text-decoration: none; }
-.garantie.voll .garantie-ab-zeile { margin: -.3rem 0 .6rem; font-size: .9rem; font-weight: 600; color: var(--heading); }
-.garantie-preise { display: grid; gap: .3rem 1.2rem; grid-template-columns: 1fr auto; margin: 0 0 .6rem; }
+.garantie.voll .garantie-ab-zeile { margin: -.3rem 0 .6rem; font-size: .9rem; font-weight: 600; color: var(--heading); overflow-wrap: anywhere; }
+.garantie-preise { display: grid; gap: .3rem 1.2rem; grid-template-columns: minmax(0, 1fr) auto; margin: 0 0 .6rem; }
 .garantie-preise div { display: contents; }
-.garantie-preise dt { color: var(--text); }
+.garantie-preise dt { color: var(--text); min-width: 0; overflow-wrap: anywhere; }
 .garantie-preise dd { margin: 0; font-weight: 700; color: var(--heading); text-align: right; white-space: nowrap; }
+/* Langer Wert (Zylindertausch): eigene, voll umbrechende Zeile statt im nowrap-Preisraster. */
+.garantie-zyltausch { margin: 0 0 .6rem; font-size: .85rem; color: var(--text); overflow-wrap: anywhere; }
+.garantie-zyltausch strong { color: var(--heading); }
 .garantie.voll .garantie-gruppe { margin: .2rem 0 .3rem; font-size: .8rem; font-weight: 700; letter-spacing: .02em; color: var(--heading); }
 .garantie.voll .garantie-fuss { margin: 0 0 .5rem; font-size: .85rem; color: var(--muted); }
 .garantie.voll .garantie-hinweis { margin: -.2rem 0 .6rem; font-size: .82rem; color: var(--muted); font-style: italic; }
@@ -291,7 +294,7 @@ fieldset.sr-only { min-inline-size: 0; min-width: 0; max-width: 1px; contain: st
 .listing-main > .related { order: 4; margin-top: 0; }
 .listing-main > .disclaimer { order: 5; }
 .listing-main > :first-child { margin-top: 0; }
-.listing-side { display: grid; gap: 1.25rem; position: sticky; top: 1.25rem; }
+.listing-side { display: grid; gap: 1.25rem; position: sticky; top: 1.25rem; min-width: 0; }
 /* The map keeps its height before the iframe loads, on a light grey, so nothing below it moves. */
 .side-map { border-radius: var(--radius); overflow: hidden; line-height: 0; min-height: 240px; background: #e6ebee; }
 .side-map iframe { display: block; width: 100%; height: 240px; }
@@ -300,7 +303,7 @@ fieldset.sr-only { min-inline-size: 0; min-width: 0; max-width: 1px; contain: st
 .map-consent { line-height: 1.5; display: flex; flex-direction: column; justify-content: center; gap: .7rem; min-height: 240px; padding: 1.25rem 1.4rem; background: var(--surface); color: var(--muted); font-size: .88rem; text-align: center; }
 .map-consent p { margin: 0; }
 .map-consent .btn { align-self: center; }
-.side-card { background: var(--surface); border-radius: var(--radius); padding: 1.35rem 1.4rem; }
+.side-card { background: var(--surface); border-radius: var(--radius); padding: 1.35rem 1.4rem; min-width: 0; overflow-wrap: anywhere; }
 .side-card h2 { font-size: 1.05rem; margin: 0 0 .7rem; }
 .side-card p { margin: 0 0 .8rem; }
 .side-card p:last-child { margin-bottom: 0; }

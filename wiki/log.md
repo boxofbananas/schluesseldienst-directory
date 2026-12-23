@@ -1637,3 +1637,15 @@ Zahlen, was auf Freigabe wartet.
   check_live (2824), live geprüft bei ikeytz, Schlüsselfix, Schnell-Rein (Eintrag + Stadtseite),
   Ludwigsburg-Stadtseite mit 5,0/6. Garantie-Seiten-Lint (--erlaube-rechtswoerter): festpreis-garantie/
   antrag/premium bestanden; /agb/ vorbestehend durchgefallen (nicht angefasst).
+
+- 2026-12-23 — Layout-Fix Garantie-Eintragsseiten (nur CSS/Layout, keine Daten; freigegeben).
+  Ursache: die lange, nicht umbrechende Zylindertausch-dd im gemeinsamen nowrap-Preisraster blähte die
+  Preisspalte auf und sprengte die 300px-Seitenspalte (Überlauf über die Inhaltsbreite). (1) Zylindertausch
+  aus dem Preisraster in eine eigene, voll umbrechende Zeile (.garantie-zyltausch) verschoben. (2)
+  .garantie-preise auf grid-template-columns: minmax(0,1fr) auto (Beschreibung nimmt die Breite, Preis
+  rechts, nowrap); dt umbrechbar. (3) Neuer Garantie-Modus „zeile": Eintrags-Kopfzeile unter dem Namen
+  zeigt die volle Fassung mit Zeitfenster (mode=zeile), die verkürzte „Festpreis"-Fassung bleibt nur auf
+  der Stadtkarte (mode=card). (4) .listing-side/.side-card min-width:0 + overflow-wrap gegen Überlauf.
+  Geprüft (Playwright) bei 375/768/1024/1280 px an ikeytz (4 Stufen + Zylindertausch + Kleinunternehmer),
+  Schlüsselfix, Schnell-Rein und einem Eintrag ohne Garantie: kein horizontaler Überlauf, Seitenspalte
+  rückt unter 860px unter den Hauptinhalt. Gebaut/deployt/check_live (2824) bestanden.

@@ -3,7 +3,9 @@
 // Mit Garantie: "Festpreis-Garantie <Jahr>" plus Tagespreis, Link auf /festpreis-garantie/.
 // Ohne Garantie: "Noch keine Festpreis-Garantie", Link auf den Antrag. Diese zweite Zeile ist
 // der Verkaufsanlass und darf nicht abgeschaltet werden; sie unterstellt dem Betrieb nichts.
-// mode="card" zeigt nur die kurze Zeile, mode="full" (Eintragsseite) den Preisblock.
+// mode="card" (Stadtkarte) die kurze Zeile mit verkuerztem Zeitfenster, mode="zeile"
+// (Eintragsseite, unter dem Namen) dieselbe Zeile mit vollem Zeitfenster, mode="full"
+// (Eintragsseite, Seitenspalte) den Preisblock.
 import { fmtEuro } from '../lib/load.mjs';
 const { listing, mode = 'card' } = Astro.props;
 const g = listing.garantie;
@@ -38,7 +40,6 @@ const abSuffixCard = g
           {g.stufen.map((s) => <div><dt>{s.zeit}</dt><dd>{fmtEuro(s.preis)}</dd></div>)}
           {g.anfahrt != null && <div><dt>Anfahrt</dt><dd>{fmtEuro(g.anfahrt, { anfahrt: true })}</dd></div>}
           {g.abgeschlossen != null && <div><dt>abgeschlossene Tür</dt><dd>ab {fmtEuro(g.abgeschlossen)}</dd></div>}
-          {g.zylindertausch != null && <div><dt>Zylindertausch in derselben Fahrt</dt><dd>{fmtEuro(g.zylindertausch)} (Arbeit) · Material je nach Zylinder, Preis vor dem Einbau genannt</dd></div>}
         </dl>
         {g.zylinder != null && (
           <Fragment>
@@ -49,9 +50,12 @@ const abSuffixCard = g
             </dl>
           </Fragment>
         )}
+        {g.zylindertausch != null && <p class="garantie-zyltausch">Zylindertausch in derselben Fahrt: <strong>{fmtEuro(g.zylindertausch)}</strong> (Arbeit) · Material je nach Zylinder, Preis vor dem Einbau genannt</p>}
         {klein && <p class="garantie-steuer meta">Kleinunternehmer, keine Umsatzsteuer (§ 19 UStG).</p>}
         <p class="garantie-fuss">Defekte Türen und Sonderfälle werden vor Arbeitsbeginn beziffert.</p>
         <p class="meta">Der Betrieb berechnet nie mehr als hier genannt. Was dahintersteht und wohin Sie sich bei einem Verstoß wenden, steht auf der Seite <a href="/festpreis-garantie/">Festpreis-Garantie</a>.</p>
       </div>
+    : mode === 'zeile'
+    ? <p class="garantie ja"><a href="/festpreis-garantie/">Festpreis-Garantie{jahr}</a> <span class="garantie-ab">· Türöffnung {fmtEuro(g.tag)}{g.tagZeit ? ` · ${g.tagZeit}` : ''}{abSuffix ? ` · ${abSuffix}` : ''}</span></p>
     : <p class="garantie ja"><a href="/festpreis-garantie/">Festpreis-Garantie{jahr}</a> <span class="garantie-ab">· Türöffnung {fmtEuro(g.tag)}{kurzZeitCard ? ` · ${kurzZeitCard}` : ''}{abSuffixCard ? ` · ${abSuffixCard}` : ''}</span></p>)
   : <p class="garantie nein"><a href={`/festpreis-garantie/antrag/?eintrag=${encodeURIComponent(listing.slug)}&betrieb=${encodeURIComponent(listing.name)}`}>Noch keine Festpreis-Garantie</a></p>}

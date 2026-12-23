@@ -73,7 +73,7 @@ const mapSrc = showMap ? `https://www.google.com/maps?q=${l.lat},${l.lng}&output
       </p>
     )}
     <Rating rating={l.rating} reviews={l.reviews} />
-    <Garantie listing={l} mode="card" />
+    <Garantie listing={l} mode="zeile" />
     <p class="meta">Eintrag in <a href={city.path}>{l.city}</a>, <a href={regionPath}>{l.regionName}</a></p>
   </Fragment>
 
