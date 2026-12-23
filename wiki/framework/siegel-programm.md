@@ -41,9 +41,11 @@ Ohne einen davon ist die Garantie nur ein Etikett:
    **Materialpreise** (Standardzylinder, Aufschlag je 5 mm Mehrlänge); nur was genannt ist, wird
    angezeigt. Eine **defekte Tür** hat keinen Festpreis, sondern einen Ab-Preis, der vor
    Arbeitsbeginn beziffert wird. Spalten: `garantie_stufen` (JSON `[{"zeit":…,"preis":…}, …]`,
-   1–4 Zeilen), `garantie_tag` (abgeleitet: der niedrigste Stufenpreis, für die Stadtkarte „ab X"
-   und das Siegel), `garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`,
-   `garantie_zylinder_5mm`, als Euro-Beträge, ganze Zahl ohne Einheit; `garantie_anfahrt` = `0`
+   1–4 Zeilen), `garantie_tag` (abgeleitet: der niedrigste Stufenpreis, für die Kurzzeile),
+   `garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`,
+   `garantie_zylinder_5mm`, `garantie_zylindertausch` (Zylindertausch in derselben Fahrt, die
+   **Arbeit** als Festpreis; Material je nach Zylinder, vor dem Einbau genannt), als Euro-Beträge,
+   ganze Zahl ohne Einheit; `garantie_anfahrt` = `0`
    heißt „im Preis enthalten". Die alten Zuschlagspalten `garantie_zuschlag_abend`/`_nacht` sind
    stillgelegt (neue Erteilungen leeren sie; der Datenlayer ignoriert sie, sobald `garantie_stufen`
    steht); `garantie_nacht` bleibt stillgelegt (der Build bricht bei gefüllter Zelle ab).
@@ -81,7 +83,7 @@ Voraussetzungen bekommt keine Garantie, ein Betrieb mit Garantie ohne Zahlung be
 **Kleinunternehmer (§ 19 UStG).** Berechnet ein Garantie-Betrieb keine Umsatzsteuer, trägt er das
 optionale Feld `garantie_kleinunternehmer` (gesetzt nur über `scripts/garantie.py --kleinunternehmer`
 beim Erteilen oder Ändern, in `PROTECTED`). Dann zeigt die Preiszeile auf Eintragsseite und Stadtkarte
-**„Endpreis" statt „inkl. MwSt."** (z. B. „Türöffnung ab 99 € · Endpreis inkl. Anfahrt"), auf der
+**„Endpreis" statt „inkl. MwSt."** (z. B. „Türöffnung 99 € · … · Endpreis inkl. Anfahrt"), auf der
 Eintragsseite zusätzlich den Hinweis „Kleinunternehmer, keine Umsatzsteuer (§ 19 UStG)". Ohne das Feld
 bleibt die Zeile unverändert („inkl. MwSt."). Die genannten Türöffnungspreise sind in beiden Fällen
 Endpreise.
@@ -217,9 +219,13 @@ Jeder Eintrag zeigt eines von zwei Zeichen, immer, auf jeder Eintragsseite und a
 in der Stadtliste:
 
 - mit Garantie: **„Festpreis-Garantie 2026"** mit ihren Preisen (die Türöffnungspreise je
-  Zeitfenster, Anfahrt, optional abgeschlossene Tür und Material), verlinkt auf
-  `/festpreis-garantie/`; auf der Stadtkarte als Zeile „Festpreis-Garantie · Türöffnung ab
-  <garantie_tag> €"
+  Zeitfenster, Anfahrt, optional abgeschlossene Tür, Material und Zylindertausch in derselben
+  Fahrt), verlinkt auf `/festpreis-garantie/`; die **Kurzzeile** (Eintragsseite, Stadtkarte,
+  Leistungsseiten) nennt den **günstigsten Festpreis mit seinem Zeitfenster, ohne „ab"**
+  (z. B. „Festpreis-Garantie · Türöffnung 99 € · Tür zugefallen · Mo–Fr 8:00–17:59 Uhr"); ist das
+  Zeitfenster für die Stadtkarte zu lang, steht dort nur „Festpreis". Der freiwillige Ab-Preis der
+  abgeschlossenen Tür bleibt im Preisblock, gehört aber nicht zur Kurzzeile. Das Siegel-Bild trägt
+  keinen Preis
 - ohne Garantie: **„Noch keine Festpreis-Garantie"**, verlinkt auf
   `/festpreis-garantie/antrag/`
 

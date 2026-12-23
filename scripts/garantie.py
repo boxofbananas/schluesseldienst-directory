@@ -169,6 +169,9 @@ G_ABG = "garantie_abgeschlossen"  # optional: Ab-Preis für die abgeschlossene T
 G_ANFAHRT = "garantie_anfahrt"
 G_ZYL = "garantie_zylinder"
 G_ZYL5 = "garantie_zylinder_5mm"
+# Optional: Zylindertausch in derselben Fahrt, die ARBEIT als Festpreis (Material je nach Zylinder,
+# vor dem Einbau genannt). Unabhängig vom Material-Block (G_ZYL/G_ZYL5).
+G_ZYLTAUSCH = "garantie_zylindertausch"
 G_SIEGEL = "garantie_siegel_url"
 G_FRIST = "garantie_siegel_frist"   # ISO-Datum: bis dahin muss das Siegel eingebunden sein (Frist-Weg)
 G_STATUS = "garantie_siegel_status"  # letzte Siegel-Prüfung: gefunden | fehlt | unerreichbar:<n> (siegel_pruefen.py)
@@ -184,8 +187,9 @@ EINZEL = [
     ("abgeschlossen", G_ABG, "Abgeschlossene Tür ab"),
     ("zylinder", G_ZYL, "Standardzylinder (Material)"),
     ("zylinder5mm", G_ZYL5, "Aufschlag je 5 mm Mehrlänge"),
+    ("zylindertausch", G_ZYLTAUSCH, "Zylindertausch (Arbeit)"),
 ]
-GARANTIE_SPALTEN = [G_FLAG, G_JAHR, G_TAG, G_STUFEN, G_ABG, G_ANFAHRT, G_ZYL, G_ZYL5] + G_LEGACY + [G_SIEGEL, G_FRIST, G_STATUS, G_KLEIN]
+GARANTIE_SPALTEN = [G_FLAG, G_JAHR, G_TAG, G_STUFEN, G_ABG, G_ANFAHRT, G_ZYL, G_ZYL5, G_ZYLTAUSCH] + G_LEGACY + [G_SIEGEL, G_FRIST, G_STATUS, G_KLEIN]
 
 HB_FELDER = ["datum", "aktion", "eintrag_slug", "jahr",
              "tag", "stufen", "anfahrt", "abgeschlossen", "zylinder", "zylinder_5mm", "notiz"]
@@ -376,6 +380,7 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
     abgeschlossen = preis_wert("abgeschlossen", a.abgeschlossen)
     zylinder = preis_wert("zylinder", a.zylinder)
     zylinder5mm = preis_wert("zylinder5mm", a.zylinder5mm)
+    zylindertausch = preis_wert("zylindertausch", a.zylindertausch)
     tag = min(s["preis"] for s in stufen)
 
     # Voraussetzung 7 (seit 2026-12-17): entweder die Siegel-Seite jetzt (--siegel-url, Siegel schon
@@ -415,6 +420,7 @@ def cmd_erteilen(a, rows, felder, csv_pfad, hb, hb_pfad, verzeichnis, domain, pr
     ziel[G_ABG] = abgeschlossen or ""
     ziel[G_ZYL] = zylinder or ""
     ziel[G_ZYL5] = zylinder5mm or ""
+    ziel[G_ZYLTAUSCH] = zylindertausch or ""
     ziel[G_KLEIN] = "true" if a.kleinunternehmer else ""
     for c in G_LEGACY:
         ziel[c] = ""   # altes Zuschlag-Modell leeren
@@ -668,6 +674,7 @@ def main():
     ap.add_argument("--abgeschlossen", help="optional: Ab-Preis für die abgeschlossene Tür (€)")
     ap.add_argument("--zylinder", help="optional: Standardzylinder, Material (€)")
     ap.add_argument("--zylinder5mm", dest="zylinder5mm", help="optional: Aufschlag je 5 mm Mehrlänge (€)")
+    ap.add_argument("--zylindertausch", help="optional: Zylindertausch in derselben Fahrt, Arbeit als Festpreis (€); Material je nach Zylinder")
     ap.add_argument("--kleinunternehmer", action="store_true",
                     help="optional: Betrieb ist Kleinunternehmer (§ 19 UStG), berechnet keine MwSt. — "
                          "die Preiszeile zeigt dann »Endpreis« statt »inkl. MwSt.« (bei --erteilen/--aendern)")

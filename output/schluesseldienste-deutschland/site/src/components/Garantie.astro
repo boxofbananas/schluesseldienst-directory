@@ -8,10 +8,14 @@ import { fmtEuro } from '../lib/load.mjs';
 const { listing, mode = 'card' } = Astro.props;
 const g = listing.garantie;
 const jahr = g && g.jahr ? ` ${g.jahr}` : '';
-// Preiszeile, fuer ALLE Garantie-Betriebe gleich: "Tueroeffnung ab <tag> €", ergaenzt um
+// Kurzzeile, fuer ALLE Garantie-Betriebe gleich: der guenstigste Festpreis MIT seinem Zeitfenster,
+// ohne "ab" (z. B. "Tueroeffnung 99 € · Tuer zugefallen · Mo–Fr 8:00–17:59 Uhr"). Ergaenzt um
 // "inkl. Anfahrt", wenn die Anfahrt 0 ist, und "inkl. MwSt." (das Formular verlangt Endpreise).
 // Kleinunternehmer (§ 19 UStG, garantie_kleinunternehmer): keine MwSt. -> "Endpreis" statt "inkl. MwSt.".
 const klein = !!(g && g.kleinunternehmer);
+// Auf der knappen Stadtkarte das Zeitfenster nur, wenn es kurz ist; sonst "Festpreis".
+const CARD_ZEIT_MAX = 20;
+const kurzZeitCard = g ? (g.tagZeit && g.tagZeit.length <= CARD_ZEIT_MAX ? g.tagZeit : 'Festpreis') : '';
 const abSuffix = g
   ? (klein
       ? (g.anfahrt === 0 ? 'Endpreis inkl. Anfahrt' : 'Endpreis')
@@ -28,12 +32,13 @@ const abSuffixCard = g
   ? (mode === 'full'
     ? <div class="garantie ja voll">
         <h2 class="garantie-kopf"><a href="/festpreis-garantie/">Festpreis-Garantie{jahr}</a></h2>
-        <p class="garantie-ab-zeile">Türöffnung ab {fmtEuro(g.tag)} · {abSuffix}</p>
+        <p class="garantie-ab-zeile">Türöffnung {fmtEuro(g.tag)}{g.tagZeit ? ` · ${g.tagZeit}` : ''} · {abSuffix}</p>
         <p class="garantie-gruppe">Türöffnung</p>
         <dl class="garantie-preise">
           {g.stufen.map((s) => <div><dt>{s.zeit}</dt><dd>{fmtEuro(s.preis)}</dd></div>)}
           {g.anfahrt != null && <div><dt>Anfahrt</dt><dd>{fmtEuro(g.anfahrt, { anfahrt: true })}</dd></div>}
           {g.abgeschlossen != null && <div><dt>abgeschlossene Tür</dt><dd>ab {fmtEuro(g.abgeschlossen)}</dd></div>}
+          {g.zylindertausch != null && <div><dt>Zylindertausch in derselben Fahrt</dt><dd>{fmtEuro(g.zylindertausch)} (Arbeit) · Material je nach Zylinder, Preis vor dem Einbau genannt</dd></div>}
         </dl>
         {g.zylinder != null && (
           <Fragment>
@@ -48,5 +53,5 @@ const abSuffixCard = g
         <p class="garantie-fuss">Defekte Türen und Sonderfälle werden vor Arbeitsbeginn beziffert.</p>
         <p class="meta">Der Betrieb berechnet nie mehr als hier genannt. Was dahintersteht und wohin Sie sich bei einem Verstoß wenden, steht auf der Seite <a href="/festpreis-garantie/">Festpreis-Garantie</a>.</p>
       </div>
-    : <p class="garantie ja"><a href="/festpreis-garantie/">Festpreis-Garantie{jahr}</a> <span class="garantie-ab">· Türöffnung ab {fmtEuro(g.tag)}{abSuffixCard ? ` · ${abSuffixCard}` : ''}</span></p>)
+    : <p class="garantie ja"><a href="/festpreis-garantie/">Festpreis-Garantie{jahr}</a> <span class="garantie-ab">· Türöffnung {fmtEuro(g.tag)}{kurzZeitCard ? ` · ${kurzZeitCard}` : ''}{abSuffixCard ? ` · ${abSuffixCard}` : ''}</span></p>)
   : <p class="garantie nein"><a href={`/festpreis-garantie/antrag/?eintrag=${encodeURIComponent(listing.slug)}&betrieb=${encodeURIComponent(listing.name)}`}>Noch keine Festpreis-Garantie</a></p>}

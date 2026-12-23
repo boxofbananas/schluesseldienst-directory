@@ -37,7 +37,7 @@ PROTECTED = [
     "geprueft", "geprueft_jahr",
     "garantie_tag", "garantie_stufen", "garantie_abgeschlossen",
     "garantie_zuschlag_abend", "garantie_zuschlag_nacht",
-    "garantie_anfahrt", "garantie_zylinder", "garantie_zylinder_5mm",
+    "garantie_anfahrt", "garantie_zylinder", "garantie_zylinder_5mm", "garantie_zylindertausch",
     "garantie_siegel_url", "garantie_siegel_frist", "garantie_siegel_status",
     "garantie_kleinunternehmer",
     "featured", "featured_cities", "featured_seit", "premium", "best_of_rank",

@@ -463,6 +463,7 @@ export function loadDirectory() {
     const garantieAbgeschlossen = euro(r.garantie_abgeschlossen);
     const garantieZylinder = euro(r.garantie_zylinder);
     const garantieZylinder5mm = euro(r.garantie_zylinder_5mm);
+    const garantieZylindertausch = euro(r.garantie_zylindertausch);
     let garantieStufen = [];
     if ((r.garantie_stufen || '').trim() !== '') {
       let parsed;
@@ -482,7 +483,11 @@ export function loadDirectory() {
     }
     const geprueft = truthy(r.geprueft) && garantieTag != null && garantieStufen.length > 0;
     const geprueftJahr = (r.geprueft_jahr || '').trim();
-    const garantie = geprueft ? { jahr: geprueftJahr, tag: garantieTag, stufen: garantieStufen, anfahrt: garantieAnfahrt, abgeschlossen: garantieAbgeschlossen, zylinder: garantieZylinder, zylinder5mm: garantieZylinder5mm, kleinunternehmer: truthy(r.garantie_kleinunternehmer) } : null;
+    // Günstigster Festpreis mit seinem Zeitfenster für die Kurzzeile (kein "ab" mehr): die Stufe mit
+    // dem niedrigsten Preis (garantie_tag). Bei Gleichstand die erste.
+    const tagStufe = garantieStufen.length ? garantieStufen.reduce((a, b) => (b.preis < a.preis ? b : a)) : null;
+    const garantieTagZeit = tagStufe ? tagStufe.zeit : '';
+    const garantie = geprueft ? { jahr: geprueftJahr, tag: garantieTag, tagZeit: garantieTagZeit, stufen: garantieStufen, anfahrt: garantieAnfahrt, abgeschlossen: garantieAbgeschlossen, zylinder: garantieZylinder, zylinder5mm: garantieZylinder5mm, zylindertausch: garantieZylindertausch, kleinunternehmer: truthy(r.garantie_kleinunternehmer) } : null;
     // Website- und Profil-Links auf der ganzen Site (wiki/konventionen.md, footprint-rules.md):
     // link_follow ODER (geprueft UND Siegel-Link sichtbar) -> gefolgter Link ohne nofollow/sponsored;
     // bezahlter Platz (premium/featured/best_of_rank) ohne beides -> rel="sponsored noopener"; alle

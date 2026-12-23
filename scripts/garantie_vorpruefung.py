@@ -12,7 +12,7 @@ Ergebnis nach `garantie-pruefung:<antrags-key>` in KV, damit LeadHawk es anzeige
 Format `garantie-pruefung:<antrags-key>` (JSON):
     { slug, firma, stadt, zeit,
       voraussetzungen: { telefon, bewertungen, impressum, anrufannahme }  # je {status, detail}
-      preis_vorschlag: { tag, abend, nacht, anfahrt, zylinder, zylinder5mm }  # Strings, "" = offen
+      preis_vorschlag: { stufen, tag, anfahrt, abgeschlossen, zylinder, zylinder5mm, zylindertausch }  # Strings, "" = offen
       roh_tarif: "<anmerkungen + sonstige Zuschläge, wörtlich>",
       fragen: [ "…?", … ] }                                               # offene Ja/Nein-Fragen
   status je Voraussetzung: "erfuellt" | "nicht_erfuellt" | "nicht_pruefbar".
@@ -167,7 +167,7 @@ def preis_vorschlag(felder):
     """Modell seit 2026-12-17: der Betrieb nennt seine Türöffnungspreise in SEINEN eigenen Zeitfenstern
     (stufe1..4_zeit/_preis). Wir übernehmen sie genau so, keine Umrechnung, keine festen Fenster. Gibt
     das preis_vorschlag-Dict: stufen (Liste {zeit, preis}), tag (niedrigster Preis), anfahrt, abgeschlossen,
-    zylinder, zylinder5mm (Strings, "" = nicht genannt)."""
+    zylinder, zylinder5mm, zylindertausch (Strings, "" = nicht genannt)."""
     def g(k):
         return re.sub(r"[^\d]", "", str(felder.get(k) or "")) or ""
     stufen = []
@@ -185,6 +185,7 @@ def preis_vorschlag(felder):
         "abgeschlossen": g("garantie_abgeschlossen"),
         "zylinder": g("garantie_zylinder"),
         "zylinder5mm": g("garantie_zylinder_5mm"),
+        "zylindertausch": g("garantie_zylindertausch"),
     }
 
 

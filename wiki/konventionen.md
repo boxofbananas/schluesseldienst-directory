@@ -133,11 +133,13 @@ Die Garantie hat drei Teile. Ohne einen davon ist sie nur ein Etikett:
    die **Materialpreise** (Standardzylinder zu festem Betrag, je 5 mm Mehrlänge ein fester
    Aufschlag); nur was genannt ist, wird angezeigt. Eine **defekte Tür** (verzogen, beschädigt,
    Einbruchschaden) hat keinen Festpreis, sondern einen **Ab-Preis**, der vor Arbeitsbeginn
-   beziffert wird. Alle veröffentlichten Zahlen stehen im Eintrag, auf der Stadtkarte (nur der
-   niedrigste Preis als „ab X") und im Nachweis auf der Website des Betriebs. Spalten:
+   beziffert wird. Alle veröffentlichten Zahlen stehen im Eintrag, auf der Stadtkarte (der
+   niedrigste Festpreis mit seinem Zeitfenster, **ohne „ab"**; ist das Zeitfenster zu lang, nur
+   Preis plus „Festpreis") und im Nachweis auf der Website des Betriebs. Spalten:
    `garantie_stufen` (JSON `[{"zeit":…,"preis":…}, …]`, 1–4 Zeilen), `garantie_tag` (abgeleitet:
-   niedrigster Stufenpreis, für Stadtkarte und Siegel), `garantie_anfahrt`, optional
-   `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm` – Euro-Beträge als ganze
+   niedrigster Stufenpreis, für die Kurzzeile), `garantie_anfahrt`, optional
+   `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_zylindertausch`
+   (Zylindertausch in derselben Fahrt, die Arbeit als Festpreis; Material je nach Zylinder) – Euro-Beträge als ganze
    Zahl ohne Einheit; `garantie_anfahrt` = `0` heißt „im Preis enthalten“. Die alten
    Zuschlagspalten `garantie_zuschlag_abend`/`_nacht` sind **stillgelegt** (neue Erteilungen leeren
    sie; der Datenlayer ignoriert sie, sobald `garantie_stufen` steht); das alte Feld
@@ -226,8 +228,9 @@ ohne Frist) und `link_follow`; bezahlte Plätze behalten ihren Link unabhängig 
 `garantie_siegel_status` setzt `siegel_pruefen.py` täglich über `garantie.py` (durch die Sperre);
 ändert sich dadurch die Sichtbarkeit, baut es genau einmal neu ([[siegel-programm]]).
 
-Stadtkarte: Betriebe mit Garantie zeigen eine Zeile „Festpreis-Garantie · Türöffnung ab
-<garantie_tag> €“.
+Stadtkarte: Betriebe mit Garantie zeigen eine Zeile „Festpreis-Garantie · Türöffnung
+<garantie_tag> € · <Zeitfenster des günstigsten Preises>“ (**ohne „ab"**); ist das Zeitfenster zu
+lang, steht statt dessen nur „Festpreis“.
 
 **Sortierung der Einträge auf einer Stadtseite** (Gate 5, `load.mjs`), nach den bezahlten
 Plätzen in dieser Reihenfolge:

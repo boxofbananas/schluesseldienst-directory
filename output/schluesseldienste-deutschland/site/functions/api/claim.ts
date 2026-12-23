@@ -28,6 +28,7 @@ const FELDER: Record<string, string[]> = {
     "stufe1_zeit", "stufe1_preis", "stufe2_zeit", "stufe2_preis",
     "stufe3_zeit", "stufe3_preis", "stufe4_zeit", "stufe4_preis",
     "garantie_anfahrt", "garantie_abgeschlossen", "garantie_zylinder", "garantie_zylinder_5mm",
+    "garantie_zylindertausch",
     "versprechen_rechnungspreis", "versprechen_rechnung", "versprechen_zerstoerungsfrei",
     "unterschrift", "gewerbeanmeldung", "handelsregister", "anrufannahme", "anmerkungen",
   ],

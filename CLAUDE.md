@@ -359,11 +359,13 @@ sich einlesen lässt und kein `aggregateRating` trägt, kein gebrochener interne
 `noindex`-Seite in der Sitemap, kein Platzhaltertext, Impressum und Datenschutz vollständig
 und im Fußbereich verlinkt, Telefonnummern im deutschen Format ([[konventionen]]),
 „Festpreis-Garantie 2026" mit den Türöffnungspreisen in den eigenen Zeitfenstern des Betriebs
-(`garantie_stufen`) und der Anfahrt und, falls gesetzt, dem Ab-Preis der abgeschlossenen Tür und dem
-Materialblock (Standardzylinder, Aufschlag je 5 mm)
-beziehungsweise „Noch keine Festpreis-Garantie" auf jedem Eintrag, die Zeile
-„Festpreis-Garantie · Türöffnung ab <garantie_tag> €" auf jeder Stadtkarte eines Betriebs mit
-Garantie ([[siegel-programm]]). `featuredPreview` muss im ausgelieferten Build `false` sein.
+(`garantie_stufen`) und der Anfahrt und, falls gesetzt, dem Ab-Preis der abgeschlossenen Tür, dem
+Materialblock (Standardzylinder, Aufschlag je 5 mm) und der Zeile „Zylindertausch in derselben
+Fahrt" (`garantie_zylindertausch`)
+beziehungsweise „Noch keine Festpreis-Garantie" auf jedem Eintrag, die Kurzzeile
+„Festpreis-Garantie · Türöffnung <garantie_tag> € · <Zeitfenster des günstigsten Preises>" (**ohne
+„ab"**; auf der Stadtkarte bei zu langem Zeitfenster nur „Festpreis") auf jeder Stadtkarte eines
+Betriebs mit Garantie ([[siegel-programm]]). `featuredPreview` muss im ausgelieferten Build `false` sein.
 
 Ansehen: `preview-site.command` (Mac) oder `preview-site.bat` (Windows) in `site/`
 doppelklicken. Nie auf `dist/index.html` verweisen, das zeigt ohne Server keine Gestaltung.
@@ -392,7 +394,7 @@ Erweiterungsstufen und dem Termin der 30-Tage-Prüfung.
 Verkaufter Platz, bestätigter Eintrag, neu erteilte oder entzogene Festpreis-Garantie
 (`geprueft`, `geprueft_jahr`, `garantie_stufen` (Türöffnungspreise), `garantie_tag` (abgeleitet),
 `garantie_anfahrt`, optional `garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`,
-optional `garantie_kleinunternehmer`
+`garantie_zylindertausch`, optional `garantie_kleinunternehmer`
 und `garantie_siegel_url`/`garantie_siegel_frist`/`garantie_siegel_status` setzen oder leeren), geänderte
 Garantiepreise, neue Stadt: CSV ändern, Gate 5 erneut laufen lassen, erneut ausliefern. **Nie eine erzeugte Seite von Hand bearbeiten.**
 
@@ -429,7 +431,7 @@ wird gesetzt, `siegel_pruefen.py` hält die Frist nach), und mit
 ```
 python3 scripts/garantie.py --slug <eintrag-slug> --erteilen \
     --stufen '[{"zeit":"Mo–Fr 8–20 Uhr","preis":79},{"zeit":"Sa, So, Feiertag","preis":129}]' \
-    --anfahrt 0 [--abgeschlossen 149] [--zylinder 39 --zylinder5mm 3] \
+    --anfahrt 0 [--abgeschlossen 149] [--zylinder 39 --zylinder5mm 3] [--zylindertausch 49] \
     --siegel-url https://betrieb.de/ [--jahr 2026] --bestaetigt
 # oder statt --siegel-url: --frist-siegel 14 (Siegel binnen 14 Tagen)
 python3 scripts/garantie.py --slug <eintrag-slug> --aendern --stufen '[{"zeit":"Mo–Fr 8–20 Uhr","preis":95}]'
@@ -467,7 +469,7 @@ siegel-pruefen.timer` (Pfade in den Units sind maschinenspezifisch).
 **Eine Quelle für die operativen Spalten.** Die Build-`site/src/data/listings.csv` ist die
 **alleinige Wahrheit** für die operativen Spalten: `geprueft`, `geprueft_jahr`, die
 `garantie_*`-Preisspalten (`garantie_stufen`, `garantie_tag`, `garantie_anfahrt`,
-`garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`), `garantie_siegel_url`,
+`garantie_abgeschlossen`, `garantie_zylinder`, `garantie_zylinder_5mm`, `garantie_zylindertausch`), `garantie_siegel_url`,
 `garantie_siegel_frist`, `garantie_siegel_status`, `garantie_kleinunternehmer`, `featured`,
 `featured_cities`, `featured_seit`,
 `premium`, `best_of_rank` und das reservierte `preisschutz`. Dorthin — und nur dorthin — schreiben

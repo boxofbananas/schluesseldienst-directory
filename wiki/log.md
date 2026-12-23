@@ -1621,3 +1621,19 @@ Zahlen, was auf Freigabe wartet.
   Build- und enriched-CSV, Spaltenreihenfolge/CRLF unverändert. Gebaut/deployt/check_live, live
   geprüft: Kachel zeigt nur noch Schlüsseldienst, 24-Stunden-Notdienst, Türöffnung, Schloss
   austauschen, Festpreis genannt; Schema-PLZ 22525.
+
+- 2026-12-23 — Garantie-Kurzzeile, Zylindertausch-Feld, ikeytz-Bewertungen (drei Punkte,
+  freigegeben). (1) Kurzzeile für ALLE Garantie-Betriebe ohne „ab": günstigster Festpreis mit
+  seinem Zeitfenster aus garantie_stufen (load.mjs: garantie.tagZeit; Garantie.astro: Eintrag
+  „Türöffnung <tag> € · <zeit> · <suffix>", Stadtkarte kompakt, zu langes Zeitfenster → „Festpreis";
+  search-index.json.ts + public/search.js: neues Feld gz, „ab" entfernt). Siegel-Bilder tragen
+  keinen Preis (generische vorlage.png), daher dort nichts zu ändern. Betriebs-eigene „ab"-Texte in
+  Beschreibungen bleiben. (2) Neues optionales Feld garantie_zylindertausch (Arbeit als Festpreis,
+  Material je nach Zylinder) — garantie.py --zylindertausch (erteilen/ändern), PROTECTED,
+  garantie_vorpruefung, claim.ts, Antragsformular, Garantie.astro-Zeile. (3) ikeytz: DataForSEO
+  My-Business-Info (CID 9058353633383394082, ~0,02 $) → rating 5, reviews 6 (Name/Adresse/Telefon
+  abgeglichen), nur rating/reviews in Build- und enriched-CSV übernommen; --zylindertausch 49 gesetzt.
+  Doku (CLAUDE.md, konventionen.md, siegel-programm.md) nur in diesen Punkten. Gebaut/deployt/
+  check_live (2824), live geprüft bei ikeytz, Schlüsselfix, Schnell-Rein (Eintrag + Stadtseite),
+  Ludwigsburg-Stadtseite mit 5,0/6. Garantie-Seiten-Lint (--erlaube-rechtswoerter): festpreis-garantie/
+  antrag/premium bestanden; /agb/ vorbestehend durchgefallen (nicht angefasst).
